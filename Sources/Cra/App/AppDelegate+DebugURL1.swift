@@ -334,6 +334,17 @@ extension AppDelegate {
             CraLog.note("home page background file: \(ok ? "copied" : "not a picture")")
             return true
         }
+        // ViaTest only. Report layout and completion, never the model prompt or its answer.
+        if ViaBuild.testing, let action = dict["viaPanel"] {
+            let bar = main.commandBar
+            if action == "chat" || action == "search" {
+                _ = bar.viaReturn(keyCode: 36, modifiers: action == "chat" ? [.command, .control] : [.command, .shift])
+            }
+            let shown = bar.isOpen && bar.viaShortcut && main.openCommandPanel != nil
+            let visible = shown && main.commandHost.debugReplyVisible
+            CraLog.note("Via panel shown=\(shown ? 1 : 0) state=\(bar.reply.state.rawValue) answer=\(visible ? 1 : 0)")
+            return true
+        }
         if ViaBuild.testing, let label = dict["viaHome"] {
             let s = main.homePage.debugSummary
             let dimensions = ["chipHeight", "boxCentre", "topFromMid"].map { "\($0)=\(s[$0] ?? "-")" }

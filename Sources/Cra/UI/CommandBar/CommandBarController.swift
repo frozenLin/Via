@@ -8,6 +8,8 @@ import SwiftUI
 @Observable
 final class CommandBarController {
     var isOpen = false
+    private(set) var viaShortcut = false
+    let reply = ViaCommandReply()
     /// How many times the bar has opened, so a command can tell it opened the bar itself (CommandBarShortcut, #1428).
     @ObservationIgnored var openings = 0
 
@@ -159,7 +161,9 @@ extension CommandBarController {
         }
     }
 
-    func open(mode: CommandBarMode, prefill: String?, group: UUID? = nil) {
+    func open(mode: CommandBarMode, prefill: String?, group: UUID? = nil, viaShortcut: Bool = false) {
+        self.viaShortcut = viaShortcut
+        reply.clear()
         openings += 1
         let hasPrefill = !(prefill?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
         engine.beginSession(spaceShown: spaceShown, prepareAsync: !hasPrefill) { [weak self] in
@@ -191,6 +195,7 @@ extension CommandBarController {
     /// "Only this space's tabs" and the other-space labels both read the space when the bar lists.
     func follow(space: UUID) {
         guard isOpen, focusedSpaceID != space else { return }
+        if viaShortcut { close(); return }
         focusedSpaceID = space
         engine.spaceChanged()
         if scope == .tabs { update(query: query, allowCompletion: allowCompletion) } else { relist() }
@@ -221,6 +226,7 @@ extension CommandBarController {
     }
 
     func update(query newQuery: String, allowCompletion: Bool) {
+        reply.clear()
         query = newQuery
         self.allowCompletion = allowCompletion
         arrowed = false
@@ -241,9 +247,12 @@ extension CommandBarController {
         }
         // Asked first: while the answer loads, the previous one keeps its rows.
         let typed = newQuery
-        engine.fetchSearchSuggestions(for: typed) { [weak self] in
-            guard let self, self.isOpen, self.query == typed else { return }
-            self.relist()
+        // The same draft may become a local Chat prompt. Never send it for remote completions.
+        if !viaShortcut {
+            engine.fetchSearchSuggestions(for: typed) { [weak self] in
+                guard let self, self.isOpen, self.query == typed else { return }
+                self.relist()
+            }
         }
         engine.fetchHistory(for: typed, spaceShown: spaceShown) { [weak self] in
             guard let self, self.isOpen, self.query == typed else { return }
@@ -310,7 +319,7 @@ extension CommandBarController {
     }
 
     func moveSelection(by delta: Int) {
-        guard !result.items.isEmpty else { return }
+        guard reply.text == nil, !result.items.isEmpty else { return }
         quickActionCommit = nil
         let n = result.items.count
         selectedIndex = ((selectedIndex + delta) % n + n) % n
@@ -461,7 +470,27 @@ extension CommandBarController {
             dropGoneRows()
             return nil
         }
-        return target
+        guard let pair = target, !handlesReply(pair.0) else { return nil }
+        return pair
+    }
+
+    private func handlesReply(_ row: Suggestion?) -> Bool {
+        if reply.text != nil { return true }
+        guard row?.id == ViaCommand.chat.rawValue else { return false }
+        if isOpen && viaShortcut && scope == nil { reply.request(query) }
+        return true
+    }
+
+    func viaReturn(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        guard viaShortcut, isOpen, scope == nil, [36, 76].contains(keyCode) else { return false }
+        let choice: ViaCommand
+        switch modifiers.intersection([.command, .shift, .control, .option]) {
+        case [.command, .control]: choice = .chat
+        case [.command, .shift]: choice = .search
+        default: return false
+        }
+        if let item = result.items.first(where: { $0.id == choice.rawValue }) { commit(item) }
+        return true
     }
 
     /// The row Return runs and the text it takes, nil when it runs nothing.
@@ -489,6 +518,7 @@ extension CommandBarController {
     /// A row clicked (or picked by cra://debug?commandBarPick): a pick like Return, so Add Split View's empty pane
     /// takes it instead of closing with the bar (#645, #1226).
     func commit(_ suggestion: Suggestion) {
+        guard !handlesReply(suggestion) else { return }
         if suggestion.id == "typed", quickActionTask != nil {
             quickActionCommit = { [weak self] in
                 guard let self else { return }
@@ -512,18 +542,19 @@ extension CommandBarController {
     }
 
     var showsNoticeBadge: Bool {
-        SearchSuggestionsNotice.showsBadge(suggestionsOn: suggestionsOn, dismissed: noticeDismissed, bannerShown: noticePressed,
+        !viaShortcut && SearchSuggestionsNotice.showsBadge(suggestionsOn: suggestionsOn, dismissed: noticeDismissed, bannerShown: noticePressed,
                                            scoped: scope != nil, offersSite: offeredScopeHint != nil)
     }
 
     var showsNoticeBanner: Bool {
-        SearchSuggestionsNotice.showsBanner(suggestionsOn: suggestionsOn, dismissed: noticeDismissed, bannerShown: noticePressed)
+        !viaShortcut && SearchSuggestionsNotice.showsBanner(suggestionsOn: suggestionsOn, dismissed: noticeDismissed, bannerShown: noticePressed)
     }
 
     /// Row places the panel is sized for: the rows and the banner.
     /// The places the bar is sized for: the rows in view (Arc's five; more scroll behind them, #805) and the banner's.
     var rowPlaces: Int {
-        SearchSuggestionsNotice.rowPlaces(rows: CommandBarRowWindow.shown(count: result.items.count, banner: showsNoticeBanner), banner: showsNoticeBanner)
+        if reply.text != nil { return 4 }
+        return SearchSuggestionsNotice.rowPlaces(rows: CommandBarRowWindow.shown(count: result.items.count, banner: showsNoticeBanner), banner: showsNoticeBanner)
     }
 
     /// The (i): the banner takes the last row's place.
@@ -609,6 +640,9 @@ extension CommandBarController {
             r.completionRowID = nil
             r.scopeAcceptsSpace = false
         }
+        if viaShortcut, scope == nil, quickActionRequest == nil {
+            ViaCommand.insert(in: &r, engine: engine, query: query)
+        }
         if quiet {
             r.items = []
             r.inlineCompletion = nil
@@ -653,6 +687,7 @@ extension CommandBarController {
         closing = how
         defer { closing = .dismissed }
         isOpen = false
+        reply.clear()
         quickActionTask?.cancel()
         quickActionTask = nil
         quickActionRequest = nil
@@ -758,6 +793,7 @@ final class CommandBarPanel: InWindowPanel {
 
     /// Drawn in the browser window (#1927), the panel's keys come through the window's sendEvent, which asks here.
     override func takesHostedKey(_ event: NSEvent) -> Bool {
+        if event.type == .keyDown, let bar = content as? CommandBarView, bar.viaReturn(event) { return true }
         guard event.type == .keyDown, SuggestionDeletion.isShortcut(keyCode: event.keyCode, modifiers: event.modifierFlags.rawValue),
               let bar = content as? CommandBarView else { return false }
         bar.deleteSelectedSuggestion()

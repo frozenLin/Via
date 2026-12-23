@@ -9,7 +9,22 @@ import SwiftUI
 final class CommandBarView: NSView {
     static let rowHeight: CGFloat = 46
     static let fieldHeight: CGFloat = 64
-    static func height(forRows n: Int) -> CGFloat { fieldHeight + (n == 0 ? 0 : CGFloat(n) * rowHeight + CGFloat(n - 1) * 4 + 18) }
+    private static let viaRowHeight: CGFloat = 36
+    static func height(forRows n: Int, via: Bool = false) -> CGFloat {
+        fieldHeight + (n == 0 ? 0 : CGFloat(n) * (via ? viaRowHeight : rowHeight) + CGFloat(n - 1) * 4 + 18)
+    }
+
+    private let reply = ViaReplyView()
+    var debugReplyVisible: Bool {
+        !reply.isHidden && reply.visibleRect.height > 0 && (reply.documentView?.visibleRect.width ?? 0) > 0
+    }
+    private var itemHeight: CGFloat { controller.viaShortcut ? Self.viaRowHeight : Self.rowHeight }
+    private var itemPitch: CGFloat { itemHeight + 4 }
+
+    func viaReturn(_ event: NSEvent) -> Bool {
+        guard (window?.firstResponder as? NSTextView)?.hasMarkedText() != true else { return false }
+        return controller.viaReturn(keyCode: event.keyCode, modifiers: event.modifierFlags)
+    }
 
     private let controller: CommandBarController
     private let favicons: FaviconCache
@@ -42,7 +57,7 @@ final class CommandBarView: NSView {
     /// Where the list is scrolled to, in points (CraCore CommandBarRowWindow.Offset, #1333).
     private var offset: CGFloat = 0
     /// The first row in view, cut or whole.
-    private var firstRow: Int { Int((offset / Self.pitch).rounded(.down)) }
+    private var firstRow: Int { Int((offset / itemPitch).rounded(.down)) }
     /// The selection and list the offset was last lined up for: a later pass (a favicon arriving) leaves a
     /// row cut by the trackpad alone, and so does a hover on it.
     private var alignedFor: (selected: Int, listed: Int, query: String)?
@@ -191,7 +206,7 @@ final class CommandBarView: NSView {
         spaceKeycap.addSubview(spaceKeycapLabel)
         list.wantsLayer = true
         list.layer?.masksToBounds = true
-        for v in [material, tint, leadingIcon, text.field, info, closeTile, pill, hint, keycap, orLabel, spaceKeycap, divider, list, notice] as [NSView] { addSubview(v) }
+        for v in [material, tint, leadingIcon, text.field, info, closeTile, pill, hint, keycap, orLabel, spaceKeycap, divider, list, notice, reply] as [NSView] { addSubview(v) }
         layer?.addSublayer(border)
         border.zPosition = 10
         shadowLayer.shadowColor = NSColor.black.cgColor
@@ -259,7 +274,7 @@ final class CommandBarView: NSView {
 
     private var rowsInView: Range<Int> {
         CommandBarRowWindow.Offset.rowsInView(Double(offset), count: controller.result.items.count, shown: shownRows,
-                                              pitch: Double(Self.pitch), rowHeight: Double(Self.rowHeight))
+                                              pitch: Double(itemPitch), rowHeight: Double(itemHeight))
     }
 
     /// Two-finger scrolling moves the list point by point, following the fingers as Arc's list does, and a mouse
@@ -272,7 +287,7 @@ final class CommandBarView: NSView {
     func scrollList(_ event: NSEvent) {
         let count = controller.result.items.count
         guard shownRows > 0, count > shownRows else { return }
-        let pitch = Double(Self.pitch)
+        let pitch = Double(itemPitch)
         let before = offset
         if event.hasPreciseScrollingDeltas {
             offset = CGFloat(CommandBarRowWindow.Offset.scrolled(Double(offset), deltaY: Double(event.scrollingDeltaY),
@@ -295,7 +310,8 @@ final class CommandBarView: NSView {
     private func layoutRows() {
         let w = list.bounds.width
         for (i, r) in rows.enumerated() {
-            r.frame = NSRect(x: 10, y: CGFloat(i) * Self.pitch - offset, width: w - 20, height: Self.rowHeight)
+            let inset: CGFloat = controller.viaShortcut ? 8 : 10
+            r.frame = NSRect(x: inset, y: CGFloat(i) * itemPitch - offset, width: w - inset * 2, height: itemHeight)
         }
     }
 
@@ -334,8 +350,10 @@ final class CommandBarView: NSView {
 
     private func applyResolved() {
         let c = controller
-        let items = c.result.items
+        let answer = c.reply.text
+        let items = answer == nil ? c.result.items : []
         let dark = self.dark
+        reply.display(answer, dark: dark)
         text.update()
         attached = c.attached
         compact = c.compact && card == nil
@@ -348,7 +366,10 @@ final class CommandBarView: NSView {
         // Window's card bar stays Little Arc's opaque one.
         let glassy = c.liquidGlass && card == nil
         let panel = glassy ? CommandBarTones.glassPanel(dark: dark) : CommandBarTones.panel(dark: dark)
-        tint.layer?.backgroundColor = Self.ink(panel.rgb, panel.alpha).cgColor
+        // Measured on Dia's dark blue profile. Leave custom glass and private palettes alone.
+        let referenceBlue = c.viaShortcut && dark && !glassy && c.theme?.colors == ViaPalette.reference.colors
+            && !c.store.window().isIncognito
+        tint.layer?.backgroundColor = (referenceBlue ? NSColor(hex: "#2A4657") : Self.ink(panel.rgb, panel.alpha)).cgColor
         if glassy {
             glass.show(in: self, opacity: 1, dark: dark, cornerRadius: compact ? CGFloat(SidebarAddressPanel.cornerRadius) : 12,
                        regular: CommandBarTones.glass == .regular)
@@ -405,7 +426,7 @@ final class CommandBarView: NSView {
         } else { nil }
         if let fill = shownFill { tint.layer?.backgroundColor = Self.ink(fill, 0.97).cgColor }
         // Arc's address panel has no line under its field (#663).
-        divider.isHidden = compact || (items.isEmpty && !c.showsNoticeBanner)
+        divider.isHidden = compact || (answer == nil && items.isEmpty && !c.showsNoticeBanner)
         pill.isHidden = scope == nil
         if let scope {
             let color = highlight.withAlphaComponent(1)
@@ -444,7 +465,9 @@ final class CommandBarView: NSView {
 
         // Follows the row the arrows moved to; otherwise the top one.
         let previewing = c.previewText != nil && items.indices.contains(c.selectedIndex)
-        let row = previewing ? items[c.selectedIndex] : items.first
+        let selected = items.indices.contains(c.selectedIndex) ? items[c.selectedIndex] : nil
+        let row = answer != nil ? c.result.items.first { $0.id == ViaCommand.chat.rawValue }
+                                : (previewing || c.viaShortcut ? selected : items.first)
         let typed = c.query.trimmingCharacters(in: .whitespaces)
         let glyph = CommandBarGlyph.resolve(
             editingURL: c.mode == .editURL && scope == nil, untouched: !previewing && (typed.isEmpty || typed == c.openedPrefill),
@@ -496,14 +519,14 @@ final class CommandBarView: NSView {
         shownRows = CommandBarRowWindow.shown(count: items.count, banner: c.showsNoticeBanner)
         // A new selection or list lines the list up on the selected row; otherwise it stays where it was, a row the
         // trackpad cut included (#1333). It never stays past the end of a shorter list.
-        let pitch = Double(Self.pitch)
+        let pitch = Double(itemPitch)
         let key = (selected: c.selectedIndex, listed: items.count, query: c.query)
         let target: Double
         if let a = alignedFor, a == key {
             target = min(Double(offset), CommandBarRowWindow.Offset.maximum(count: items.count, shown: shownRows, pitch: pitch))
         } else {
             target = CommandBarRowWindow.Offset.keeping(selected: c.selectedIndex, count: items.count, shown: shownRows,
-                                                        previous: Double(offset), pitch: pitch, rowHeight: Double(Self.rowHeight))
+                                                        previous: Double(offset), pitch: pitch, rowHeight: Double(itemHeight))
         }
         alignedFor = key
         if CGFloat(target) != offset { c.listScrolled() }
@@ -528,7 +551,8 @@ final class CommandBarView: NSView {
             default: space = nil
             }
             r.onGlass = glassy
-            r.show(s, icon: icon, selected: i == c.selectedIndex, highlight: highlight,
+            let rowColor = ViaCommand(rawValue: s.id)?.selection(dark: dark, referenceBlue: referenceBlue, theme: highlight)
+            r.show(s, icon: icon, selected: i == c.selectedIndex, highlight: rowColor ?? highlight,
                    space: space,
                    dark: dark, compact: compact, deletable: c.canDelete(row: i))
         }
@@ -638,7 +662,8 @@ final class CommandBarView: NSView {
         // The rows' clip spans the rows in view; each row sits at its place in the whole list, offset by the
         // first one in view. A step that scrolls moves them a whole row at once, as Arc's list does (#1236): a
         // slide left the selected row below the clip while it ran, and ↓ held kept it there.
-        list.frame = NSRect(x: 0, y: fh + 6, width: b.width, height: CGFloat(shownRows) * Self.pitch)
+        reply.frame = NSRect(x: 8, y: fh + 6, width: b.width - 16, height: max(0, b.height - fh - 16))
+        list.frame = NSRect(x: 0, y: fh + 6, width: b.width, height: CGFloat(shownRows) * itemPitch)
         layoutRows()
         // Arc: 60 pt at the bottom, edge to edge under the outline, in the last row's place.
         let nh = CGFloat(SearchSuggestionsNotice.bannerHeight)
@@ -1037,12 +1062,15 @@ final class CommandBarRowView: NSView {
         if let o = shown, o.0 == s, o.1 === image, o.2 == selected, o.3 == highlight, o.4 == space, o.5 == dark, o.6 == compact,
            o.7 == deletable, o.8 == onGlass { return }
         shown = (s, image, selected, highlight, space, dark, compact, deletable, onGlass)
+        let action = ViaCommand(rawValue: s.id)
+        layer?.cornerRadius = action == nil ? 6 : 8
         layer?.backgroundColor = (selected ? highlight : .clear).cgColor
+        let bright = selected && (dark || action != .search)
         // Selection changes all foregrounds too, including when reusable rows keep their content.
         // Arc 1.172.1 live (dark): titles (214,214,214), "Switch to Tab" and URLs (117,117,117), white when selected.
-        let ink: NSColor = selected ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(0.85))
+        let ink: NSColor = bright ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(0.85))
         let secondary = CommandBarTones.secondaryText(dark: dark, glass: onGlass)
-        let secondaryInk = selected ? NSColor.white.withAlphaComponent(0.85) : CommandBarView.ink(secondary.rgb, secondary.alpha)
+        let secondaryInk = bright ? NSColor.white.withAlphaComponent(action == nil ? 0.85 : 0.67) : CommandBarView.ink(secondary.rgb, secondary.alpha)
         if let image {
             icon.isHidden = false
             emoji.isHidden = true
@@ -1064,7 +1092,7 @@ final class CommandBarRowView: NSView {
             icon.contentTintColor = selected ? highlight.withAlphaComponent(1) : (dark ? NSColor.white.withAlphaComponent(0.72) : NSColor.labelColor.withAlphaComponent(0.65))
             iconBox.layer?.backgroundColor = (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.05)).cgColor
         } else {
-            if case .command = s.kind {
+            if case .command = s.kind, action == nil {
                 iconBox.isHidden = false
                 iconBox.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.05).cgColor
             } else {
@@ -1074,7 +1102,7 @@ final class CommandBarRowView: NSView {
             icon.isHidden = false
             icon.image = SidebarSymbols.addressImage(s.symbol ?? "globe", size: 14)
             icon.imageScaling = .scaleNone
-            icon.contentTintColor = selected ? .white : ink
+            icon.contentTintColor = ink
         }
         // Arc's rows: 13 pt medium, the address panel's too (#1759).
         let size: CGFloat = compact ? CGFloat(SidebarAddressPanel.fontSize) : CommandBarType.titleSize
@@ -1125,7 +1153,7 @@ final class CommandBarRowView: NSView {
         let arrowed = isTab || s.id == "askChatGPT"
         arrowBox.isHidden = !arrowed
         arrow.isHidden = !arrowed
-        trailing.textColor = selected ? .white : secondaryInk
+        trailing.textColor = selected && action == nil ? .white : secondaryInk
         // Arc: the arrow (189,189,189) on a white-5 % tile; selected, the row's colour on a white tile.
         arrow.contentTintColor = selected ? highlight.withAlphaComponent(1) : (dark ? NSColor.white.withAlphaComponent(0.72) : NSColor.labelColor.withAlphaComponent(0.65))
         arrowBox.layer?.backgroundColor = (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.05)).cgColor
@@ -1154,6 +1182,7 @@ final class CommandBarRowView: NSView {
     }
 
     private static func detail(_ s: Suggestion) -> String {
+        if ViaCommand(rawValue: s.id) != nil { return " — \(s.subtitle)" }
         switch s.kind {
         case .switchToTab, .search, .command, .switchSpace, .moveToSpace, .moveToFolder: return ""
         case .archived: return s.subtitle.isEmpty ? "" : " — \(s.subtitle)"
@@ -1196,7 +1225,7 @@ final class CommandBarRowView: NSView {
             spaceIcon.frame = NSRect(x: right - size.width, y: (h - size.height) / 2, width: size.width, height: size.height)
             right -= size.width + 14
         }
-        let x: CGFloat = 10 + 24 + 8
+        let x: CGFloat = shown.flatMap { ViaCommand(rawValue: $0.0.id) } == nil ? 42 : 40
         let ls = label.intrinsicContentSize
         label.frame = NSRect(x: x - SidebarText.inset, y: (h - ls.height) / 2, width: max(0, right - 8 - x) + 2 * SidebarText.inset, height: ls.height)
         // A space's pill, when the row is wide enough for its name's first point (layout runs again on a resize).

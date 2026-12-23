@@ -1,0 +1,40 @@
+# ViaTest. New Tab preferences must never move the current page on ⌘T.
+budget rss=700 stalls50=12
+seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":false,"searchSuggestions":true,"newTabOpens":"homePage"}
+cra://debug?windowSize=1280x800
+wait 1
+cra://open?url=${PAGE}?n=original
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://action/newTab
+wait 1
+cra://debug?commandPanelShown=first
+expect-log command panel shown first: visible=1 .*open=1 pageSearch=0
+cra://commandbar?query=example%20query
+wait 1
+cra://debug?commandBarTarget=search
+expect-log command bar target search: via\.search example query preview=-
+cra://debug?commandBarMove=1
+cra://debug?commandBarTarget=chat
+expect-log command bar target chat: via\.localChat example query preview=example query
+cra://action/newTab
+wait 1
+cra://debug?commandPanelShown=second
+expect-log command panel shown second: visible=0
+cra://debug?browserWindows=unchanged
+expect-log Cra browser windows unchanged: kind=normal .*tabs=\[[^ ]*n=original\] open=
+cra://debug?newTabOpens=webPage
+expect-log new tab opens: webPage
+cra://action/newTab
+wait 1
+cra://debug?commandPanelShown=web
+expect-log command panel shown web: visible=1 .*open=1 pageSearch=0
+cra://commandbar?query=${PAGE}?n=explicit
+wait 1
+cra://debug?commandBarTarget=address
+expect-log command bar target address: typed
+cra://debug?commandBarReturn=go
+wait 2
+cra://debug?browserWindows=committed
+expect-log Cra browser windows committed: kind=normal .*tabs=\[[^ ]*n=explicit [^ ]*n=original\] open=
+cra://debug?commandPanelShown=done
+expect-log command panel shown done: visible=0

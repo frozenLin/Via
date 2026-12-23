@@ -272,7 +272,7 @@ extension LittleWindowController {
         case "newTab", "editURL":
             // ⌘T in a Peek is the browser window's New Tab bar, with its tabs; ⌘L edits the Peek (#379).
             let opening = CommandBarOpening.of(id == "newTab" ? .newTab : .editURL, in: isPeek ? .peek : .littleWindow, hasPage: hasPage)
-            if opening.owner == .browserWindow, let parent = peekParent { parent.openCommandBar(opening.mode) } else { openCommandBar() }
+            if opening.owner == .browserWindow, let parent = peekParent { parent.openCommandBar(opening.mode, viaShortcut: ViaBuild.enabled && id == "newTab") } else { openCommandBar() }
         case "goBack": goBack()
         case "goForward": browser?.goForward()
         case "reload": browser?.reload()

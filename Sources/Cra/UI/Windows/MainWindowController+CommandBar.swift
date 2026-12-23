@@ -21,7 +21,7 @@ extension MainWindowController {
     }
 
     /// `group`: the group whose + row opened the bar (Open folders on cards); its new tab goes at the group's end.
-    func openCommandBar(_ mode: CommandBarMode, fromSidebarAddress: Bool = false, group: UUID? = nil) {
+    func openCommandBar(_ mode: CommandBarMode, fromSidebarAddress: Bool = false, group: UUID? = nil, viaShortcut: Bool = false) {
         guard let window else { return }
         // The bar takes the popup's focus, which closes it: its row then closes it rather than opening it again (#1654).
         if !commandBar.isOpen { popupUnderCommandBar = ExtensionPopupWindow.shownExtensionID }
@@ -38,7 +38,8 @@ extension MainWindowController {
         for peek in peeks { peek.commandBarGoesWithWindow() }
         // Settings ▸ Tabs ▸ "New tab opens": Home Page makes a New Tab that shows the home page, and the bar opens on its
         // box once it is on screen.
-        let newTab = HomePage.newTab(opens: store.settings.newTabOpens, homeShown: homeShown,
+        // Via's ⌘T never navigates, even when the home page or an extension owns New Tab.
+        let newTab = viaShortcut ? .bar : HomePage.newTab(opens: store.settings.newTabOpens, homeShown: homeShown,
                                      forGroup: group != nil, standalone: isStandalone)
         // Web Page (#2008): a tab loading the page, an extension's new tab page in Chrome's place, and no bar.
         if mode == .newTab, !fromSidebarAddress, newTab == .pageTab {
@@ -53,7 +54,7 @@ extension MainWindowController {
             return
         }
         // An empty split pane gets Arc's "Search or Enter URL…" bar; the result fills the pane.
-        let fillingEmptyPane = selectedTab?.isEmptyTab == true
+        let fillingEmptyPane = !viaShortcut && selectedTab?.isEmptyTab == true
         commandBarEmptyPane = fillingEmptyPane ? selectedTabID : nil
         // A Chromium page's address is shown as cra:// (#944); Return opens it again as chrome://.
         let prefill = mode == .editURL && !fillingEmptyPane ? selectedTab?.tab.map { ChromePageAddress.display($0.url) } : nil
@@ -88,10 +89,10 @@ extension MainWindowController {
         commandBar.focusedSpaceID = focusedSpaceID
         commandBar.quietUntilTyped = commandBarOnHome
         shownUnderCommandBar = shownNow
-        commandBar.open(mode: effectiveMode, prefill: prefill, group: group)
+        commandBar.open(mode: effectiveMode, prefill: prefill, group: group, viaShortcut: viaShortcut)
         // Arc draws the New Tab row as the active one while the bar makes a new tab; the
         // sidebar scrolls to it (SpaceListView.revealActiveRow). A group's new tab goes elsewhere.
-        sidebarUI.newTabPlaceholderActive = effectiveMode == .newTab && !fillingEmptyPane && group == nil
+        sidebarUI.newTabPlaceholderActive = !viaShortcut && effectiveMode == .newTab && !fillingEmptyPane && group == nil
         // On the home page the bar is the page's own search: its field and rows drawn in the page, no panel.
         if commandBarOnHome {
             commandBar.attached = false
@@ -112,7 +113,7 @@ extension MainWindowController {
             let textWidth = address.size(withAttributes: [.font: NSFont.systemFont(ofSize: CGFloat(SidebarAddressPanel.fontSize), weight: .medium)]).width
             commandBar.panelWidth = CGFloat(SidebarAddressPanel.width(textWidth: Double(textWidth), available: Double(window.frame.maxX - anchor.minX)))
         } else {
-            commandBar.panelWidth = min(CraMetrics.commandBarWidth, window.frame.width - 80)
+            commandBar.panelWidth = min(viaShortcut ? 652 : CraMetrics.commandBarWidth, window.frame.width - 80)
         }
         // The panel keeps no appearance of its own, so it follows macOS like the menus, sheets and
         // popovers (#171): Arc's bar is dark over a light space while the Mac runs dark (#187).
@@ -164,7 +165,7 @@ extension MainWindowController {
             commandPanel.setFrame(NSRect(x: box.minX, y: box.maxY - h, width: box.width, height: h), display: true)
             return
         }
-        let h = CommandBarView.height(forRows: commandBar.rowPlaces)
+        let h = CommandBarView.height(forRows: commandBar.rowPlaces, via: commandBar.viaShortcut)
         let w = commandBar.panelWidth
         let wf = window.frame
         // The field stays put and rows hang below it, its top where Arc's is (CraCore CommandBarPlacement, #2006),

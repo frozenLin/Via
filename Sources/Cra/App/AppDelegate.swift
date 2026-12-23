@@ -1279,7 +1279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func handleGetURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue else { return }
-        if bootstrapped { openExternalURL(s) } else { pendingURLs.append(s) }
+        if let url = URL(string: s) { application(NSApp, open: [url]) }
     }
 
     /// The zone's subscription (CloudSync.subscriptionID): another Mac saved, so a sync round runs now.
@@ -1298,6 +1298,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for u in urls {
+            if viaDistribution {
+                guard let scheme = u.scheme?.lowercased(), ["https", "http"].contains(scheme),
+                      u.host?.isEmpty == false, u.user == nil, u.password == nil else { continue }
+            }
             if bootstrapped { openExternalURL(u.absoluteString) } else { pendingURLs.append(u.absoluteString) }
         }
     }
@@ -3407,7 +3411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 CraLog.note("command bar: ⌘T again, the bar closes")
                 main.commandBar.close()
             } else {
-                main.openCommandBar(.newTab)
+                main.openCommandBar(.newTab, viaShortcut: ViaBuild.enabled)
             }
         case "newWindow": openNewWindow()
         case "newIncognitoWindow": openNewWindow(incognito: true)
@@ -3914,6 +3918,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if let window = main.window { alert.beginSheetModal(for:window) }
         }
     }
+    private var viaDistribution: Bool {
+        ViaBuild.local && Bundle.main.object(forInfoDictionaryKey: "ViaDistribution") as? Bool == true
+    }
+
     @objc private func viaStorage() {
         let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
         let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
@@ -3922,7 +3930,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
         var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
                     "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
-                    "开发签名，尚未公证。自动更新已关闭。"]
+                    viaDistribution ? "Developer ID 发行构建。自动更新已关闭。" : "开发签名，尚未公证。自动更新已关闭。",
+                    PasskeyAccessService.shared.viaStatus]
         alert.addButton(withTitle: "完成")
         if ViaBuild.local {
             rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")
