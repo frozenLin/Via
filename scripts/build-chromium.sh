@@ -10,6 +10,10 @@
 # CHROMIUM_TAG (default below), CRA_ARCH (arm64 or x64; default arm64), CHROMIUM_ROOT (default
 # ~/chromium.noindex: .noindex keeps Spotlight out). Needs ~45 GB for one CPU. Never edit this file
 # while it runs (bash reads it as it goes).
+#
+# Via: set VIA_BUILD=local or test, CHROMIUM_ROOT and DEPOT_TOOLS. Run sync once and then
+# apply, gen, build in order per product. One checkout, separate outputs. Never build both concurrently.
+# VIA_JOBS limits local parallel jobs to a maximum of the CPU count (default at most 10).
 set -euo pipefail
 CHROMIUM_TAG="${CHROMIUM_TAG:-159.0.8154.113}"
 ARCH="${CRA_ARCH:-arm64}"
@@ -19,8 +23,24 @@ DEPOT="${DEPOT_TOOLS:-$HOME/cef-build.noindex/depot_tools}"
 export PATH="$DEPOT:$PATH" DEPOT_TOOLS_UPDATE=0
 OUT="out/Cra_$ARCH"
 
+via() { python3 -I "$REPO/engine/chromium/via_engine.py" "$@"; }
+if [ -n "${VIA_BUILD:-}" ]; then
+  : "${CHROMIUM_ROOT:?Use a separate checkout for Via}"
+  OUT="$(via out "$CHROMIUM_TAG" "$ARCH")"
+  umask 077
+fi
+
 sync() {
   mkdir -p "$ROOT"
+  if [ -n "${VIA_BUILD:-}" ]; then
+    if [ -d "$ROOT/src/.git" ]; then
+      via checkout
+    else
+      git clone --depth=1 --single-branch --branch "$CHROMIUM_TAG" \
+        https://chromium.googlesource.com/chromium/src.git "$ROOT/src"
+      via checkout
+    fi
+  fi
   cat > "$ROOT/.gclient" <<EOF
 solutions = [{
   "name": "src",
@@ -33,7 +53,10 @@ target_os = ["mac"]
 EOF
   # A checkout from an earlier version fetches only the new tag, one commit deep: gclient's
   # --with_tags fetches every Chromium tag into a shallow checkout, which never finished (13 Nov 2026).
-  if [ -d "$ROOT/src/.git" ]; then
+  if [ -n "${VIA_BUILD:-}" ]; then
+    (cd "$ROOT" && gclient sync --no-history --nohooks -r "src@$(git -C src rev-parse HEAD)")
+    via checkout
+  elif [ -d "$ROOT/src/.git" ]; then
     (cd "$ROOT/src" && git fetch --depth=1 --no-tags origin "+refs/tags/$CHROMIUM_TAG:refs/tags/$CHROMIUM_TAG" \
       && git -c advice.detachedHead=false checkout -q "$CHROMIUM_TAG")
     local rev
@@ -47,13 +70,16 @@ EOF
 }
 
 apply() {
+  if [ -n "${VIA_BUILD:-}" ]; then via checkout; fi
   "$REPO/engine/chromium/apply.sh" "$ROOT/src"
   # Every way a page reaches its browser in this Chrome has a test, or a reason it needs none (docs/web-features.md):
   # a new Chrome's new page hook stops here until someone decides.
   python3 -I "$REPO/scripts/web-features.py" --chromium "$ROOT/src"
+  if [ -n "${VIA_BUILD:-}" ]; then via applied; fi
 }
 
 gen() {
+  if [ -n "${VIA_BUILD:-}" ]; then via ready; fi
   mkdir -p "$ROOT/src/$OUT"
   cat > "$ROOT/src/$OUT/args.gn" <<EOF
 # Written by Cra's scripts/build-chromium.sh.
@@ -73,11 +99,17 @@ disable_fieldtrial_testing_config = true
 # Cra turns background mode off at run time.
 clang_use_chrome_plugins = false
 EOF
+  if [ -n "${VIA_BUILD:-}" ]; then echo 'use_remoteexec = false' >> "$ROOT/src/$OUT/args.gn"; fi
   (cd "$ROOT/src" && gn gen "$OUT")
+  if [ -n "${VIA_BUILD:-}" ]; then via generated; fi
 }
 
 build() {
-  (cd "$ROOT/src" && nice -n 15 autoninja -C "$OUT" chrome)
+  if [ -n "${VIA_BUILD:-}" ]; then
+    via build
+  else
+    (cd "$ROOT/src" && nice -n 15 autoninja -C "$OUT" chrome)
+  fi
 }
 
 case "${1:-all}" in

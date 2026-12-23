@@ -4,6 +4,9 @@
 #   scripts/dev.sh           watch and relaunch (Ctrl-C quits the app too)
 #   scripts/dev.sh --once    build and launch once, logs in this terminal
 #   scripts/dev.sh --bundle  build build/CraDev.app and stop, without launching it
+#   VIA_BUILD=local|test VIA_ENGINE=source CHROMIUM_ROOT=<checkout> scripts/dev.sh --bundle
+#   For a running Via, --stage builds and verifies a fresh private bundle without installing it.
+#   VIA_ENGINE=compat explicitly selects the pinned P2 engine for transition testing.
 #   CRA_DATA_DIR=<dir> scripts/dev.sh    use another profile (default build/dev-data)
 #   CRA_DEV_BIN=<dir>        take Cra, CraPluginHost and libCraDockTile.dylib
 #                            from <dir> instead of compiling, and the engine from CRA_ENGINE_FRAMEWORKS
@@ -30,8 +33,30 @@ case "${VIA_BUILD:-}" in
 esac
 if [ -n "${VIA_BUILD:-}" ]; then
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
+  SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
+  unset VIA_SIGN_IDENTITY
   export CRA_FULL_MODULE=1
-  [ "$1" = --bundle ] || { echo "Use --bundle to build Via" >&2; exit 2; }
+  case "${1:-}" in
+    --bundle) ;;
+    --stage) [ "$VIA_BUILD" = local ] || { echo "Only Via supports staging" >&2; exit 2; } ;;
+    *) echo "Use --bundle to build Via" >&2; exit 2 ;;
+  esac
+  if [ -n "${CRA_DEV_BIN:-}${CRA_ENGINE_FRAMEWORKS:-}" ]; then
+    echo "Via requires its own Swift build and engine selection." >&2; exit 2
+  fi
+  case "${VIA_ENGINE:-}" in
+    source)
+      : "${CHROMIUM_ROOT:?Set CHROMIUM_ROOT to the checkout used for this product}"
+      ENGINE_OUT="$(python3 -I engine/chromium/via_engine.py locate)"
+      export CRA_ENGINE_FRAMEWORKS="$ENGINE_OUT/Cra.app/Contents/Frameworks" ;;
+    compat)
+      if [ -n "${ENGINE_URL:-}${ENGINE_DIR:-}${ENGINE_RELEASE:-}${ENGINE_VERSION:-}${ENGINE_CPU:-}" ]; then
+        echo "Via compatibility mode only accepts its pinned P2 engine." >&2; exit 2
+      fi ;;
+    *) echo "Set VIA_ENGINE=source or explicitly select VIA_ENGINE=compat for P2 regression." >&2; exit 2 ;;
+  esac
+elif [ -n "${VIA_ENGINE:-}" ]; then
+  echo "VIA_ENGINE requires VIA_BUILD=local or test" >&2; exit 2
 fi
 APP="$ROOT/build/$NAME.app"
 export CRA_DATA_DIR="${CRA_DATA_DIR:-$ROOT/build/dev-data}"
@@ -45,13 +70,17 @@ FW_NAME="Cra Framework"
 FW_SRC="$CRA_ENGINE_FRAMEWORKS/$FW_NAME.framework"
 ENGINE_SOURCE="$CRA_ENGINE_FRAMEWORKS/.cra-source"
 SCRATCH="$ROOT/.build/dev-engine"
+if [ "${VIA_ENGINE:-}" = source ]; then
+  ENGINE_SOURCE="$ENGINE_OUT/via-engine.json"
+  SCRATCH="$ROOT/.build/dev-engine-source"
+fi
 FETCH=scripts/fetch-engine.sh
 STAMP="$SCRATCH/.dev-stamp"
 FW="$APP/Contents/Frameworks/$FW_NAME.framework"
 
 sign_app() {
   if [ -n "${VIA_BUILD:-}" ]; then
-    codesign --force --sign "$VIA_SIGN_IDENTITY" --options runtime --timestamp=none "$@"
+    codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp=none "$@"
   else
     codesign --force --sign - "$@"
   fi
@@ -72,16 +101,21 @@ bootstrap() {
   $PB -c "Set :CFBundleExecutable $NAME" -c "Set :CFBundleIdentifier $IDENTIFIER" \
       -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" \
       -c "Delete :CFBundleURLTypes" -c "Delete :CFBundleDocumentTypes" \
-      -c "Delete :UTExportedTypeDeclarations" "$APP/Contents/Info.plist"
-  $PB -c "Delete :SUFeedURL" "$APP/Contents/Info.plist"
+      -c "Delete :UTExportedTypeDeclarations" "$APP/Contents/Info.plist" || return 1
+  $PB -c "Delete :SUFeedURL" "$APP/Contents/Info.plist" || return 1
   echo -n "APPL????" > "$APP/Contents/PkgInfo"
   [ -f resources/AppIcon.icns ] && cp resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   cp -cRp "$FW_SRC" "$FW" 2>/dev/null || ditto "$FW_SRC" "$FW" || return 1
   if [ -n "${VIA_BUILD:-}" ]; then
-    python3 scripts/via-framework.py "$NAME" || return 1
-    "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" 2>/dev/null || true
-    "$PB" -c "Set :CFBundleShortVersionString 0.2.0" "$APP/Contents/Info.plist"
-    "$PB" -c "Set :CFBundleVersion 2" "$APP/Contents/Info.plist"
+    if [ "$VIA_ENGINE" = source ]; then
+      python3 -I engine/chromium/via_engine.py copy "$FW" || return 1
+    else
+      python3 -I scripts/via-framework.py "$APP" || return 1
+    fi
+    "$PB" -c "Add :ViaEngineMode string $VIA_ENGINE" "$APP/Contents/Info.plist" || return 1
+    "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" || return 1
+    "$PB" -c "Set :CFBundleShortVersionString 0.3.0" "$APP/Contents/Info.plist" || return 1
+    "$PB" -c "Set :CFBundleVersion 3" "$APP/Contents/Info.plist" || return 1
   fi
   # As scripts/build.sh: Chrome's helpers take Cra's .icns, not Chromium's icon from their asset catalog, and are
   # signed before the framework. Libraries is a symlink into Versions/<version>, hence the slash.
@@ -113,6 +147,8 @@ bootstrap() {
 # A separately launched CraDev (or a second watch process) must be quit before its
 # bundle is changed. Match helper names too: they may briefly outlive the main app.
 dev_app_running() {
+  # A staging run never touches an installed application, even at the end of the build.
+  if [ "${VIA_BUILD:-}" = local ] && [ "$MODE" = --stage ]; then return 1; fi
   ps -axo comm= | awk -F/ -v name="$NAME" \
     '$NF == name || index($NF, name " Helper") == 1 { found = 1 } END { exit !found }'
 }
@@ -133,7 +169,7 @@ build() {
   if [ -n "${CRA_DEV_BIN:-}" ]; then
     bin="$CRA_DEV_BIN"
   else
-    "$FETCH" >/dev/null || return 1
+    if [ "${VIA_ENGINE:-}" != source ]; then "$FETCH" >/dev/null || return 1; fi
     scripts/fetch-sparkle.sh >/dev/null || return 1
     # Linked like build.sh, so CraDev records this Mac's SDK and gets its windows (#876).
     source scripts/swift-sdk-args.sh
@@ -145,7 +181,7 @@ build() {
   stop
   for _ in $(seq 20); do dev_app_running || break; sleep 0.1; done
   if dev_app_running; then
-    echo "Quit the separately running CraDev before rebuilding its app bundle." >&2
+    echo "Quit the separately running $NAME before rebuilding its app bundle." >&2
     return 1
   fi
   if [ -n "${VIA_BUILD:-}" ] || needs_bootstrap; then bootstrap || return 1; fi
@@ -219,8 +255,31 @@ trap 'stop; exit 0' INT TERM
 trap stop EXIT
 
 if dev_app_running; then
-  echo "Quit the separately running CraDev before rebuilding its app bundle." >&2
+  echo "Quit the separately running $NAME before rebuilding its app bundle." >&2
   exit 1
+fi
+if [ -n "${VIA_BUILD:-}" ]; then
+  # Build on the destination volume. Keep the previous app intact through compilation and signing.
+  umask 077
+  mkdir -p "$ROOT/build"
+  FINAL_APP="$APP"
+  STAGE="$(mktemp -d "$ROOT/build/.via-stage.XXXXXX")"
+  trap 'rm -rf "$STAGE"' EXIT
+  APP="$STAGE/$NAME.app"
+  FW="$APP/Contents/Frameworks/$FW_NAME.framework"
+  build
+  if [ "$MODE" = --stage ]; then
+    trap - EXIT
+    echo "Verified without installing: $APP"
+    exit 0
+  fi
+  if dev_app_running; then echo "Quit $NAME before replacing it." >&2; exit 1; fi
+  # Preserve the stage for recovery on an unexpected installation error.
+  trap - EXIT
+  python3 -I scripts/via_install.py "$APP"
+  rm -rf "$STAGE"
+  echo "Built $FINAL_APP"
+  exit 0
 fi
 if [ "$MODE" = --bundle ]; then
   build && echo "Built $APP"

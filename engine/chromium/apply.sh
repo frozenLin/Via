@@ -42,7 +42,11 @@ fi
 
 # Cra's changes to Chrome's own code (patches/series) and its startup hooks, each file rebuilt from Chrome's own copy
 # and written only when it comes out different (apply-patches.py).
-python3 -I "$HERE/apply-patches.py" "$SRC"
+if [ -n "${VIA_BUILD:-}" ]; then
+  python3 -I "$HERE/apply-patches.py" "$SRC" --via-build "$VIA_BUILD"
+else
+  python3 -I "$HERE/apply-patches.py" "$SRC"
+fi
 
 # Chrome code that CHECKs it found a UI element crashes Cra, whose pages belong to a hidden Browser
 # (crash-clear-browsing-data-cancel): a new Chrome that adds one stops here until it gets a patch.

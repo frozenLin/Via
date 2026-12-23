@@ -20,6 +20,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves the script's folder out
 import rebrand_strings  # noqa: E402
+import via_engine  # noqa: E402
 
 
 def series(patches: pathlib.Path) -> list[pathlib.Path]:
@@ -121,6 +122,7 @@ def main() -> int:
     ap.add_argument("src")
     ap.add_argument("--patches", default=str(HERE / "patches"))
     ap.add_argument("--no-hooks", action="store_true", help="the series only (Tests/test_apply_patches.py)")
+    ap.add_argument("--via-build", choices=via_engine.PRODUCTS)
     ap.add_argument("--dry-run", action="store_true", help="say which files would change, write nothing")
     args = ap.parse_args()
     src = pathlib.Path(args.src).resolve()
@@ -147,6 +149,8 @@ def main() -> int:
                 print(f"apply.sh: {name} doesn't apply to Chrome's files (after the patches before it in the series)",
                       file=sys.stderr)
                 return 1
+        if args.via_build:
+            via_engine.brand_keychain(work, args.via_build)
         if not args.no_hooks:
             hook(work)
             rebrand_strings.apply(work, rebrand_strings.grit_ids(src))
