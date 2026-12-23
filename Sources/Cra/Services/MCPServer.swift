@@ -496,7 +496,7 @@ extension MCPServer {
     func setEnabled(_ value: Bool) {
         stop()
         let wasSaved = UserDefaults.standard.bool(forKey: "mcpEnabled")
-        if value && Bundle.main.bundleIdentifier != "com.leyontech.mia.dev" { listen() }
+        if value && !ViaBuild.enabled && !ViaBuild.preview { listen() }
         // The setting is saved on only while the listener runs, so a listener that fails leaves the switch, the setting and
         // Claude Code's native messaging host all off, at launch too (LocalAgentsSwitch).
         let setting = LocalAgentsSwitch.after(asked: value, listening: enabled, wasSaved: wasSaved)

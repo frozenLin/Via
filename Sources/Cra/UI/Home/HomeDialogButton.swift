@@ -38,7 +38,7 @@ final class HomeDialogButton: NSView {
     override var isFlipped: Bool { true }
 
     /// The button's width at its title (or, compact, its arrow).
-    private var roundGo: Bool { role == .go && Bundle.main.bundleIdentifier == "com.leyontech.mia.dev" }
+    private var roundGo: Bool { role == .go && (ViaBuild.enabled || ViaBuild.preview) }
     var fittingWidth: CGFloat { roundGo ? Self.height : ceil(host.fittingSize.width) }
 
     /// The compact chip's width: the arrow alone.

@@ -289,7 +289,7 @@ private final class LibraryRailView: NSView {
             addSubview(b)
             back = b
         }
-        if gift == nil {
+        if gift == nil && !ViaBuild.enabled {
             // Arc's gift beside its back arrow, drawn as that arrow is.
             let b = SidebarGlyphButton(symbol: "gift", size: 32, height: 32, iconSize: 16, weight: .medium,
                                        help: L10n.tr("Share Cra with a friend"), colors: colors) { [weak self] in self?.onGift() }

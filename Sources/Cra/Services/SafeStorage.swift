@@ -1,6 +1,7 @@
 import Foundation
 import Security
 import SQLite3
+import CryptoKit
 
 /// Chromium encrypts cookies, saved passwords, card numbers and search engine hashes
 /// ("v10" values, see ChromiumCrypto) with a key derived from the secret in the login
@@ -15,7 +16,13 @@ import SQLite3
 /// never used the Keychain: macOS ties the item to the app's signature, which changes
 /// with every ad-hoc rebuild, and would ask for the login password each time.
 enum SafeStorage {
-    static let service = "Cra Safe Storage"
+    static let service: String = {
+        switch Bundle.main.bundleIdentifier {
+        case "com.leyontech.via": return "Via Safe Storage"
+        case "com.leyontech.via.test": return "VQA Safe Storage"
+        default: return "Cra Safe Storage"
+        }
+    }()
     /// Chromium's default, left alone: the 156 framework builds it from instruction
     /// immediates rather than a string the patch could change.
     static let account = "Chromium"
@@ -47,6 +54,28 @@ enum SafeStorage {
     private static let metaKey = "cra_safe_storage"
     private static let databases = ["Cookies", "Extension Cookies", "Safe Browsing Cookies", "Login Data",
                                     "Login Data For Account", "Web Data", "Account Web Data"]
+
+    /// Via uses Chromium's own Keychain provider. The separate importer stays unprepared.
+    /// Never substitute a new key for a missing one on a previously initialized profile.
+    static func prepareVia() -> Bool {
+        guard service != "Cra Safe Storage", isSignedByTeam, frameworkUsesCraItem else { return false }
+        let seal = AppPaths.supportDir.appendingPathComponent("via-storage-v1")
+        let fresh = !FileManager.default.fileExists(atPath:seal.path)
+        let testing = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
+        if fresh && !testing && FileManager.default.fileExists(atPath:AppPaths.chromiumCache.path) {
+            guard (try? FileManager.default.contentsOfDirectory(atPath:AppPaths.chromiumCache.path))?.isEmpty == true else {
+                return false
+            }
+        }
+        guard let secret = keychainSecret(create:fresh), Data(base64Encoded:secret)?.count == 16 else { return false }
+        let binding = Data(SHA256.hash(data:Data((service + "\0" + secret).utf8)))
+        do {
+            if fresh { try binding.write(to:seal, options:.withoutOverwriting) }
+            guard try Data(contentsOf:seal) == binding else { return false }
+        } catch { return false }
+        usesKeychain = true
+        return true
+    }
 
     /// Called from main.swift before Chromium starts. Only migrates when `profileIsFree`
     /// (no other Cra has the databases open).
@@ -81,7 +110,7 @@ enum SafeStorage {
 
     /// The item's secret, made the way Chromium makes one (16 random bytes, base64) when
     /// there is none yet. Cra creates it, so macOS lets Cra read it without asking.
-    private static func keychainSecret() -> String? {
+    private static func keychainSecret(create: Bool = true) -> String? {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account, kSecReturnData as String: true,
                                     kSecMatchLimit as String: kSecMatchLimitOne]
@@ -92,6 +121,7 @@ enum SafeStorage {
             NSLog("Cra: reading the \(service) Keychain item failed (\(status))")
             return nil
         }
+        guard create else { return nil }
         var bytes = [UInt8](repeating: 0, count: 16)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return nil }
         let secret = Data(bytes).base64EncodedString()

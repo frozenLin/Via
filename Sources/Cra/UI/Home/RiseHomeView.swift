@@ -6,7 +6,7 @@ import QuartzCore
 /// four segments rise from behind the bar one after another, the cards follow one by one, and a light runs round the
 /// bar once while a faint column of the space's colour climbs the page, the first time the page shows in a tab.
 final class RiseHomeView: HomeDesignView {
-    private let mia = Bundle.main.bundleIdentifier == "com.leyontech.mia.dev"
+    private let mia = (ViaBuild.enabled || ViaBuild.preview)
     private var cardRadius: CGFloat { mia ? 22 : RiseLayout.barRadius }
 
     override func draw(_ dirtyRect: NSRect) {

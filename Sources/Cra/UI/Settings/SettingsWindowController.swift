@@ -21,6 +21,7 @@ struct SettingsActions {
     var essentialShortcuts: () -> Void = {}
     /// Advanced ▸ About: a click on the version copies it for a bug report (GitHub #461).
     var copyVersion: () -> Void = {}
+    var pairViaAgent: () -> Void = {}
 }
 
 extension SettingsTab {
@@ -319,7 +320,16 @@ struct SettingsRoot: View {
         case .views: LinksPane()
         case .containers: ContainersPage(actions: actions)
         case .max: MaxPane(nav: nav)
-        case .agents: AgentsPane(actions: actions)
+        case .agents:
+            if ViaBuild.enabled {
+                SettingsCardPane {
+                    Text("Via · 本地 Agent").font(.headline)
+                    Text("仅在配对成功后开放当前 Space 的站点和标签。历史与书签分别授权，范围包括该 Profile 的其他空间。每次整理都要在浏览器中确认。")
+                    Text("运行 scripts/via-agent，核对六位配对码。关闭连接、切换空间或经过 15 分钟后，需要重新配对。")
+                        .foregroundStyle(.secondary)
+                    Button("配对或撤销…", action: actions.pairViaAgent)
+                }
+            } else { AgentsPane(actions: actions) }
         case .about: SystemAboutPage(actions: actions)
         case .environment: SystemEnvironmentPage()
         // Performance is Cra's own, in no Arc tab: what the recorder saw.

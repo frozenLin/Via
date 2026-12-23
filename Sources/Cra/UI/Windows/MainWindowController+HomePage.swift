@@ -373,7 +373,7 @@ extension MainWindowController {
             d.defaultBar = .trialEnded(previous: "Safari")
         } else if preview.contains("ask") {
             d.defaultBar = .ask
-        } else if homeIsPrivate || Bundle.main.bundleIdentifier == "com.leyontech.mia.dev" {
+        } else if homeIsPrivate || (ViaBuild.enabled || ViaBuild.preview) {
             // An incognito or Blank Window asks nothing of the kind.
             d.defaultBar = .none
         } else {

@@ -24,10 +24,10 @@ struct SystemAboutPage: View {
                     VStack(alignment: .leading, spacing: 3) {
                         // A click copies the version with its build and engine, for a bug report (GitHub #461).
                         Button(action: actions.copyVersion) {
-                            Text(L10n.tr("Cra \(Self.version)")).font(.system(size: 14, weight: .semibold))
+                            Text("\(ViaBuild.name) \(Self.version)").font(.system(size: 14, weight: .semibold))
                         }
                         .buttonStyle(.plain)
-                        .help(L10n.tr("Copy the Cra version"))
+                        .help(L10n.tr("Copy the Cra version").replacingOccurrences(of: "Cra", with: ViaBuild.name))
                         .editorPointer(.link)
                         Text(EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion()))
                             .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -40,42 +40,46 @@ struct SystemAboutPage: View {
             }
             .settingsSearchTarget("About")
 
-            SettingsHeader("Updates").padding(.top, 20)
-            SettingsFeatureCard {
-                // Arc's General ▸ "Automatically update my Arc".
-                SettingsToggleRow("Automatically update Cra",
-                                  detail: "Download updates in the background and install them on restart.",
-                                  isOn: $updater.automaticallyUpdates)
-                    .disabled(!updater.isAvailable).opacity(updater.isAvailable ? 1 : 0.5)
-                SettingsCardDivider()
-                SettingsCardRow {
-                    HStack(spacing: 8) {
-                        Button(L10n.tr("Check for Updates…")) { updater.checkForUpdates(nil) }
-                            .disabled(!updater.isAvailable)
-                        Text(updater.lastCheckSummary).font(.system(size: 11)).foregroundStyle(.secondary)
-                    }
-                } trailing: { EmptyView() }
-                SettingsCardDivider()
-                // GitHub #476, not in Arc: a version that breaks something stays on New until it's fixed.
-                SettingsPlainRow("Update channel",
-                                 detail: "New gets each version first. Stable gets it once it has held up.",
-                                 trailing: {
-                                     Picker(L10n.tr("Update channel"), selection: $updater.channel) {
-                                         ForEach(UpdateChannel.allCases, id: \.self) { Text($0.title).tag($0) }
-                                     }
-                                     .labelsHidden().fixedSize()
-                                     .disabled(!updater.isAvailable)
-                                 }) {
-                    // Sparkle never installs an older version: going back to Stable now is a download.
-                    if let stable = updater.olderStable, let diskImage = stable.diskImageURL {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(L10n.tr("Stable is Cra \(stable.version). This Mac stays on Cra \(Self.version) until Stable passes it, or you can install Stable now."))
-                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            Button(L10n.tr("Download Cra \(stable.version)")) { actions.openURL(diskImage) }
+            if ViaBuild.enabled {
+                Text("本机开发签名 · 自动更新未启用").foregroundStyle(.secondary).padding(.top, 16)
+            } else {
+                SettingsHeader("Updates").padding(.top, 20)
+                SettingsFeatureCard {
+                    // Arc's General ▸ "Automatically update my Arc".
+                    SettingsToggleRow("Automatically update Cra",
+                                      detail: "Download updates in the background and install them on restart.",
+                                      isOn: $updater.automaticallyUpdates)
+                        .disabled(!updater.isAvailable).opacity(updater.isAvailable ? 1 : 0.5)
+                    SettingsCardDivider()
+                    SettingsCardRow {
+                        HStack(spacing: 8) {
+                            Button(L10n.tr("Check for Updates…")) { updater.checkForUpdates(nil) }
+                                .disabled(!updater.isAvailable)
+                            Text(updater.lastCheckSummary).font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                    } trailing: { EmptyView() }
+                    SettingsCardDivider()
+                    // GitHub #476, not in Arc: a version that breaks something stays on New until it's fixed.
+                    SettingsPlainRow("Update channel",
+                                     detail: "New gets each version first. Stable gets it once it has held up.",
+                                     trailing: {
+                                         Picker(L10n.tr("Update channel"), selection: $updater.channel) {
+                                             ForEach(UpdateChannel.allCases, id: \.self) { Text($0.title).tag($0) }
+                                         }
+                                         .labelsHidden().fixedSize()
+                                         .disabled(!updater.isAvailable)
+                                     }) {
+                        // Sparkle never installs an older version: going back to Stable now is a download.
+                        if let stable = updater.olderStable, let diskImage = stable.diskImageURL {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L10n.tr("Stable is Cra \(stable.version). This Mac stays on Cra \(Self.version) until Stable passes it, or you can install Stable now."))
+                                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Button(L10n.tr("Download Cra \(stable.version)")) { actions.openURL(diskImage) }
+                            }
                         }
                     }
+                    .onAppear { updater.lookUpStable() }
                 }
-                .onAppear { updater.lookUpStable() }
             }
 
             // Cra opening and quitting, past General's default browser, login and restored windows: Arc's General (Warn

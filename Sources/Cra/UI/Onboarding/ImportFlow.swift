@@ -332,7 +332,7 @@ extension ImportFlowModel {
                 }
             }
         }
-        credentialProfiles = s.credentialProfiles
+        credentialProfiles = ViaBuild.enabled ? [] : s.credentialProfiles
         selectedProfiles = Set(credentialProfiles.map(\.id))
         extensions = s.extensions()
         selectedExtensions = Set(extensions.filter { $0.isEnabled && !ExtensionStore.isInstalled(id: $0.id) }.map(\.id))
@@ -353,7 +353,7 @@ extension ImportFlowModel {
         guard canContinueFromSource, let source else { return }
         switch source.kind {
         case .safari, .bookmarksFile: go(.safariExport)
-        case .firefox, .zen: go(.passwordsFile)
+        case .firefox, .zen: ViaBuild.enabled ? goToSpaces() : go(.passwordsFile)
         case .arc, .dia, .yab, .ardia, .phi, .crest, .chromium: credentialProfiles.isEmpty ? goToSpaces() : go(.unlock)
         }
     }
@@ -407,6 +407,7 @@ extension ImportFlowModel {
     func unlock() { unlock(profiles: credentialProfiles.filter { selectedProfiles.contains($0.id) }) }
 
     private func unlock(profiles: [ChromiumProfile]) {
+        guard !ViaBuild.enabled else { goToSpaces(); return }
         guard let source, let service = source.keychainService, let account = source.keychainAccount, !unlocking else { return }
         let readsSidebar = unlockReadsSidebar
         guard !profiles.isEmpty || readsSidebar else { goToSpaces(); return }
@@ -457,6 +458,10 @@ extension ImportFlowModel {
     /// Firefox's (or Zen's) exported passwords CSV.
     func readExport(_ url: URL) {
         guard let source, !readingExport else { return }
+        if ViaBuild.enabled && source.kind != .bookmarksFile {
+            exportError = "Via 暂不读取可能包含密码的浏览器导出文件。请使用单独导出的 HTML 书签。"
+            return
+        }
         readingExport = true
         exportError = nil
         let kind = source.kind

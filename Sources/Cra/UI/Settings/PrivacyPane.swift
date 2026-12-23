@@ -122,37 +122,39 @@ struct PrivacyPane: View {
                 SettingsPlainRow("Clear browsing data",
                                    detail: "Delete history, cookies and cache for this space’s profile.",
                                    trailing: { Button(L10n.tr("Clear…")) { actions.openURL(BrowsingDataClear.pageURL) } })
-                SettingsCardDivider()
-                // Discussion #1282: one switch that stops everything Cra itself sends.
-                SettingsToggleRow("Send anonymous data to Cra",
-                                  detail: "A daily anonymous count. Off, Cra sends nothing about itself.",
-                                  isOn: $store.settings.sendAnonymousData) {
-                    HStack(spacing: 12) {
-                        Button(L10n.tr("Show What’s Sent")) { SharingService.shared.showCheckIn() }
-                        Link(L10n.tr("How Cra handles your data"), destination: URL(string: SiteLinks.tagged("https://crabrowser.app/privacy", from: .privacy))!)
+                if !ViaBuild.enabled {
+                    SettingsCardDivider()
+                    // Discussion #1282: one switch that stops everything Cra itself sends.
+                    SettingsToggleRow("Send anonymous data to Cra",
+                                      detail: "A daily anonymous count. Off, Cra sends nothing about itself.",
+                                      isOn: $store.settings.sendAnonymousData) {
+                        HStack(spacing: 12) {
+                            Button(L10n.tr("Show What’s Sent")) { SharingService.shared.showCheckIn() }
+                            Link(L10n.tr("How Cra handles your data"), destination: URL(string: SiteLinks.tagged("https://crabrowser.app/privacy", from: .privacy))!)
+                        }
                     }
-                }
-                SettingsCardDivider()
-                SettingsToggleRow("Share anonymous usage stats",
-                                  detail: "Daily rough counts and changed settings. Never sites or searches.",
-                                  isOn: $store.settings.shareUsageStats, enabled: store.settings.sendAnonymousData) {
-                    Button(L10n.tr("Show What’s Sent")) { SharingService.shared.showStats() }
+                    SettingsCardDivider()
+                    SettingsToggleRow("Share anonymous usage stats",
+                                      detail: "Daily rough counts and changed settings. Never sites or searches.",
+                                      isOn: $store.settings.shareUsageStats, enabled: store.settings.sendAnonymousData) {
+                        Button(L10n.tr("Show What’s Sent")) { SharingService.shared.showStats() }
+                            .disabled(!store.settings.sendAnonymousData)
+                    }
+                    SettingsCardDivider()
+                    SettingsPlainRow("Crash reports",
+                                       detail: "What Cra was doing when it crashed, with nothing that identifies you.",
+                                       trailing: { EmptyView() }) {
+                        // While sending is off this reads Never send (what happens) and keeps the choice underneath.
+                        Picker(L10n.tr("Crash reports"), selection: Binding(get: { store.settings.crashReportsInEffect },
+                                                                   set: { store.settings.crashReports = $0 })) {
+                            Text(L10n.tr("Ask each time")).tag(CrashReportChoice.ask)
+                            Text(L10n.tr("Send automatically")).tag(CrashReportChoice.send)
+                            Text(L10n.tr("Never send")).tag(CrashReportChoice.never)
+                        }
+                        .labelsHidden()
+                        .fixedSize()
                         .disabled(!store.settings.sendAnonymousData)
-                }
-                SettingsCardDivider()
-                SettingsPlainRow("Crash reports",
-                                   detail: "What Cra was doing when it crashed, with nothing that identifies you.",
-                                   trailing: { EmptyView() }) {
-                    // While sending is off this reads Never send (what happens) and keeps the choice underneath.
-                    Picker(L10n.tr("Crash reports"), selection: Binding(get: { store.settings.crashReportsInEffect },
-                                                               set: { store.settings.crashReports = $0 })) {
-                        Text(L10n.tr("Ask each time")).tag(CrashReportChoice.ask)
-                        Text(L10n.tr("Send automatically")).tag(CrashReportChoice.send)
-                        Text(L10n.tr("Never send")).tag(CrashReportChoice.never)
                     }
-                    .labelsHidden()
-                    .fixedSize()
-                    .disabled(!store.settings.sendAnonymousData)
                 }
             }
         }

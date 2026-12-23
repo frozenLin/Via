@@ -21,13 +21,14 @@ final class CraBrowserApplication: CraApplication {
     }
 }
 
+if CommandLine.arguments.dropFirst().first == ChromiumFilterLists.origin { ChromiumFilterLists.watch() }
+ViaBuild.validateLaunch()
 // A web app's launcher that started this Cra names the data folder its app belongs to (#2072): a copy of Cra on a folder
 // of its own comes back on that folder, not on the default one, before anything reads the data folder.
 if let folder = WebAppLaunch.dataFolder(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment,
                                         defaultFolder: AppPaths.defaultSupportDir.path) {
     setenv("CRA_DATA_DIR", folder, 1)
 }
-if CommandLine.arguments.dropFirst().first == ChromiumFilterLists.origin { ChromiumFilterLists.watch() }
 // Chromium's DevTools pipe (extension buttons' popups) can only use descriptors 3 and 4: hold them before AppKit
 // or anything else opens a file, and let go just before Chromium starts (#752).
 let pipeDescriptorsAtLaunch = DevToolsPipeDescriptors.reserve()
@@ -111,11 +112,17 @@ MainActor.assumeIsolated {
     CraLog.startSession(owner: profileIsFree)
     // Cookies and passwords move from the mock keychain to Cra's Keychain item first,
     // staged imports included, so everything below writes with the key Chromium reads.
-    SafeStorage.prepare(profileIsFree: profileIsFree && noOtherCra)
+    if ViaBuild.enabled {
+        guard profileIsFree, SafeStorage.prepareVia() else { ViaBuild.storageFailure() }
+    } else {
+        SafeStorage.prepare(profileIsFree: profileIsFree && noOtherCra)
+    }
     if profileIsFree {
         let profile = AppPaths.chromiumCache.appendingPathComponent("Default", isDirectory: true)
-        if CredentialImport.hasPending { CredentialImport.applyPending(root: AppPaths.chromiumCache) }
-        CredentialImport.repairImportedCookies(profileDir: profile)
+        if !ViaBuild.enabled {
+            if CredentialImport.hasPending { CredentialImport.applyPending(root: AppPaths.chromiumCache) }
+            CredentialImport.repairImportedCookies(profileDir: profile)
+        }
         // WebKit's data for a deleted profile goes with its Chromium folder (PageEngines).
         ProfileCleanup.removed = { name in
             MainActor.assumeIsolated {
@@ -130,7 +137,7 @@ MainActor.assumeIsolated {
 
     // Claude in Chrome pauses while only some profiles are open to agents (Discussion #1183).
     NativeMessagingHosts.setProfileAccess(MCPServer.shared.profileAccess)
-    if Bundle.main.bundleIdentifier != "com.leyontech.mia.dev" {
+    if !ViaBuild.enabled && !ViaBuild.preview {
         NativeMessagingHosts.link(into: AppPaths.chromiumCache)
     }
 

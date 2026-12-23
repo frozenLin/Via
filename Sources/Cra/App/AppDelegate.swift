@@ -7,8 +7,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func appTitle(_ key: L10nString) -> String {
         let title = L10n.tr(key)
-        return Bundle.main.bundleIdentifier == "com.leyontech.mia.dev"
-            ? title.replacingOccurrences(of:"Cra", with:"Mia") : title
+        return title.replacingOccurrences(of:"Cra", with:ViaBuild.name)
     }
 
     /// The store, clock and flags; built the same way by the test hosts.
@@ -355,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         installSideButtonKeyMonitor()
         installCommandFileWatcher()
         handoff.start()
-        MCPServer.shared.start(app: self)
+        if !ViaBuild.enabled { MCPServer.shared.start(app: self) }
         composition.startPeriodicWork(autoArchived: { [weak self] in self?.noteAutoArchived($0) }) { [weak self] in self?.sleepIdleTabs() }
         composition.sync.keybindingsChanged = { [weak self] in self?.bindings.reloadOverrides() }
         composition.sync.changeOpenEasel = { EaselFiles.changeOpen($0, $1) }
@@ -413,7 +412,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     }
                 }
                 self.store.attributeHistoryProfiles()
-                self.composition.sync.start()
+                if !ViaBuild.enabled { self.composition.sync.start() }
             }
         }
         // An import's whole history goes into the profiles' Chromium history in the background (#1726); what a quit
@@ -1435,6 +1434,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationWillShutdown() {
         memoryPressureSource?.cancel()
         memoryPressureSource = nil
+        ViaAgent.shared.stop()
         MCPServer.shared.stop()
         MCPServer.shared.flushSaves()
         store.saveAll()
@@ -2423,6 +2423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// cra://commandbar?query=…&mode=edit, cra://action/<id>,
     /// cra://open?url=…[&space=<space id>][&background=1|&little=1], cra://dismiss.
     func handleInternalURL(_ u: URL) {
+        guard !ViaBuild.local else { return }
         let comps = URLComponents(url: u, resolvingAgainstBaseURL: false)
         func q(_ name: String) -> String? { comps?.queryItems?.first { $0.name == name }?.value }
         // What comes forward is InternalURLRaise's. A background test instance
@@ -3673,13 +3674,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Arc's Share Arc opens "Share Arc with a friend" on the browser window; Cra's opens Share Cra with a Friend on a
         // normal one (a Little Window or an incognito window has no Library or Settings to share from).
         case "shareCra":
+            guard !ViaBuild.enabled else { return }
             let normal = useNormalWindow()
             normal.showWindow(nil)
             normal.showShareCra()
         case "importData": main.showImport()
-        case "connectAgent": showSettingsWindow(on: SettingsPlace(.agents))
+        case "connectAgent":
+            if ViaBuild.enabled { viaAgent() }
+            else { showSettingsWindow(on: SettingsPlace(.agents)) }
         case "rebuildArcProfiles": ArcProfileRebuilder.run(store: store) { [weak self] in self?.relaunch() }
-        case "setDefaultBrowser": Task { await SystemIntegration.shared.makeDefaultBrowser() }
+        case "setDefaultBrowser":
+            if !ViaBuild.enabled { Task { await SystemIntegration.shared.makeDefaultBrowser() } }
         case "checkForUpdates": SoftwareUpdater.shared.checkForUpdates(nil)
         case "languageSettings":
             // Chromium's page edits the profile of the space it opens in.
@@ -3723,8 +3728,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let info = Bundle.main.infoDictionary
         copy(CraVersion.line(short: info?["CFBundleShortVersionString"] as? String ?? "dev",
                              build: info?["CFBundleVersion"] as? String ?? "",
-                             engine: EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion())))
-        settingsController?.showToast(L10n.tr("Cra version copied to clipboard"), colors: ShinyToast.colors(main.focusedSpace.theme))
+                             engine: EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion()))
+            .replacingOccurrences(of: "Cra", with: ViaBuild.name))
+        settingsController?.showToast(appTitle("Cra version copied to clipboard"), colors: ShinyToast.colors(main.focusedSpace.theme))
     }
 
     /// The clipboard, or a test copy's own (CRA_TEST_PASTEBOARD), so a scenario's Copy URL never replaces what the
@@ -3828,7 +3834,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     TranslatedSitePrompts.reset(store: self.store)
                 },
                 essentialShortcuts: { [weak self] in self?.perform("essentialShortcuts") },
-                copyVersion: { [weak self] in self?.copyVersion() })
+                copyVersion: { [weak self] in self?.copyVersion() },
+                pairViaAgent: { [weak self] in
+                    self?.settingsWindow?.close()
+                    self?.main?.showWindow(nil)
+                    self?.viaAgent()
+                })
             let c = SettingsWindowController(store: store, bindings: bindings, sync: composition.sync, actions: actions)
             settingsController = c
             settingsWindow = c.window
@@ -3877,16 +3888,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Cra ▸ Services, AppKit's Services menu (#2205): one for the app's life, as AppKit keeps the first it is given.
     private static let servicesMenu = NSMenu(title: AppMenu.servicesTitle)
 
+    @objc private func viaAppearance() { main?.showViaAppearance() }
+    @objc private func viaAgent() { ViaAgent.shared.manage(main) }
+    @objc private func viaTidy() {
+        guard let main, !main.isIncognito else { NSSound.beep(); return }
+        if TidyTabsService.shared.tidy(main.focusedSpaceID, store:store) == nil {
+            let alert = NSAlert()
+            alert.messageText = "当前空间没有可整理的标签"
+            alert.informativeText = "请开启 Tidy Tabs，并在 Today 中打开至少 6 个可整理的网页。"
+            if let window = main.window { alert.beginSheetModal(for:window) }
+        }
+    }
+    @objc private func viaStorage() {
+        let alert = NSAlert()
+        alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本机开发签名"
+        alert.informativeText = "Chromium 使用独立的本机钥匙串。未启用旧版 MCP、外部调试入口或密码导入。此版本尚未公证，不能保证所有网站和扩展均可安全使用。"
+        alert.runModal()
+    }
+
     func buildMenus() {
         nativePageShortcuts.removeAll()
         let menubar = NSMenu()
 
-        let appMenu = NSMenu(title: "Cra")
+        let appMenu = NSMenu(title: ViaBuild.name)
         appMenu.addItem(withTitle: appTitle("About Cra"), action: #selector(showAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
+        if ViaBuild.enabled {
+            for (label, selector) in [("外观与图标…", #selector(viaAppearance)), ("智能整理当前空间", #selector(viaTidy)),
+                                      ("本地 Agent · 配对或撤销…", #selector(viaAgent)), ("本地存储与安全…", #selector(viaStorage))] {
+                appMenu.addItem(withTitle:label, action:selector, keyEquivalent:"").target = self
+            }
+            appMenu.addItem(.separator())
+        }
         // Arc's rows and sections (AppMenu): Settings…, Share Arc, Set as Default Browser, then the import and updates.
         for (i, section) in AppMenu.sections.enumerated() {
             for id in section {
+                if ViaBuild.enabled && ["shareCra", "setDefaultBrowser", "connectAgent", "checkForUpdates"].contains(id) { continue }
                 let row = item(id)
                 if id == "setDefaultBrowser", row.keyEquivalent.isEmpty { row.keyEquivalent = "♡"; row.keyEquivalentModifierMask = .command }
                 appMenu.addItem(row)
@@ -3907,7 +3944,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         appMenu.addItem(std(L10n.tr("Show All"), #selector(NSApplication.unhideAllApplications(_:))))
         appMenu.addItem(.separator())
         appMenu.addItem(std(appTitle("Quit Cra"), #selector(NSApplication.terminate(_:)), "q", beforePage: true))
-        menubar.addItem(submenu: appMenu, title: "Cra")
+        menubar.addItem(submenu: appMenu, title: ViaBuild.name)
 
         // Arc's File menu, its sections and rows (FileMenu, #279).
         let file = NSMenu(title: L10n.tr("File"))
@@ -4068,7 +4105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let version = info?["CFBundleShortVersionString"] as? String ?? ""
         let build = info?["CFBundleVersion"] as? String ?? ""
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Cra",
+            .applicationName: ViaBuild.name,
             .applicationVersion: version,
             .version: "\(build) · Chromium \(CraEngineRuntime.chromiumVersion())",
         ])

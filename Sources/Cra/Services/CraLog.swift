@@ -21,6 +21,7 @@ enum CraLog {
     /// Before Chromium starts. Only the Cra that owns the data folder rotates: a second launch
     /// that hands its URLs to the running one and quits would move that one's logs away.
     static func startSession(owner: Bool) {
+        guard Bundle.main.bundleIdentifier != "com.leyontech.via" else { return }
         let fm = FileManager.default
         if owner {
             for (current, previous) in [(file, previousFile), (AppPaths.log, chromiumPreviousFile)] where fm.fileExists(atPath: current.path) {
@@ -68,6 +69,7 @@ enum CraLog {
     }
 
     static func note(_ message: String) {
+        guard Bundle.main.bundleIdentifier != "com.leyontech.via" else { return }
         let now = Date()
         queue.async {
             let data = line(message, at: now)

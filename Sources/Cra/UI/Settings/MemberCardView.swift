@@ -12,18 +12,25 @@ struct SyncPane: View {
     var body: some View {
         SettingsScrollView {
             VStack(spacing: 0) {
-                if !system.isDefaultBrowser {
+                if !ViaBuild.enabled && !system.isDefaultBrowser {
                     DefaultBrowserBanner(prompting: system.isPromptingDefault) {
                         Task { await system.makeDefaultBrowser() }
                     }
                     .padding(.top, 14)
                 }
                 HStack(alignment: .top, spacing: 34) {
-                    MemberCardColumn()
-                        .frame(width: MemberCardFace.size.width)
+                    if !ViaBuild.enabled {
+                        MemberCardColumn().frame(width: MemberCardFace.size.width)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
-                        SyncSection()
-                        ShareCraCard { nav.sharing = true }.padding(.top, 20)
+                        if ViaBuild.enabled {
+                            Text("Via · 本机资料").font(.headline)
+                            Text("未启用跨设备同步。导出的文件可能包含私人标题和完整链接，请保存在受信任的位置。")
+                                .foregroundStyle(.secondary).padding(.top, 6)
+                        } else {
+                            SyncSection()
+                            ShareCraCard { nav.sharing = true }.padding(.top, 20)
+                        }
                         // Bringing your data in and taking it out, beside sync (Pacct's mockups, 11 Dec 2026; it was at the
                         // foot of Advanced).
                         YourDataSection(actions: actions).padding(.top, 20)
@@ -67,6 +74,7 @@ private struct YourDataSection: View {
     }
 
     private var importDetail: String {
+        if ViaBuild.enabled { return "可导入标签和书签。此版本关闭了浏览器密码导入。" }
         let names = ImportSource.allCases.filter { !$0.kind.takesExportedFile && $0.isAvailable }.map(\.name)
         return names.isEmpty
             ? L10n.tr("Bring bookmarks, tabs and passwords from Safari.")

@@ -40,6 +40,7 @@ enum ProfileCleanup {
 
 enum AppPaths {
     private static var configuredSupportDir: URL {
+        if Bundle.main.bundleIdentifier == "com.leyontech.via" { return defaultSupportDir }
         // CRA_DATA_DIR runs a second, independent Cra (testing next to the installed one).
         // Finder launches have no shell environment.
         let custom = ProcessInfo.processInfo.environment["CRA_DATA_DIR"].flatMap { $0.isEmpty ? nil : $0 }
@@ -50,6 +51,8 @@ enum AppPaths {
     static var defaultSupportDir: URL {
         let folder: String
         switch Bundle.main.bundleIdentifier {
+        case "com.leyontech.via": folder = "Via"
+        case "com.leyontech.via.test": folder = "ViaTest"
         case "com.leyontech.mia.dev": folder = "Mia P1"
         case "dk.kildahl.cra.dev": folder = "CraDev"
         default: folder = "Cra"

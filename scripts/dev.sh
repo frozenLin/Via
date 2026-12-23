@@ -22,6 +22,17 @@ if [[ "${CRA_MIA_DEV:-}" == 1 ]]; then
   NAME=Mia
   IDENTIFIER=com.leyontech.mia.dev
 fi
+case "${VIA_BUILD:-}" in
+  local) NAME=Via; IDENTIFIER=com.leyontech.via ;;
+  test) NAME=ViaTest; IDENTIFIER=com.leyontech.via.test ;;
+  "") ;;
+  *) echo "VIA_BUILD must be local or test" >&2; exit 2 ;;
+esac
+if [ -n "${VIA_BUILD:-}" ]; then
+  : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
+  export CRA_FULL_MODULE=1
+  [ "$1" = --bundle ] || { echo "Use --bundle to build Via" >&2; exit 2; }
+fi
 APP="$ROOT/build/$NAME.app"
 export CRA_DATA_DIR="${CRA_DATA_DIR:-$ROOT/build/dev-data}"
 PB=/usr/libexec/PlistBuddy
@@ -38,11 +49,19 @@ FETCH=scripts/fetch-engine.sh
 STAMP="$SCRATCH/.dev-stamp"
 FW="$APP/Contents/Frameworks/$FW_NAME.framework"
 
+sign_app() {
+  if [ -n "${VIA_BUILD:-}" ]; then
+    codesign --force --sign "$VIA_SIGN_IDENTITY" --options runtime --timestamp=none "$@"
+  else
+    codesign --force --sign - "$@"
+  fi
+}
+
 # A helper, ad-hoc signed with the entitlements a release gives it (scripts/helper-entitlements.sh, #1793).
 sign_helper() {
   local ent
   ent="$(scripts/helper-entitlements.sh "$1")"
-  if [ -n "$ent" ]; then codesign --force --sign - --entitlements "$ent" "$1"; else codesign --force --sign - "$1"; fi
+  if [ -n "$ent" ]; then sign_app --entitlements "$ent" "$1"; else sign_app "$1"; fi
 }
 
 bootstrap() {
@@ -58,27 +77,35 @@ bootstrap() {
   echo -n "APPL????" > "$APP/Contents/PkgInfo"
   [ -f resources/AppIcon.icns ] && cp resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   cp -cRp "$FW_SRC" "$FW" 2>/dev/null || ditto "$FW_SRC" "$FW" || return 1
+  if [ -n "${VIA_BUILD:-}" ]; then
+    python3 scripts/via-framework.py "$NAME" || return 1
+    "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" 2>/dev/null || true
+    "$PB" -c "Set :CFBundleShortVersionString 0.2.0" "$APP/Contents/Info.plist"
+    "$PB" -c "Set :CFBundleVersion 2" "$APP/Contents/Info.plist"
+  fi
   # As scripts/build.sh: Chrome's helpers take Cra's .icns, not Chromium's icon from their asset catalog, and are
   # signed before the framework. Libraries is a symlink into Versions/<version>, hence the slash.
   for helper in "$FW/Versions/"*/Helpers/*.app; do
     rm -f "$helper/Contents/Resources/Assets.car"
     $PB -c "Delete :CFBundleIconName" "$helper/Contents/Info.plist" 2>/dev/null || true
   done
-  find "$FW/Libraries/" -name '*.dylib' -exec codesign --force --sign - {} \; 2>/dev/null || return 1
+  while IFS= read -r -d '' lib; do
+    sign_app "$lib" || return 1
+  done < <(find "$FW/Libraries/" -name '*.dylib' -print0)
   for h in "$FW"/Versions/Current/Helpers/*; do
     case "$h" in
       *.app) sign_helper "$h" || return 1 ;;
-      *) codesign --force --sign - "$h" || return 1 ;;
+      *) sign_app "$h" || return 1 ;;
     esac
   done
-  codesign --force --sign - "$FW" || return 1
+  sign_app "$FW" || return 1
   cp -cRp "$ROOT/vendor/sparkle/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework" 2>/dev/null || \
     ditto "$ROOT/vendor/sparkle/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework" || return 1
   local sparkle="$APP/Contents/Frameworks/Sparkle.framework"
   rm -rf "$sparkle/Versions/B/XPCServices" "$sparkle/XPCServices"
-  codesign --force --sign - "$sparkle/Versions/B/Autoupdate" || return 1
-  codesign --force --sign - "$sparkle/Versions/B/Updater.app" || return 1
-  codesign --force --sign - "$sparkle" || return 1
+  sign_app "$sparkle/Versions/B/Autoupdate" || return 1
+  sign_app "$sparkle/Versions/B/Updater.app" || return 1
+  sign_app "$sparkle" || return 1
   cp "$ENGINE_SOURCE" "$APP/Contents/Resources/engine-source" || return 1
   cp "$ROOT/vendor/sparkle/VERSION" "$APP/Contents/Resources/sparkle-version" || return 1
 }
@@ -121,18 +148,18 @@ build() {
     echo "Quit the separately running CraDev before rebuilding its app bundle." >&2
     return 1
   fi
-  if needs_bootstrap; then bootstrap || return 1; fi
+  if [ -n "${VIA_BUILD:-}" ] || needs_bootstrap; then bootstrap || return 1; fi
   cp "$bin/Cra" "$APP/Contents/MacOS/$NAME" || return 1
   cp "$bin/CraPluginHost" "$APP/Contents/MacOS/CraPluginHost" || return 1
-  codesign --force --sign - "$APP/Contents/MacOS/CraPluginHost" || return 1
+  sign_app "$APP/Contents/MacOS/CraPluginHost" || return 1
   # The Dock tile plug-in Info.plist names (NSDockTilePlugIn), as scripts/build.sh puts it together.
   local dock="$APP/Contents/PlugIns/CraDockTile.docktileplugin"
   mkdir -p "$dock/Contents/MacOS"
   cp "$bin/libCraDockTile.dylib" "$dock/Contents/MacOS/CraDockTile" || return 1
   sed -e "s/__VERSION__/0.0.0-dev/" -e "s/__BUILD__/0/" resources/DockTile-Info.plist > "$dock/Contents/Info.plist"
-  codesign --force --sign - "$dock" || return 1
+  sign_app "$dock" || return 1
   scripts/pinch-helper.sh "$bin/CraPinchHelper" "$APP" 0.0.0-dev 0 || return 1
-  codesign --force --sign - "$APP/Contents/Helpers/CraPinchHelper.app" || return 1
+  sign_app "$APP/Contents/Helpers/CraPinchHelper.app" || return 1
   [ -f resources/Cra.sdef ] && cp resources/Cra.sdef "$APP/Contents/Resources/Cra.sdef"
   # The composed icons' bundles in app-icons, and the pictures of those without a committed one, are built by
   # scripts/compile-layered-app-icons.sh, not kept in resources (#1399): the copy from resources leaves them be, and
@@ -160,7 +187,8 @@ build() {
       fi
     fi
   done
-  codesign --force --sign - --entitlements resources/Cra.entitlements "$APP"
+  sign_app --entitlements resources/Cra.entitlements "$APP" || return 1
+  if [ -n "${VIA_BUILD:-}" ]; then codesign --verify --deep --strict "$APP"; fi
 }
 
 stop() {
