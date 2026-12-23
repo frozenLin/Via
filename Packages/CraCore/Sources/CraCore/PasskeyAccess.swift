@@ -1,13 +1,9 @@
 import Foundation
 
-/// Whether websites in Cra can use the passkeys saved on this Mac (the Passwords app, iCloud Keychain, 1Password and
-/// other passkey apps), as Settings ▸ Privacy ▸ Passkeys says it. Three things decide it, in this order: Cra's
-/// signature carries Apple's managed browser entitlement (`com.apple.developer.web-browser.public-key-credential`,
-/// granted to dk.kildahl.cra on 8 Dec 2026, which builds from source don't have), the Mac has a passkey app set up,
-/// and the person let Cra use them (macOS asks once per app, and keeps the answer under Privacy & Security ▸
-/// Passkeys Access for Web Browsers). Crest and Ardia show the same row.
+/// macOS credential providers, including Passwords. Chromium's own local authenticator
+/// has a separate Keychain group, independent of this permission.
 public enum PasskeyAccess: Equatable, Sendable {
-    /// A build without Apple's entitlement: pages still use security keys, phones and Cra's own Touch ID passkeys.
+    /// The signed browser lacks Apple's managed passkey capability.
     case needsEntitlement
     /// macOS says no passkey app is set up on this Mac (macOS 26.2 or later can tell).
     case notSetUp
@@ -24,17 +20,35 @@ public enum PasskeyAccess: Equatable, Sendable {
 
     /// `deviceConfigured` is nil where macOS can't tell (before macOS 26.2): Cra then goes by the authorization
     /// alone, since a Mac without a passkey app still lets Cra ask.
-    public init(hasEntitlement: Bool, deviceConfigured: Bool?, authorization: Authorization) {
+    public init(hasEntitlement: Bool, deviceConfigured: @autoclosure () -> Bool?,
+                authorization: @autoclosure () -> Authorization) {
         if !hasEntitlement {
             self = .needsEntitlement
-        } else if deviceConfigured == false {
+        } else if deviceConfigured() == false {
             self = .notSetUp
         } else {
-            switch authorization {
+            switch authorization() {
             case .notDetermined: self = .notAsked
             case .denied: self = .denied
             case .authorized: self = .allowed
             }
+        }
+    }
+
+    /// Chromium uses this exact group in webauthn-keychain-access-group.patch.
+    /// A signed group alone cannot establish that Touch ID hardware is available.
+    public static func hasPasskeyGroup(applicationID: String?, groups: [String]?) -> Bool {
+        guard let applicationID, !applicationID.isEmpty else { return false }
+        return groups?.contains(applicationID + ".webauthn") == true
+    }
+
+    public var viaExplanation: String {
+        switch self {
+        case .needsEntitlement: return "当前签名缺少 Apple 浏览器通行密钥授权。"
+        case .notSetUp: return "请先在系统设置的“自动填充与密码”中启用通行密钥提供方。"
+        case .notAsked: return "允许 Via 请求使用系统保存的通行密钥。"
+        case .allowed: return "系统已允许 Via 请求通行密钥。"
+        case .denied: return "请在系统设置的“隐私与安全性”中允许 Via 访问通行密钥。"
         }
     }
 

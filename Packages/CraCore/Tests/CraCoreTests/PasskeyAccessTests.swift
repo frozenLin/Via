@@ -6,6 +6,38 @@ import Testing
 @Suite struct PasskeyAccessTests {
     typealias Access = PasskeyAccess
 
+    @Test func missingCapabilityStopsBeforeCallingSystemProviders() {
+        var checks: [String] = []
+        func configured() -> Bool { checks.append("setup"); return false }
+        func authorization() -> Access.Authorization { checks.append("permission"); return .authorized }
+        let unsigned = Access(hasEntitlement: false, deviceConfigured: configured(), authorization: authorization())
+        #expect(unsigned == .needsEntitlement)
+        #expect(checks.isEmpty)
+        let signed = Access(hasEntitlement: true, deviceConfigured: configured(), authorization: authorization())
+        #expect(signed == .notSetUp)
+        #expect(checks == ["setup"])
+    }
+
+    @Test func viaDoesNotAdvertiseAnUnrelatedBrowsersEntitlement() {
+        for state in [Access.needsEntitlement, .notSetUp, .notAsked, .allowed, .denied] {
+            #expect(!state.viaExplanation.contains("Cra"))
+            #expect(!state.viaExplanation.contains("crabrowser"))
+            #expect((1...75).contains(state.viaExplanation.count))
+        }
+        #expect(Access.needsEntitlement.viaExplanation.contains("签名"))
+        #expect(Access.denied.viaExplanation.contains("Via"))
+    }
+
+    @Test func chromiumGroupMustMatchThisSignedApplicationExactly() {
+        let id = "TEAM.example.browser"
+        #expect(Access.hasPasskeyGroup(applicationID: id, groups: ["other", id + ".webauthn"]))
+        for group in [id, id + ".webauthn-uvk", id + ".*", "TEAM.example.browser.test.webauthn"] {
+            #expect(!Access.hasPasskeyGroup(applicationID: id, groups: [group]))
+        }
+        #expect(!Access.hasPasskeyGroup(applicationID: "", groups: [".webauthn"]))
+        #expect(!Access.hasPasskeyGroup(applicationID: nil, groups: nil))
+    }
+
     @Test func aBuildWithoutTheEntitlementNeverAsks() {
         for configured in [true, false, nil] as [Bool?] {
             for authorization in [Access.Authorization.notDetermined, .denied, .authorized] {

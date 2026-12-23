@@ -89,20 +89,25 @@ struct PrivacyPane: View {
             }
             if let dnsError { SettingsFootnote(dnsError).foregroundStyle(.red) }
 
-            // Not in Arc's settings (Arc leaves it to macOS's prompt): Crest and Ardia show this row, Victor's ask
-            // (8 Dec 2026). PasskeyAccess decides what it says.
             SettingsHeader("Passkeys").padding(.top, 20)
             SettingsFeatureCard {
-                SettingsPlainRow("Passkeys saved on this Mac", detail: passkeys.access.explanation, trailing: {
+                SettingsPlainRow("Passkeys saved on this Mac",
+                                 detail: ViaBuild.enabled ? passkeys.access.viaExplanation : passkeys.access.explanation, trailing: {
                     switch passkeys.access.action {
                     case .ask:
-                        Button(L10n.tr("Allow Cra to Use Passkeys…")) { passkeys.ask() }.disabled(passkeys.isAsking)
+                        Button(ViaBuild.enabled ? "允许 Via 使用通行密钥…" : L10n.tr("Allow Cra to Use Passkeys…")) {
+                            passkeys.ask()
+                        }.disabled(passkeys.isAsking)
                     case .openPrivacySettings, .openAutoFillSettings:
                         Button(L10n.tr("Open System Settings")) { passkeys.access.action.map(passkeys.perform) }
                     case nil:
                         EmptyView()
                     }
                 })
+                if ViaBuild.enabled {
+                    SettingsCardDivider()
+                    SettingsPlainRow("Touch ID · 本机通行密钥", detail: passkeys.localGroupDetail, trailing: { EmptyView() })
+                }
             }
             .onAppear { passkeys.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
