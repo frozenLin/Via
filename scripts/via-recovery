@@ -1,0 +1,13 @@
+#!/bin/bash
+# Keep recovery offline and independent of a working browser installation.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+tmp="$(mktemp -d -t via-recovery)"
+trap 'rm -rf "$tmp"' EXIT
+files=(via-recovery.swift)
+if [[ "$#" = 1 && "$1" = selftest ]]; then
+  files+=(-D VIA_RECOVERY_TESTS via-recovery-tests.swift)
+fi
+/usr/bin/xcrun swiftc -parse-as-library "${files[@]}" -o "$tmp/recovery"
+"$tmp/recovery" "$@"
