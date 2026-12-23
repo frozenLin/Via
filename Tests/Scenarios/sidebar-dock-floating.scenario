@@ -12,7 +12,10 @@ expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
 wait 1
 cra://action/toggleSidebar
 wait 1
+# Keep the simulated pointer over the test window even when another app covers it.
+cra://debug?floatingSidebar=restPointerEdge
 cra://debug?floatingSidebar=1
+cra://debug?floatingSidebar=restPointerSidebar
 wait 1
 cra://debug?windowState=out
 expect-log window state out: main0 .* sidebar=left edge=floating .* floating=left 5

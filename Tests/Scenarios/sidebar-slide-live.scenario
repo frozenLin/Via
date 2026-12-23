@@ -22,9 +22,12 @@ cra://action/toggleSidebar
 wait 0.5
 reject-log sidebar slide: .*far edge ([2-9]|[1-9][0-9]+) pt
 # Docking the sidebar from over the page (#483's path) resizes the page as it goes too, its far edge still put.
+# Model the hover inside the test window. Another app can cover it during a background run.
 cra://action/toggleSidebar
 wait 1
+cra://debug?floatingSidebar=restPointerEdge
 cra://debug?floatingSidebar=1
+cra://debug?floatingSidebar=restPointerSidebar
 wait 1
 cra://debug?windowState=out
 expect-log window state out: main0 .* sidebar=left edge=floating
@@ -34,7 +37,9 @@ wait 1
 # A dock that doesn't resize the page as it goes reads 0 pt both times.
 cra://action/toggleSidebar
 wait 1
+cra://debug?floatingSidebar=restPointerEdge
 cra://debug?floatingSidebar=1
+cra://debug?floatingSidebar=restPointerSidebar
 wait 1
 cra://action/toggleSidebar
 wait 1
