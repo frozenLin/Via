@@ -42,5 +42,5 @@ build/via-tidy/keep/tidy-tabs-service-tests --via-live
 [应用内场景](../../Tests/Scenarios/via-tidy-local.scenario)使用本机测试服务器和浏览器后台测试指令，打开 7 页、排除模拟登录页、检查分组标题、撤销和入口恢复。仅在启用隔离测试接口的 Via 开发构建运行。系统模型开启时的组名和数量可能不同。
 
 ```bash
-env -u CRA_TIDY_FAKE_MODEL CRA_APP="$PWD/build/Via.app" scripts/scenario.sh via-tidy-local
+env -u CRA_TIDY_FAKE_MODEL CRA_APP="$PWD/build/ViaTest.app" scripts/scenario.sh via-tidy-local
 ```

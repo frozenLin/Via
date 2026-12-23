@@ -1,3 +1,21 @@
+# Via
+
+Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS 本地浏览器。当前版本为个人开发构建。应用、资料和测试环境分开，内部保留 Cra 模块名及 P1 资源名。
+
+**使用前请读 [P2 实测与账号限制](docs/Via/P2.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
+
+| 操作 | 入口 |
+|---|---|
+| 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… |
+| 预览本机文档、工程文件和三维数据 | [⌘O 打开文件](docs/Via/FILES.md) |
+| 整理当前 Space 的临时标签 | [Via → 智能整理当前空间](docs/Via/TIDY.md) |
+| 授权本地工具查看站点或提出分组请求 | [Via → 本地 Agent · 配对或撤销…](docs/Via/AGENT.md) |
+
+[Arc 与 Dia 功能对照清单](docs/Via/FEATURES.md) · [构建及验收](docs/Via/P2.md) · [提交和公开前检查](docs/Via/PRIVACY-REVIEW.md) · [MIT 许可](LICENSE)
+
+<details>
+<summary>上游 Cra 的说明、下载链接及贡献方式，仅适用于 Cra</summary>
+
 <p align="center">
   <img src="brand/cra-segments-icon.svg" alt="Cra logo" width="128" height="128">
 </p>
@@ -211,3 +229,5 @@ layout, scripting hooks and test instances.
 
 MIT, see [LICENSE](LICENSE). Arc is a trademark of The Browser Company. Cra is an
 independent project and is not affiliated with it.
+
+</details>
