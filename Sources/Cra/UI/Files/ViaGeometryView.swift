@@ -23,7 +23,19 @@ final class ViaGeometryView: SCNView {
         scene.rootNode.addChildNode(object)
         self.scene = scene
         pointOfView = eye
-        autoenablesDefaultLighting = !geometry.isCloud
+        if !geometry.isCloud {
+            // Keep edges readable when a model rotates away from the key light.
+            let fill = SCNLight()
+            fill.type = .ambient
+            fill.intensity = 340
+            eye.light = fill
+            let key = SCNNode()
+            key.light = SCNLight()
+            key.light?.type = .directional
+            key.light?.intensity = 810
+            key.eulerAngles = SCNVector3(-0.6, -0.45, 0)
+            scene.rootNode.addChildNode(key)
+        }
         antialiasingMode = .multisampling4X
         rendersContinuously = false
         backgroundColor = NSColor.windowBackgroundColor
@@ -98,7 +110,9 @@ final class ViaGeometryView: SCNView {
         updateCamera()
     }
     override func scrollWheel(with event:NSEvent) {
-        setScale(scale * exp(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.009 : 0.07)))
+        guard event.momentumPhase.isEmpty else { return }
+        let delta = event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.002 : 0.055)
+        setScale(scale * exp(min(0.18, max(-0.18, delta))))
     }
     override func magnify(with event:NSEvent) { setScale(scale * (1+event.magnification)) }
 }
