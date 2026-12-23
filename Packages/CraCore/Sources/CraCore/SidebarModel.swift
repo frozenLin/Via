@@ -574,10 +574,11 @@ public struct ArchivedItem: Codable, Identifiable, Equatable {
 
 /// Arc offers 12 hours to 30 days; 90 and 180 days are Cra's (#278).
 public enum AutoArchiveThreshold: String, Codable, CaseIterable, Identifiable {
-    case twelveHours, twentyFourHours, sevenDays, thirtyDays, ninetyDays, oneHundredEightyDays
+    case eightHours, twelveHours, twentyFourHours, sevenDays, thirtyDays, ninetyDays, oneHundredEightyDays
     public var id: String { rawValue }
     public var seconds: TimeInterval {
         switch self {
+        case .eightHours: return 8 * 3600
         case .twelveHours: return 12 * 3600
         case .twentyFourHours: return 24 * 3600
         case .sevenDays: return 7 * 86400
@@ -588,6 +589,7 @@ public enum AutoArchiveThreshold: String, Codable, CaseIterable, Identifiable {
     }
     public var label: String {
         switch self {
+        case .eightHours: return "8 hours"
         case .twelveHours: return "12 hours"
         case .twentyFourHours: return "24 hours"
         case .sevenDays: return "7 days"
@@ -1313,6 +1315,8 @@ public struct AppSettings: Codable, Equatable {
     /// here archives as Default does (`autoArchive(profileID:)`). Strings, so a name from a newer Cra
     /// can't fail the file.
     public var profileAutoArchive: [String: String] = [:]
+    /// Via profile palettes and independent Space overrides. Older settings omit the field.
+    public var viaAppearance: ViaAppearancePreferences?
     /// Each profile's "Ask to clean up tabs" (CleanUpTabsAsk), by DownloadLocation.key(profileID:): a profile that isn't
     /// here asks never. Strings, so a name from a newer Cra can't fail the file.
     public var askToCleanUpTabs: [String: String] = [:]
@@ -1769,6 +1773,7 @@ extension AppSettings {
         downloadLocations = (try? c.decodeIfPresent([String: DownloadLocation].self, forKey: .downloadLocations)) ?? [:]
         newDocumentApps = NewDocumentApp.decodeMap(try? c.decodeIfPresent([String: String].self, forKey: .newDocumentApps))
         profileAutoArchive = (try? c.decodeIfPresent([String: String].self, forKey: .profileAutoArchive)) ?? [:]
+        viaAppearance = try? c.decodeIfPresent(ViaAppearancePreferences.self, forKey: .viaAppearance)
         askToCleanUpTabs = (try? c.decodeIfPresent([String: String].self, forKey: .askToCleanUpTabs)) ?? [:]
         oldTabsCardAnswers = (try? c.decodeIfPresent([String: OldTabsCard.Answered].self, forKey: .oldTabsCardAnswers)) ?? [:]
         sendAnonymousData = try c.decodeIfPresent(Bool.self, forKey: .sendAnonymousData) ?? true

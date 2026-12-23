@@ -2,6 +2,15 @@ import CryptoKit
 import Foundation
 import Observation
 
+extension ViaAppearancePreferences {
+    static var enabled: Bool {
+        switch Bundle.main.bundleIdentifier {
+        case "com.leyontech.via", "com.leyontech.via.test": true
+        default: false
+        }
+    }
+}
+
 /// The single source of truth for spaces, tabs, folders, favorites, the
 /// archive and window preferences. Mutations here are what Arc's
 /// SidebarDataStore mutations do; persistence mirrors its Storable*.json files.
@@ -66,8 +75,12 @@ final class SidebarStore {
     @ObservationIgnored private var lastSavedPrefs: WindowPrefs?
     @ObservationIgnored private var isLoadingInitialState = false
 
+    /// Revocation must see both edges even if a Space or window is switched away and back in one run loop turn.
+    @ObservationIgnored var viaContextChanged: (@MainActor () -> Void)?
+
     var prefs = WindowPrefs() {
         didSet {
+            viaContextChanged?()
             if !isLoadingInitialState { savePrefsIfChanged() }
             notifyItemReaders(of: oldValue)
         }
@@ -104,7 +117,10 @@ final class SidebarStore {
     /// The browser window that menu commands, new tabs and the command bar act on:
     /// the one the user is in (AppDelegate follows the key window).
     @ObservationIgnored var activeWindowID = UUID() {
-        didSet { if !isStandalone(window: activeWindowID) { lastNormalWindowID = activeWindowID } }
+        didSet {
+            if oldValue != activeWindowID { viaContextChanged?() }
+            if !isStandalone(window: activeWindowID) { lastNormalWindowID = activeWindowID }
+        }
     }
 
     /// The normal window in use last: where links from other apps and the Library go
@@ -387,7 +403,13 @@ extension SidebarStore {
             pending.group.leave()
         }
 
-        let doc = sidebarFile.load(or: SidebarDocument.fresh)
+        let doc = sidebarFile.load(or: {
+            var seed = SidebarDocument.fresh()
+            if ViaAppearancePreferences.enabled {
+                for i in seed.spaces.indices { seed.spaces[i].theme = ViaPalette.preset(0) }
+            }
+            return seed
+        })
         for var s in doc.spaces {
             // An Auto theme saved before #677 gets today's dark half: its colours as Arc keeps them, not darkened.
             if let theme = SpaceThemeVariants.upgradedDarkHalf(s.theme) { s.theme = theme }
@@ -403,11 +425,19 @@ extension SidebarStore {
         profileFavorites = doc.profileFavorites ?? []
         spaceOrder = BlankWindow.spaceOrder(saved: doc.spaceOrder, spaces: doc.spaces)
         for it in doc.items { items[it.id] = it }
-        let loadedPrefs = prefsStore.load(or: { WindowPrefs() })
+        let firstViaWindow = ViaAppearancePreferences.enabled && !FileManager.default.fileExists(atPath:prefsStore.url.path)
+        let loadedPrefs = prefsStore.load(or: {
+            var value = WindowPrefs()
+            if ViaAppearancePreferences.enabled {
+                value.sidebarWidth = 190
+                value.searchSuggestionsNoticeDismissed = true
+            }
+            return value
+        })
         prefs = loadedPrefs
         let rawSettings = settingsStore.load(or: {
             var defaults = AppSettings()
-            if Bundle.main.bundleIdentifier == "com.leyontech.mia.dev" {
+            if ViaAppearancePreferences.enabled || Bundle.main.bundleIdentifier == "com.leyontech.mia.dev" {
                 defaults.sendAnonymousData = false
                 defaults.searchSuggestions = false
                 defaults.crashReports = .never
@@ -444,6 +474,7 @@ extension SidebarStore {
         splitSharedFavorites(doc.favoritesContainerID)
         // Lists as the setting has them, also in a file an older Cra or a hand edit wrote.
         settings.sharedFavorites ? shareFavorites() : unshareFavorites()
+        if firstViaWindow { prefs.favoritesEmptyStateDismissed = Set(spaces.values.map(\.favoritesContainerID)) }
         tabsAtLaunch = Set(allTabs().map(\.id))
 
         if settings != rawSettings { scheduleSettingsSave() }
@@ -4680,7 +4711,7 @@ extension SidebarStore {
         items[favorites.id] = favorites
         items[pinned.id] = pinned
         items[today.id] = today
-        let t = theme ?? SpaceTheme.presets[spaceOrder.count % SpaceTheme.presets.count]
+        let t = theme ?? (ViaAppearancePreferences.enabled ? viaProfileTheme(nil) : SpaceTheme.presets[spaceOrder.count % SpaceTheme.presets.count])
         var space = Space(id: id, title: title, emoji: emoji, theme: t, favoritesContainerID: favorites.id,
                           pinnedContainerID: pinned.id, todayContainerID: today.id, createdAt: clock.now, symbol: symbol, iconImage: iconImage)
         if iconImage != nil, tintsIconImage { space.iconImageTinted = true }
@@ -4870,6 +4901,22 @@ extension SidebarStore {
 
     func spaces(usingProfile id: UUID?) -> [Space] { orderedSpaces.filter { $0.profileID == id } }
 
+    func viaProfileTheme(_ id: UUID?) -> SpaceTheme {
+        if let saved = settings.viaAppearance?.theme(for: id) { return saved }
+        if let linked = spaces(usingProfile: id).first(where: {
+            !isStandalone(space: $0.id) && settings.viaAppearance?.isDetached($0.id) != true
+        }) { return linked.theme }
+        guard let id, let index = profiles.firstIndex(where: { $0.id == id }) else { return ViaPalette.reference }
+        return ViaPalette.preset(index + 1)
+    }
+
+    func viaDetach(_ id: UUID, previous: SpaceTheme) {
+        guard ViaAppearancePreferences.enabled, let s = space(id), !isStandalone(space: id) else { return }
+        var prefs = settings.viaAppearance ?? ViaAppearancePreferences()
+        prefs.detach(id, from: s.profileID, previous: previous)
+        settings.viaAppearance = prefs
+    }
+
     /// The Chromium folder a tab's pages load in: its space's profile, or nil for the
     /// Default profile. An incognito tab's pages load in that profile's off-the-record one (#620).
     func profilePath(item id: UUID) -> String? {
@@ -4930,6 +4977,11 @@ extension SidebarStore {
     func createProfile(name: String) -> BrowserProfile {
         let p = BrowserProfile(id: UUID(), name: name)
         profiles.append(p)
+        if ViaAppearancePreferences.enabled {
+            var prefs = settings.viaAppearance ?? ViaAppearancePreferences()
+            prefs.set(viaProfileTheme(p.id), for: p.id)
+            settings.viaAppearance = prefs
+        }
         touch()
         return p
     }
@@ -4963,6 +5015,9 @@ extension SidebarStore {
         // nothing along; the old list stays with the old profile, shown or not. A favorite open in
         // the space stays open, in its own profile, though its tile is gone (Arc 1.171).
         if isProfileList(s.favoritesContainerID) { s.favoritesContainerID = profileList(profileID) }
+        if ViaAppearancePreferences.enabled, !isStandalone(space: id), settings.viaAppearance?.isDetached(id) != true {
+            s.theme = viaProfileTheme(profileID)
+        }
         s.profileID = profileID
         spaces[id] = s
         NotificationCenter.default.post(name: AskOnPage.profileChangedNotification, object: self, userInfo: ["spaceID": id])
@@ -5014,6 +5069,7 @@ extension SidebarStore {
             try? FileManager.default.removeItem(at: rankingFile.url.appendingPathExtension("bak"))
         }
         profiles.removeAll { $0.id == id }
+        if settings.viaAppearance != nil { settings.viaAppearance?.remove(id) }
         // Its favorites go with it.
         for l in profileFavorites where l.profileID == id {
             func drop(_ id: UUID) {

@@ -13,6 +13,7 @@ struct ProfilesPane: View {
     @Environment(SidebarStore.self) private var store
     /// The profile on the right; nil is Default.
     @State private var selected: UUID?
+    @State private var showingPalette = false
     /// Bumped when the spell check switch writes Chromium's pref, so the row reads it again (#715).
     @State private var spellCheckChanges = 0
 
@@ -76,6 +77,10 @@ struct ProfilesPane: View {
         let isCurrent = id == current
         return Button { selected = id } label: {
             HStack {
+                if ViaAppearancePreferences.enabled {
+                    Circle().fill(LinearGradient(colors: store.viaProfileTheme(id).palette.gradientColors,
+                                                 startPoint: .top, endPoint: .bottom)).frame(width: 13, height: 13)
+                }
                 Text(name).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 8)
                 Text(L10n.plural("%lld Spaces", count)).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -115,6 +120,15 @@ struct ProfilesPane: View {
             set: { store.settings.setAskToCleanUpTabs($0, profileID: profileID) })
         VStack(alignment: .leading, spacing: 0) {
             SettingsCard {
+                if ViaAppearancePreferences.enabled {
+                    SettingsCardRow { Text("Profile 颜色") } trailing: {
+                        Button("调整颜色与纹理…") { showingPalette = true }
+                            .sheet(isPresented: $showingPalette) {
+                                ViaAppearanceEditor(store: store, profile: profileID, close: { showingPalette = false })
+                            }
+                    }
+                    SettingsCardDivider()
+                }
                 SettingsCardRow { Text(L10n.tr("Search engine")).font(.system(size: 13)) } trailing: { SearchEnginePicker(store: store, profileID: profileID) }
                 // Not in Arc's card: the engines added here, for every profile (CustomSearchEngine).
                 CustomSearchEngineRows(store: store, profileID: profileID)

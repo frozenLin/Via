@@ -166,6 +166,9 @@ extension MainWindowController {
         }
         let panel = StyleEditorPanel(contentRect: frame, opener: opener) {
             store.endThemePreview(forSpace: id, keep: true)
+            if let edited = store.space(id), edited.theme != space.theme {
+                store.viaDetach(id, previous: space.theme)
+            }
         }
         panel.spaceID = id
         panel.openedFromSpaceID = focusedSpaceID

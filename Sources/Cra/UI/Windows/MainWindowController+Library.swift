@@ -1401,10 +1401,16 @@ extension MainWindowController {
         store.endThemePreview(forSpace: origin, keep: false)
         creationOrigin = nil
         creationDone = nil
+        let inherited = ViaAppearancePreferences.enabled ? store.viaProfileTheme(draft.profile) : draft.theme
         let id = store.createSpace(title: draft.createdTitle, emoji: draft.icon.emoji, symbol: draft.icon.symbol,
                                    iconImage: draft.icon.image, tintsIconImage: draft.icon.image.map(SpaceIconImage.tintsByDefault) ?? false,
-                                   theme: draft.theme, focus: false).id
+                                   theme: draft.themeChosen ? draft.theme : inherited, focus: false).id
         if let profile = draft.profile { store.setProfile(profile, forSpace: id) }
+        if ViaAppearancePreferences.enabled, draft.themeChosen, var s = store.space(id) {
+            store.viaDetach(id, previous: inherited)
+            s.theme = draft.theme
+            store.updateSpace(s)
+        }
         store.setSearchEngine(draft.searchEngine, forSpace: id)
         // In this window, whichever one is active; left for another space, the page in front takes the keys back.
         if focus { store.focusSpace(id, window: windowID) }

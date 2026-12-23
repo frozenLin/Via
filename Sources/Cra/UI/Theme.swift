@@ -2,6 +2,9 @@ import AppKit
 import Observation
 import SwiftUI
 
+private let verticalProfileGradient = ["com.leyontech.mia.dev", "com.leyontech.via", "com.leyontech.via.test"]
+    .contains(Bundle.main.bundleIdentifier ?? "")
+
 /// Colors derived from a space theme, the way Arc derives a
 /// semanticColorPalette from the window theme.
 struct SpacePalette {
@@ -187,7 +190,7 @@ extension SpaceTheme {
         var stops: [Color]
         let overlay: Color?
         // These two pairs were sampled in display coordinates on the reference Mac.
-        if Bundle.main.bundleIdentifier == "com.leyontech.mia.dev", !glass, intensity == 1,
+        if verticalProfileGradient, !glass, intensity == 1,
            colors == ["#2B4053", "#38566D"] || colors == ["#2B384E", "#3A4250"] {
             stops = colors.map { hex in
                 guard let c = HexColor.components(hex) else { return tone(hex) }
@@ -443,7 +446,7 @@ struct SpaceBackground: View {
 
     /// A gradient layer's start and end for a frame of `size` (unit points, y up as Core Animation has them).
     static func layerAxis(_ size: CGSize) -> (start: CGPoint, end: CGPoint) {
-        guard size.width > 0, size.height > 0, Bundle.main.bundleIdentifier != "com.leyontech.mia.dev" else {
+        guard size.width > 0, size.height > 0, !verticalProfileGradient else {
             return (CGPoint(x: 0.5, y: 1), CGPoint(x: 0.5, y: 0))
         }
         let e = SpaceGradient.unitEnd(width: size.width, height: size.height)
