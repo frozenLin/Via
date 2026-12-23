@@ -11,6 +11,17 @@ extension ViaAppearancePreferences {
     }
 }
 
+extension Space {
+    /// Views read this projection. Persistence, exports and imports keep the original icon.
+    var displayedIcon: SpaceIcon {
+        get { ViaAppearancePreferences.enabled ? viaIcon : icon }
+        set {
+            if ViaAppearancePreferences.enabled { viaIcon = newValue }
+            else { icon = newValue }
+        }
+    }
+}
+
 /// The single source of truth for spaces, tabs, folders, favorites, the
 /// archive and window preferences. Mutations here are what Arc's
 /// SidebarDataStore mutations do; persistence mirrors its Storable*.json files.
@@ -406,7 +417,10 @@ extension SidebarStore {
         let doc = sidebarFile.load(or: {
             var seed = SidebarDocument.fresh()
             if ViaAppearancePreferences.enabled {
-                for i in seed.spaces.indices { seed.spaces[i].theme = ViaPalette.preset(0) }
+                for i in seed.spaces.indices {
+                    seed.spaces[i].theme = ViaPalette.preset(0)
+                    seed.spaces[i].icon = ViaSpaceIcons.first
+                }
             }
             return seed
         })
@@ -4699,10 +4713,14 @@ extension SidebarStore {
 
     // MARK: Spaces
 
+    var newSpaceIcon: SpaceIcon {
+        ViaAppearancePreferences.enabled ? ViaSpaceIcons.next(in: orderedSpaces) : .newSpace
+    }
+
     @discardableResult
     /// `tintsIconImage`: the picture takes the theme's ink, as a symbol does (Space.iconImageTinted); the app says so
     /// for a picture of one colour (SpaceIconImage.tintsByDefault), which the store, without AppKit, can't read.
-    func createSpace(title: String, emoji: String, symbol: String? = nil, iconImage: Data? = nil, tintsIconImage: Bool = false,
+    func createSpace(title: String, emoji: String = "", symbol: String? = nil, chosenIcon: SpaceIcon? = nil, tintsIconImage: Bool = false,
                      theme: SpaceTheme? = nil, focus: Bool = true) -> Space {
         let id = UUID()
         let favorites = SidebarItem.container(.favorites(spaceID: id))
@@ -4713,8 +4731,9 @@ extension SidebarStore {
         items[today.id] = today
         let t = theme ?? (ViaAppearancePreferences.enabled ? viaProfileTheme(nil) : SpaceTheme.presets[spaceOrder.count % SpaceTheme.presets.count])
         var space = Space(id: id, title: title, emoji: emoji, theme: t, favoritesContainerID: favorites.id,
-                          pinnedContainerID: pinned.id, todayContainerID: today.id, createdAt: clock.now, symbol: symbol, iconImage: iconImage)
-        if iconImage != nil, tintsIconImage { space.iconImageTinted = true }
+                          pinnedContainerID: pinned.id, todayContainerID: today.id, createdAt: clock.now, symbol: symbol)
+        if let chosenIcon { space.displayedIcon = chosenIcon }
+        if space.iconImage != nil, tintsIconImage { space.iconImageTinted = true }
         spaces[id] = space
         spaceOrder.append(id)
         if settings.sharedFavorites { shareFavorites() }

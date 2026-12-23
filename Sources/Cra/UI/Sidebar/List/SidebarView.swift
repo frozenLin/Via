@@ -2595,7 +2595,7 @@ final class SpaceDockView: NSView {
                 row.addSubview(c)
                 return c
             }()
-            c.show(icon: s.icon, title: s.title, tinted: s.tintsIconImage)
+            c.show(icon: s.displayedIcon, title: s.title, tinted: s.tintsIconImage)
         }
         // The spaces an agent works in wear its face, its tip naming the agents and how many of the space's tabs.
         let withAgents = MCPAgentPresence.spacesWithAgents(agentTabs, spaceOf: { store.spaceID(ofItem: $0) })

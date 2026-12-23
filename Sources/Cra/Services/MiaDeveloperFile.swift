@@ -62,15 +62,23 @@ enum MiaDeveloperFile {
         guard d.count >= 52, [1, 2].contains(d[4]), [1, 2].contains(d[5]), d[6] == 1,
               d[4] == 1 || d.count >= 64 else { throw damaged }
         let big = d[5] == 2
+        let is64 = d[4] == 2
         let cpu = try d.number(18, 2, big: big)
         let kind = try d.number(16, 2, big: big)
+        let entry = try d.number(24, is64 ? 8 : 4, big: big)
+        let programs = try d.number(is64 ? 56 : 44, 2, big: big)
+        let sections = try d.number(is64 ? 60 : 48, 2, big: big)
+        let sectionOffset = try d.number(is64 ? 40 : 32, is64 ? 8 : 4, big: big)
         let arches: [UInt64: String] = [3: "x86", 8: "MIPS", 20: "PowerPC", 21: "PowerPC64", 40: "ARM",
                                       62: "x86_64", 183: "AArch64", 243: "RISC-V", 247: "BPF", 258: "LoongArch"]
         let kinds: [UInt64: String] = [1: "可重定位目标", 2: "可执行文件", 3: "共享对象或 PIE", 4: "核心转储"]
         return """
-        ELF · \(d[4] == 2 ? 64 : 32) 位 · \(big ? "大端" : "小端")
+        ELF · \(is64 ? 64 : 32) 位 · \(big ? "大端" : "小端")
         架构   \(arches[cpu] ?? "未知")  (\(cpu))
         类型   \(kinds[kind] ?? "未知")  (\(kind))
+        入口   0x\(String(entry, radix: 16))
+        程序头   \(programs == 0xffff ? "扩展计数" : String(programs))
+        节头   \(sections == 0 && sectionOffset != 0 ? "扩展计数" : String(sections))
         """
     }
 

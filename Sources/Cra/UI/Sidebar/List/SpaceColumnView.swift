@@ -300,7 +300,7 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
                 setAccessibilityValue(!collapsed)
                 return
             }
-            emoji.stringValue = space.emoji
+            emoji.stringValue = space.displayedIcon.emoji
             symbol.image = SpaceIconImage.glyph(for: space, points: 13)
             title.stringValue = space.title
             blank = space.standaloneWindowID != nil

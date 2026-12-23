@@ -559,7 +559,7 @@ final class LittleSpacesPopup: NSView, NSTextFieldDelegate {
             tile.layer?.backgroundColor = NSColor(hex: fill).cgColor
             // Arc 1.172.1: a 12 pt emoji, centred (a 🍎 12.5 pt wide in the 26 pt tile).
             let emoji = NSTextField.sidebarLabel(size: 12)
-            emoji.stringValue = s.emoji
+            emoji.stringValue = s.displayedIcon.emoji
             emoji.alignment = .center
             emoji.frame = NSRect(x: -SidebarText.inset, y: (ts - 15) / 2 + 1, width: ts + 2 * SidebarText.inset, height: 15)
             tile.addSubview(emoji)

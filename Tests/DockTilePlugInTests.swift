@@ -10,6 +10,7 @@ enum DockTilePlugInTests {
     static func main() {
         let shipped = Set(CommandLine.arguments.dropFirst())
         anAutoPickInTheDefaultsShowsTheIconItStandsFor(pictures: shipped)
+        viaPicksSurviveQuit(pictures: shipped)
         print("Dock tile plug-in: \(checks) checks passed")
     }
 
@@ -30,6 +31,17 @@ enum DockTilePlugInTests {
                     expect(AppIconBundle.plugInPictureNames(for: shown, macOSMajor: major).contains(where: pictures.contains),
                            "\(picked) in \(dark ? "Dark" : "Light") on macOS \(major): no picture for \(shown)")
                 }
+            }
+        }
+    }
+
+    private static func viaPicksSurviveQuit(pictures: Set<String>) {
+        for picked in AppIconComposition.ids + ViaAppIcon.options.map(\.id) {
+            for dark in [false, true] {
+                let shown = CraDockTilePlugIn.picture(picked, systemIsDark: dark, via: true)
+                let decided = AppIconBundle.plugInIcon(picked: picked, defaultID: ViaAppIcon.defaultID, systemIsDark: dark)
+                expect(shown == decided, "wrong picture after quitting Via with \(picked)")
+                if let shown { expect(pictures.contains(shown), "missing alternate \(shown)") }
             }
         }
     }

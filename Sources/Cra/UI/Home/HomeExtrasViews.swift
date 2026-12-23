@@ -20,6 +20,7 @@ struct HomeExtrasData {
     var choices = HomePageChoices()
     var greeting = ""
     var spaceTitle = ""
+    var spaceImage: NSImage?
     var whatsNew: Line?
     var whatsNewVersion: String?
     /// The Default Browser bar at the page's foot, and the other browser's name for its buttons.

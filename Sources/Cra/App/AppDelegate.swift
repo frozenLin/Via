@@ -2637,6 +2637,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(viaBrief) { return main?.canShowViaBrief == true }
+        if item.action == #selector(viaNotes) { return main?.canShowViaNotes == true }
         if item.action == #selector(pasteAsPlainText(_:)) { return pageTakingPasteAndMatchStyle(in: NSApp.keyWindow) != nil }
         if item.action == #selector(autoFillVerificationCode) { return verificationBrowser != nil }
         if let id = item.representedObject as? String, let title = flippingTitle(id), item.title != title { item.title = title }
@@ -3909,6 +3911,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func viaAppearance() { main?.showViaAppearance() }
     @objc private func viaAgent() { ViaAgent.shared.manage(main) }
+    @objc private func viaBrief() { main?.showViaBrief() }
+    @objc private func viaNotes() { main?.showViaNotes() }
     @objc private func viaTidy() {
         guard let main, !main.isIncognito else { NSSound.beep(); return }
         if TidyTabsService.shared.tidy(main.focusedSpaceID, store:store) == nil {
@@ -3954,9 +3958,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         appMenu.addItem(withTitle: appTitle("About Cra"), action: #selector(showAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         if ViaBuild.enabled {
-            for (label, selector) in [("外观与图标…", #selector(viaAppearance)), ("智能整理当前空间", #selector(viaTidy)),
-                                      ("本地 Agent · 配对或撤销…", #selector(viaAgent)), ("本地存储与安全…", #selector(viaStorage))] {
-                appMenu.addItem(withTitle:label, action:selector, keyEquivalent:"").target = self
+            for (label, selector, symbol) in [
+                ("外观与图标…", #selector(viaAppearance), "paintpalette"),
+                ("智能整理当前空间", #selector(viaTidy), "square.grid.2x2"),
+                ("今日回顾…", #selector(viaBrief), "chart.bar"),
+                ("空间与分屏笔记…", #selector(viaNotes), "square.and.pencil"),
+                ("本地 Agent · 配对或撤销…", #selector(viaAgent), "link"),
+                ("本地存储与安全…", #selector(viaStorage), "lock.shield")
+            ] {
+                let item = appMenu.addItem(withTitle: label, action: selector, keyEquivalent: "")
+                item.target = self
+                item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             }
             appMenu.addItem(.separator())
         }

@@ -35,9 +35,10 @@ with workspace() as root, Browser(root) as browser:
     assert "state=generating" in panel(browser, "chat")
     browser.send("commandbar?query=editing")
     wait_for(browser, "shown=1 state=idle answer=0")
+    browser.debug("command bar target edited: via.localChat editing ", commandBarTarget="edited")
     browser.send("action/newTab")
     wait_for(browser, "shown=0 state=idle answer=0")
-    print("PASS edit cancels generation and the shortcut closes the panel")
+    print("PASS edit cancels generation, keeps Chat local and the shortcut closes the panel")
 
     start(browser)
     browser.debug(commandBarMove=1)

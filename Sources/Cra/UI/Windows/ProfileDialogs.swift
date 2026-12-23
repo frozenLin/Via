@@ -236,10 +236,12 @@ private struct SpaceProfileIcon: View {
                 if let data = space.iconImage, let image = SpaceIconImage.image(data, points: 34, template: space.tintsIconImage) {
                     // A tinted picture in the symbol's white (Space.iconImageTinted).
                     Image(nsImage: image).foregroundStyle(.white)
-                } else if let symbol = space.symbol {
+                } else if let symbol = space.displayedIcon.symbol {
                     SpaceSymbolImage(name: symbol, size: 26, weight: .medium).foregroundStyle(.white)
+                } else if ViaAppearancePreferences.enabled && space.displayedIcon.emoji.isEmpty {
+                    Circle().fill(.white).frame(width: 9, height: 9)
                 } else {
-                    Text(space.emoji.isEmpty ? "🌱" : space.emoji).font(.system(size: 30))
+                    Text(space.displayedIcon.emoji.isEmpty ? "🌱" : space.displayedIcon.emoji).font(.system(size: 30))
                 }
             }
             .frame(width: 62, height: 62)

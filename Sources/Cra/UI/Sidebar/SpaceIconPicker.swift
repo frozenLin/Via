@@ -13,6 +13,10 @@ struct SpaceIconPicker: View {
     var currentImage: Data? = nil
     /// The Image tab (a space's own picture, not in Arc). A split's picker has Arc's two tabs (#600).
     var showsImage: Bool = true
+    /// Only Via Spaces prefer Arc's symbols. Folders, splits and tabs keep their own picker defaults.
+    var prefersSymbols = false
+    /// A legacy Space still has its original emoji while a template glyph is shown.
+    var restoreEmoji: String? = nil
     let onPick: (String) -> Void
     let onPickSymbol: (String) -> Void
     var onPickImage: (Data) -> Void = { _ in }
@@ -46,15 +50,23 @@ struct SpaceIconPicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
+            HStack(spacing: restoreEmoji == nil ? 14 : 8) {
                 Picker("", selection: $tab) {
+                    if prefersSymbols { Text(L10n.tr("Icon")).tag(1) }
                     Text(L10n.tr("Emoji")).tag(0)
-                    Text(L10n.tr("Icon")).tag(1)
+                    if !prefersSymbols { Text(L10n.tr("Icon")).tag(1) }
                     if showsImage { Text(L10n.tr("Image")).tag(2) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: showsImage ? 160 : 108)
+                .frame(width: showsImage ? (restoreEmoji == nil ? 160 : 144) : 108)
+                if let restoreEmoji {
+                    let restore = L10n.language.hasPrefix("zh") ? "使用原表情" : "Restore Emoji"
+                    Button(restore) { onPick(restoreEmoji) }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .help("\(restore) \(restoreEmoji)")
+                }
                 Button(action: onRemove) {
                     Image(systemName: "trash").font(.system(size: 14, weight: .regular))
                 }
@@ -83,7 +95,7 @@ struct SpaceIconPicker: View {
             symbolQuery = ""
         }, showsTones: tonesOf != nil, closeTones: { tonesOf = nil }))
         .onAppear {
-            tab = currentImage != nil ? 2 : (currentSymbol == nil ? 0 : 1)
+            tab = currentImage != nil ? 2 : (currentSymbol != nil || prefersSymbols ? 1 : 0)
             searchFocused = true
         }
         .onChange(of: tab) { _, tab in

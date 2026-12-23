@@ -56,7 +56,7 @@ public enum AppIconBundle {
     /// macOS 14 and 15 from AppIcon.icns (the sticker), so its tile follows the system; the others are pictures the app
     /// hands the Dock, the same everywhere (#865).
     public static func previewName(for id: String, defaultID: String, macOSMajor: Int) -> String {
-        id == defaultID && macOSMajor >= 26 ? "segments-glass" : id
+        id == defaultID && id == "segments" && macOSMajor >= 26 ? "segments-glass" : id
     }
 
     /// The layered picks with a committed picture (resources/app-icons/<id>.png): what the Dock shows on macOS 14 and

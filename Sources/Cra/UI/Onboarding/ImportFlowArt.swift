@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension ImportedSpace {
+    var displayedIcon: SpaceIcon {
+        let icon = SpaceIcon(emoji: emoji, symbol: symbol)
+        return ViaAppearancePreferences.enabled ? ViaSpaceIcons.presented(icon) : icon
+    }
+}
+
 // The right-hand panel of the import window. Dia paints these as artwork
 // (Rebrand*Screenshot in BoostBrowser_Unboxing) with a live sidebar preview
 // (DiaSidebarPreviewView) on the space step; Cra draws its own from the data
@@ -355,10 +362,10 @@ private struct SidebarPreview: View {
                         .padding(.bottom, 9)
                     }
                     HStack(spacing: 6) {
-                        if let symbol = space.symbol {
+                        if let symbol = space.displayedIcon.symbol {
                             SpaceSymbolImage(name: symbol, size: 11).foregroundStyle(p.textSecondary)
                         } else {
-                            Text(space.emoji).font(.system(size: 12))
+                            Text(space.displayedIcon.emoji).font(.system(size: 12))
                         }
                         Text(space.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(p.textSecondary).lineLimit(1)
                     }

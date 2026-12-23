@@ -50,7 +50,9 @@ with tempfile.TemporaryDirectory() as folder:
     end = git("rev-parse", "HEAD")
     for base, ok in [(start, False), (git("rev-parse", "HEAD^"), True)]:
         check(ok, "--push", "via", data=b"HEAD " + end + b" refs/heads/main " + base + b"\n")
-    Path(".env").write_text("synthetic\n")
-    git("add", "-f", ".env")
-    check(False)
-print("Via Git guards passed 11 checks")
+    for name in (".env", "via-notes-default-0000.json"):
+        Path(name).write_text("synthetic\n")
+        git("add", "-f", name)
+        check(False)
+        git("reset", "--quiet", "--", name)
+print("Via Git guards passed 12 checks")

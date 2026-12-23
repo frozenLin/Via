@@ -12,7 +12,13 @@ enum MiaReadOnlyDocument {
     private static let script = asset("document.js")
     private static let css = asset("document.css")
 
+    private struct Payload: Encodable {
+        let text, language, mode: String
+        let ros: [[ViaROSInterface.Field]]?
+    }
+
     static func view(_ doc:MiaDocument, source:Bool, file:URL,
+                     ros: [[ViaROSInterface.Field]]?,
                      outline: @escaping (WKWebView, [[String]]) -> Void) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
@@ -20,7 +26,8 @@ enum MiaReadOnlyDocument {
         let images = LocalImageProvider(directory:file.deletingLastPathComponent())
         if !source && doc.kind == .markdown { images.outline = outline }
         config.setURLSchemeHandler(images, forURLScheme:"mia-image")
-        let payload = ["text":doc.text, "language":doc.language, "mode":source ? "code" : String(describing:doc.kind)]
+        let payload = Payload(text: doc.text, language: doc.language, mode: source ? "code" : String(describing: doc.kind),
+                              ros: source ? nil : ros)
         let encoded = (try? JSONEncoder().encode(payload)) ?? Data()
         let js = dependencies + "\n;window.localDocument=" + String(decoding:encoded,as:UTF8.self) + ";\n" + script
         config.userContentController.addUserScript(WKUserScript(source:js,injectionTime:.atDocumentEnd,forMainFrameOnly:true))

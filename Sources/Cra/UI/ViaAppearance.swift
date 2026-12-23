@@ -43,7 +43,7 @@ struct ViaAppearanceEditor: View {
         _spaceDraft = State(initialValue: ViaPalette((space?.theme ?? original).shown))
         let detached = space.map { store.settings.viaAppearance?.isDetached($0.id) == true } ?? false
         _scope = State(initialValue: detached ? .space : .profile)
-        _icon = State(initialValue: space?.icon ?? .none)
+        _icon = State(initialValue: space?.displayedIcon ?? .none)
         _tinted = State(initialValue: space?.tintsIconImage ?? false)
     }
 
@@ -89,8 +89,8 @@ struct ViaAppearanceEditor: View {
         finish(true)
         store.settings.viaAppearance = prefs
         if let space, var latest = store.space(space.id), latest.profileID == profile,
-           latest.icon != icon || latest.tintsIconImage != tinted {
-            latest.icon = icon
+           space.displayedIcon != icon || space.tintsIconImage != tinted {
+            latest.displayedIcon = icon
             latest.iconImageTinted = icon.image != nil && tinted ? true : nil
             store.updateSpace(latest)
         }
@@ -153,6 +153,7 @@ struct ViaAppearanceEditor: View {
                 .accessibilityLabel("更换 Space 图标")
                 .popover(isPresented: $pickingIcon) {
                     SpaceIconPicker(current: icon.emoji, currentSymbol: icon.symbol, currentImage: icon.image,
+                                    prefersSymbols: true, restoreEmoji: space.displayedIcon != space.icon ? space.emoji : nil,
                                     onPick: { choose(.emoji($0)) }, onPickSymbol: { choose(.symbol($0)) },
                                     onPickImage: { choose(.image($0)) }, currentImageTinted: tinted,
                                     onTintImage: { tinted = $0 }, onRemove: { choose(.none) })
@@ -177,7 +178,7 @@ struct ViaAppearanceEditor: View {
 
     private func previewSpace(_ space: Space) -> Space {
         var value = space
-        value.icon = icon
+        value.displayedIcon = icon
         value.iconImageTinted = tinted
         return value
     }

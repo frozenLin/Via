@@ -32,10 +32,11 @@ struct SpaceEditorView: View {
 
     private static let emojis = ["🌱", "💼", "🏠", "🎨", "🧪", "📚", "🎮", "🎵", "🛒", "✈️", "💡", "🔥", "🌊", "🍕", "🐦", "🧑‍💻",
                                  "📈", "🧠", "❤️", "⭐️", "🌙", "☕️", "🏃", "📷", "🎬", "🧩", "🪴", "🏔️", "🛠️", "💰", "📝", "🎯"]
+    private static let choices = ViaAppearancePreferences.enabled ? ViaSpaceIcons.quickPicks : emojis.map(SpaceIcon.emoji)
 
     /// `initialProfile` is the space's starting profile (Arc: the focused space's).
     init(profiles: [BrowserProfile], defaultProfileName: String = ProfileNames.defaultName, initialProfile: UUID? = nil,
-         searchEngines: [ChromiumSearchEngine] = [], defaultEngineName: String = "Google",
+         searchEngines: [ChromiumSearchEngine] = [], defaultEngineName: String = "Google", initialIcon: SpaceIcon = .newSpace,
          onSave: @escaping (String, SpaceIcon, SpaceTheme, SpaceProfileChoice, String, String?) -> Void, onCancel: @escaping () -> Void) {
         self.profiles = profiles
         self.defaultProfileName = defaultProfileName
@@ -46,7 +47,7 @@ struct SpaceEditorView: View {
         self.onSave = onSave
         self.onCancel = onCancel
         _title = State(initialValue: "")
-        _icon = State(initialValue: .newSpace)
+        _icon = State(initialValue: initialIcon)
         _theme = State(initialValue: SpaceColorPresets.newSpaceTheme())
     }
 
@@ -62,10 +63,10 @@ struct SpaceEditorView: View {
                             .onChange(of: title) { _, value in title = Space.limitedTitle(value) }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: 4), count: 8), spacing: 4) {
-                        ForEach(Self.emojis, id: \.self) { e in
-                            Text(e).font(.system(size: 16)).frame(width: 28, height: 28)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(icon == .emoji(e) ? Color.accentColor.opacity(0.25) : .clear))
-                                .onTapGesture { icon = .emoji(e) }
+                        ForEach(Self.choices, id: \.self) { choice in
+                            glyph(choice, size: 16, color: .primary).frame(width: 28, height: 28)
+                                .background(RoundedRectangle(cornerRadius: 6).fill(icon == choice ? Color.accentColor.opacity(0.25) : .clear))
+                                .onTapGesture { icon = choice }
                         }
                     }
                     Divider()
@@ -96,7 +97,7 @@ struct SpaceEditorView: View {
             SpaceBackground(palette: theme.palette)
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
-                    glyph(size: 15, color: theme.palette.textPrimary)
+                    glyph(icon, size: 15, color: theme.palette.textPrimary)
                     Text(title.isEmpty ? L10n.tr("Space") : title).font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.palette.textPrimary)
                     Spacer(minLength: 0)
                 }
@@ -117,7 +118,7 @@ struct SpaceEditorView: View {
                 if icon == .none {
                     Image(systemName: "face.dashed").font(.system(size: 14)).foregroundStyle(.secondary)
                 } else {
-                    glyph(size: 16, color: .primary)
+                    glyph(icon, size: 16, color: .primary)
                 }
             }
             .frame(width: 28, height: 22)
@@ -129,6 +130,7 @@ struct SpaceEditorView: View {
         .accessibilityLabel(L10n.tr("Change Icon"))
         .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
             SpaceIconPicker(current: icon.emoji, currentSymbol: icon.symbol, currentImage: icon.image,
+                            prefersSymbols: ViaAppearancePreferences.enabled,
                             onPick: { icon = .emoji($0); pickingIcon = false },
                             onPickSymbol: { icon = .symbol($0); pickingIcon = false },
                             onPickImage: { icon = .image($0); pickingIcon = false },
@@ -138,7 +140,7 @@ struct SpaceEditorView: View {
 
     /// The icon as the sidebar draws it: an emoji, a symbol in the space's text colour, or the user's picture in its own colours.
     @ViewBuilder
-    private func glyph(size: CGFloat, color: Color) -> some View {
+    private func glyph(_ icon: SpaceIcon, size: CGFloat, color: Color) -> some View {
         switch icon {
         case .emoji(let e): Text(e).font(.system(size: size))
         case .symbol(let name): SpaceSymbolImage(name: name, size: size - 2, weight: .medium).foregroundStyle(color)

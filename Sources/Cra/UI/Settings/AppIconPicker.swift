@@ -12,13 +12,61 @@ struct IconPane: View {
 
     var body: some View {
         let current = icons.selectedID
-        let parts = AppIconComposition.parts(of: current)
         SettingsCardPane {
+            if ViaBuild.enabled {
+                viaGallery(current)
+            } else {
+                classic(current)
+            }
+            custom(current)
+            if ViaBuild.enabled {
+                DisclosureGroup("经典图标") {
+                    classic(current)
+                }
+                .padding(.top, 16)
+            }
+        }
+    }
+
+    private func viaGallery(_ current: String) -> some View {
+        let name = current == AppIconManager.customID ? "自定义" : AppIconManager.name(of: current) ?? "Via"
+        return SettingsCard {
+            HStack(spacing: 12) {
+                IconArt(image: icons.dockLook(for: current), canvas: 88)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Via · \(name)").font(.headline)
+                    Text(current == ViaAppIcon.automaticID ? "浅色使用珍珠，深色使用墨黑。" : "更改 Dock 和应用切换器中的图标。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button { icons.select(AppIconManager.defaultID) } label: {
+                    Label("恢复默认", systemImage: "arrow.counterclockwise")
+                }
+                .disabled(current == AppIconManager.defaultID)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            SettingsCardDivider()
+            IconTileRow {
+                ForEach(ViaAppIcon.options) { option in
+                    IconTile(name: option.name, label: "Via \(option.name)图标", image: icons.picture(for: option.id),
+                             selected: current == option.id) { icons.select(option.id) }
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private func classic(_ current: String) -> some View {
+        let parts = AppIconComposition.parts(of: current)
+        return VStack(alignment: .leading, spacing: 0) {
             // The preview beside the two rows that make it, so the whole pane fits Settings' window without scrolling.
             SettingsCard {
                 HStack(spacing: 0) {
-                    preview(current, parts: parts)
-                    Rectangle().fill(Color.settingsHairline).frame(width: 1).padding(.vertical, SettingsMetrics.cardRowInset)
+                    if !ViaBuild.enabled {
+                        preview(current, parts: parts)
+                        Rectangle().fill(Color.settingsHairline).frame(width: 1).padding(.vertical, SettingsMetrics.cardRowInset)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         SettingsHeader("Icon").padding(.top, 10).padding(.leading, 6)
                         IconTileRow {
@@ -38,7 +86,7 @@ struct IconPane: View {
                     }
                 }
             }
-            if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 {
+            if !ViaBuild.enabled, ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 {
                 SettingsFootnote("The tiles show the default icon style; the preview follows System Settings ▸ Appearance.")
             }
 
@@ -51,7 +99,11 @@ struct IconPane: View {
                     }
                 }
             }
+        }
+    }
 
+    private func custom(_ current: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             SettingsHeader("Your own").padding(.top, 14)
             SettingsCard {
                 IconRow(name: L10n.tr("Your own icon"), image: icons.customImage, selected: current == AppIconManager.customID) {
@@ -68,7 +120,11 @@ struct IconPane: View {
                     return true
                 }
             }
-            SettingsFootnote("Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Cra quits.")
+            if ViaBuild.enabled {
+                SettingsFootnote("也可以把图片拖到上方。切换预设会保留自定义图片。访达始终使用 Via 的默认图标。")
+            } else {
+                SettingsFootnote("Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Cra quits.")
+            }
             if let error { SettingsFootnote(error).foregroundStyle(.red) }
         }
     }
@@ -102,7 +158,7 @@ struct IconPane: View {
     private func chooseImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.message = L10n.tr("Choose an image for Cra’s icon")
+        panel.message = ViaBuild.enabled ? "选择一张图片作为 Via 图标" : L10n.tr("Choose an image for Cra’s icon")
         panel.prompt = L10n.tr("Use as Icon")
         let done: (NSApplication.ModalResponse) -> Void = { response in
             if response == .OK, let url = panel.url { use(url) }
@@ -115,7 +171,7 @@ struct IconPane: View {
             try icons.setCustom(from: url)
             error = nil
         } catch {
-            self.error = L10n.tr("“\(url.lastPathComponent)” isn’t an image Cra can read.")
+            self.error = ViaBuild.enabled ? "Via 无法读取这张图片，请换一张再试。" : L10n.tr("“\(url.lastPathComponent)” isn’t an image Cra can read.")
         }
     }
 }
@@ -207,8 +263,9 @@ enum AppIconPickerLayout {
         let shown = CGRect(origin: .zero, size: size)
         func count(_ suffix: String) -> Int { tiles.keys.filter { $0.hasSuffix(suffix) }.count }
         let outside = tiles.values.filter { !shown.contains($0) }.count
+        let via = ViaBuild.enabled ? "via=\(count("图标")) " : ""
         return "settings icon tiles \(label): marks=\(count(" mark")) backgrounds=\(count(" background")) "
-            + "ready-made=\(count(" app icon")) outside=\(outside)"
+            + "ready-made=\(count(" app icon")) \(via)outside=\(outside)"
     }
 }
 

@@ -11,6 +11,8 @@ enum CraLog {
     static func note(_ message: String) {}
 }
 
+enum ViaBuild { static let enabled = true }
+
 @main
 @MainActor
 enum AppIconDockImageTests {
@@ -22,7 +24,46 @@ enum AppIconDockImageTests {
         }
         applicationIconUses128PtSizeWith512PxBacking(iconPath: iconPath)
         nilOrEmptyDockImageReturnsNil()
+        if let resources = CommandLine.arguments.dropFirst(2).first {
+            viaIcons(at: URL(fileURLWithPath: resources))
+        }
         print("App icon dock image: \(checks) checks passed")
+    }
+
+    private static func viaIcons(at resources: URL) {
+        let base = AppIconManager.defaultID
+        expect(base == ViaAppIcon.defaultID, "Via must use the branded bundle icon")
+        for saved in [nil, "", "unknown", "custom"] {
+            expect(AppIconManager.restoredID(saved, hasCustom: false) == base, "missing selection did not reset")
+        }
+        for id in ["custom", "segments", "segments-auto", "midnight", "neon"] + ViaAppIcon.options.map(\.id) {
+            expect(AppIconManager.restoredID(id, hasCustom: true) == id, "lost an existing selection")
+        }
+        var images = Set<Data>()
+        for option in ViaAppIcon.options where option.tint != nil {
+            let file = resources.appendingPathComponent("app-icons/\(option.id).png")
+            guard let data = try? Data(contentsOf: file), let rep = NSBitmapImageRep(data: data) else {
+                fail("could not read \(option.id)")
+            }
+            expect(images.insert(data).inserted, "duplicate Via art")
+            expect(rep.pixelsWide == 512 && rep.pixelsHigh == 512, "incorrect picture size")
+            expect(rep.colorAt(x: 0, y: 0)?.alphaComponent == 0, "expected transparent corners")
+            expect(rep.colorAt(x: 256, y: 256)?.alphaComponent == 1, "expected an opaque centre")
+            let width = (0..<512).filter { (rep.colorAt(x: $0, y: 256)?.alphaComponent ?? 0) > 0.5 }.count
+            expect(abs(width - Int(AppIconManager.gridBody * 512)) <= 1, "alternate escaped the Dock grid")
+        }
+        let icns = NSImage(contentsOf: resources.appendingPathComponent("AppIcon.icns"))
+        let sizes = Set(icns?.representations.map(\.pixelsWide) ?? [])
+        expect(sizes.isSuperset(of: [16, 32, 64, 128, 256, 512, 1024]), "missing Finder sizes")
+        for (mark, side) in [("via-mark", 512), ("via-mark-mono", 256)] {
+            let file = resources.appendingPathComponent("brand/\(mark).png")
+            guard let data = try? Data(contentsOf: file), let rep = NSBitmapImageRep(data: data) else {
+                fail("could not read \(mark)")
+            }
+            expect(rep.pixelsWide == side && rep.pixelsHigh == side, "incorrect brand mark size")
+            expect(rep.colorAt(x: side / 2, y: side / 5)?.alphaComponent == 0, "brand mark has a tile")
+            expect(rep.colorAt(x: side / 2, y: side * 3 / 4)?.alphaComponent == 1, "brand mark is empty")
+        }
     }
 
     private static func applicationIconUses128PtSizeWith512PxBacking(iconPath: String) {

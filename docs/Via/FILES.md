@@ -19,12 +19,19 @@ PCD、PLY、STL 和 OBJ 读取成功后显示三维视图。拖动旋转，滚�
 
 - ROS 2 的 DB3 仅读取主文件前 4,096 条消息的时间戳和话题编号，至多列出前 64 个话题。频率按各话题样本间隔估算，不含尚未合并的 WAL。没有采样跨度时不显示 Hz。
 - MCAP 查看可用统计和通道表，缺少索引时有界读取顶层记录。ROS 1 BAG 查看连接索引。均未实现消息回放。
-- PGM 支持 P2、P5 灰度图，覆盖 8 位和 16 位。URDF、launch.py、YAML、srv、msg、CMake、脚本和配置按文本查看。ELF 仅展示文件头，ZIP、TAR 等通过系统 bsdtar 有界列目录。
+- 打开 ROS 的 .msg、.srv 和 .action 文件，按 Message、Request / Response 或 Goal / Result / Feedback 显示字段、类型、常量、默认值和注释。右上角可以切换源码。分段不符、无法识别的声明、超过 64 KiB 或 1,024 个字段时回到文本预览。预览不会加载 ROS 包或运行代码，也不验证类型是否存在。
+- PGM 支持 P2、P5 灰度图，覆盖 8 位和 16 位。URDF、launch.py、YAML、CMake、脚本和配置按文本查看。ELF 展示文件头中的位宽、字节序、架构、类型、入口地址和程序头、节头计数，扩展计数只标注状态。ZIP、TAR 等通过系统 bsdtar 有界列目录。
 - PDF 经 PDFKit 展示，Office 依赖系统 Quick Look。视频优先使用 AVKit，部分不受支持的编码经本机 FFmpeg 离线转为临时文件。文本预览最多读取前 2 MiB，HEX 最多读取前 8 KiB。
+
+## 分隔文本表格
+
+CSV 根据首行未加引号的分隔符自动识别逗号、分号、制表符或竖线，也支持首行 `sep=;` 等显式设置。TSV 固定按制表符分列，PSV 固定按竖线分列。首行是表头，双引号内可换行，用两个连续双引号表示一个双引号。公式与 HTML 仅显示原文。
+
+在顶部输入文字可以筛选包含该文字的行。连续点击列标题依次切换升序、降序、原始顺序。数值列按数值排序，空值排在末尾。点“还原”可同时清除筛选和排序。以上操作只影响当前视图，不改动原文件。预览最多显示 3,000 行（含表头）、每行 512 列、总计 30,000 个单元格，受 2 MiB 文本读取上限约束。
 
 ## Markdown
 
-右上角“大纲”列出前 256 个标题，支持六级缩进。点击文内锚点可跳转，同名标题依序追加 -1、-2 等后缀。继续支持代码高亮、表格、任务列表、相对路径插图和源码切换。
+右上角“大纲”列出前 256 个标题，支持六级缩进。点击文内锚点可跳转，同名标题依序追加 -1、-2 等后缀。代码块默认展开，点顶部语言名称可收起。引用首行单独写 `[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]` 或 `[!CAUTION]` 可显示提示块。继续支持代码高亮、表格、任务列表、相对路径插图和源码切换。
 
 点击相对文件链接时，Via 显示完整目标路径，确认后在当前 Space 打开新标签。确认时重新核对窗口、Space 和路径。仅支持当前文件目录及其子目录内的普通文件。隐藏文件、符号链接、别名、绝对路径、父目录穿越和网络地址不会作为相对链接打开。请用 ⌘O 单独选择其他文件。文档里的 HTML 和脚本不会执行。未实现跨文件锚点定位。
 
@@ -34,6 +41,7 @@ PCD、PLY、STL 和 OBJ 读取成功后显示三维视图。拖动旋转，滚�
 
 ```bash
 work="$(mktemp -d)"
+swift test --package-path Packages/CraCore --scratch-path "$work/core" --jobs 3 --filter ViaROSInterfaceTests
 python3 Tests/ViaFileFixtures.py "$work/samples"
 swiftc -swift-version 5 -parse-as-library \
     Sources/Cra/Services/{MiaDeveloperFile,MiaDocument,MiaLocalFormats,ViaGeometry,ViaDocumentLink}.swift \
@@ -43,6 +51,6 @@ npm install --prefix "$work" --ignore-scripts --no-fund --no-audit --no-save jsd
 NODE_PATH="$work/node_modules" node Tests/ViaMarkdownTests.js
 ```
 
-本机独立测试覆盖 9 组几何格式、截断和异常输入、路径边界、频率估计、中文锚点、重复标题和外链过滤。生成的室内扫描读取了 15,503 个点，巡检小车读取了 208 个顶点和 376 个三角形。
+独立测试覆盖 9 组几何格式、截断和异常输入、路径边界、频率估计、ELF 大小端、ROS 接口分段及回退、表格引号与边界、排序筛选、中文锚点、重复标题、提示块、代码折叠和外链过滤。生成的室内扫描读取了 15,503 个点，巡检小车读取了 208 个顶点和 376 个三角形。
 
 在 ViaTest 前台打开“巡检说明.md”，取消打开后没有新增标签，分别确认两处链接后显示对应三维视图。首次大幅滚动跳到了缩放上限。调整单次变化幅度并关闭惯性续滚后，复测同一输入可以保留完整点云。双击还原可用。网格加入环境光后，拖动旋转到背光面仍可分辨轮廓。

@@ -10,7 +10,7 @@ extension MainWindowController {
         let id = space.id, store = self.store
         let set: (SpaceIcon) -> Void = { [weak popover] icon in
             guard var s = store.space(id) else { return }
-            s.icon = icon
+            s.displayedIcon = icon
             store.updateSpace(s)
             popover?.performClose(nil)
         }
@@ -19,7 +19,9 @@ extension MainWindowController {
             SpaceIconImage.setPicture(data, space: id, in: store)
             popover?.performClose(nil)
         }
-        let picker = SpaceIconPicker(current: space.emoji, currentSymbol: space.symbol, currentImage: space.iconImage,
+        let icon = space.displayedIcon
+        let picker = SpaceIconPicker(current: icon.emoji, currentSymbol: icon.symbol, currentImage: icon.image,
+                                     prefersSymbols: ViaAppearancePreferences.enabled, restoreEmoji: icon != space.icon ? space.emoji : nil,
                                      onPick: { set(.emoji($0)) }, onPickSymbol: { set(.symbol($0)) },
                                      onPickImage: pickImage, currentImageTinted: space.tintsIconImage,
                                      onTintImage: { on in

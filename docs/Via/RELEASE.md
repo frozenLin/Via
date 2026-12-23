@@ -1,4 +1,4 @@
-# Via 0.4.0 (4) · Mac 发行与公证
+# Via 0.5.0 (5) · Mac 发行与公证
 
 本机开发包沿用 Apple Development。正式发行需要独立的 Developer ID Application 证书和私钥，公证还需要获授权的 Apple 开发者账号。当前工作只验证了本地检查与模拟流程，尚未提交公证，也未用真实授权验证系统 Passkeys。
 

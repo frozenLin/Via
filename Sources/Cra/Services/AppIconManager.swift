@@ -19,10 +19,9 @@ final class AppIconManager {
     private(set) var customImage: NSImage?
 
     private init() {
-        let stored = UserDefaults.standard.string(forKey: Keys.selected) ?? Self.defaultID
+        let stored = UserDefaults.standard.string(forKey: Keys.selected)
         let custom = FileManager.default.fileExists(atPath: Self.customURL.path) ? NSImage(contentsOf: Self.customURL) : nil
-        let known = Self.isPreset(stored) || (stored == Self.customID && custom != nil)
-        selectedID = known ? stored : Self.defaultID
+        selectedID = Self.restoredID(stored, hasCustom: custom != nil)
         customImage = custom
         launchedWithArgument = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[Keys.selected] != nil
     }
@@ -86,7 +85,7 @@ extension AppIconManager {
         let name: String
     }
 
-    static let defaultID = "segments"
+    static let defaultID = ViaBuild.enabled ? ViaAppIcon.defaultID : "segments"
 
     static let customID = "custom"
 
@@ -108,13 +107,18 @@ extension AppIconManager {
     /// Every mark on every background (AppIconComposition, #1399), whose ids include the five that shipped before,
     /// so a stored Midnight, Mono or Violet is still known; then the ready-made pictures.
     static func isPreset(_ id: String) -> Bool {
-        AppIconComposition.ids.contains(id) || readyMade.contains { $0.id == id }
+        (ViaBuild.enabled && ViaAppIcon.option(id) != nil) || AppIconComposition.ids.contains(id) || readyMade.contains { $0.id == id }
+    }
+
+    static func restoredID(_ id: String?, hasCustom: Bool) -> String {
+        guard let id, isPreset(id) || (id == customID && hasCustom) else { return defaultID }
+        return id
     }
 
     /// What Settings ▸ Icon calls an icon, nil for an id it doesn't know.
     static func name(of id: String) -> String? {
         if id == customID { return L10n.tr("Your own icon") }
-        return AppIconComposition.name(of: id) ?? readyMade.first { $0.id == id }?.name
+        return ViaAppIcon.option(id)?.name ?? AppIconComposition.name(of: id) ?? readyMade.first { $0.id == id }?.name
     }
 
     // Shared with Sources/CraDockTile.
@@ -138,7 +142,7 @@ extension AppIconManager {
     /// At start-up, before the Dock first draws the running app's tile. A Finder icon 0.1.54 or 0.1.55 put on
     /// Cra.app comes off (#724).
     func applyAtLaunch() {
-        bundleIconStale = Self.hasFinderIcon(Bundle.main.bundleURL)
+        bundleIconStale = !ViaBuild.enabled && Self.hasFinderIcon(Bundle.main.bundleURL)
         // Before applyToBundle: its note is lost if the take-off finishes before CraLog.startSession opens the log, which
         // is how long the main thread takes from here, and registering the observer took long enough to lose it.
         iconStyleObserver = IconStyleObserver { [weak self] in self?.iconStyleChanged() }
@@ -336,6 +340,8 @@ extension AppIconManager {
     /// com.apple.FinderInfo, as 0.1.54 and 0.1.55 put it there) breaks the app's signature, and lsd kept registering
     /// it launch-disabled. The Dock tile shows the pick. One an earlier Cra put on comes off, at launch or at a pick.
     private func applyToBundle() {
+        // Only old Cra builds wrote a custom Finder icon. Via never needs to alter the signed bundle.
+        guard !ViaBuild.enabled else { return }
         let id = selectedID
         let bundle = Bundle.main.bundleURL
         Self.bundleQueue.async {
@@ -355,6 +361,7 @@ extension AppIconManager {
     /// For cra://debug?bundleIconPut=<id> (#724): puts that icon on Cra.app as Finder's custom icon, the way 0.1.54
     /// and 0.1.55 did, so a scenario can check that a launch takes it off again.
     func putBundleIconForTest(_ id: String) {
+        guard !ViaBuild.enabled else { return }
         let bundle = Bundle.main.bundleURL
         let image = imageURL(for: id).flatMap(NSImage.init(contentsOf:))
         Self.bundleQueue.async {

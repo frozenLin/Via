@@ -9,7 +9,8 @@ enum SpaceMenuIcon {
         if let data = space.iconImage, !data.isEmpty {
             return SpaceIconImage.image(data, points: ceil(size * 16 / 13), template: space.tintsIconImage)
         }
-        return image(emoji: space.emoji, symbol: space.symbol, size: size)
+        let icon = space.displayedIcon
+        return image(emoji: icon.emoji, symbol: icon.symbol, size: size)
     }
 
     /// An emoji drawn in a 16 pt square, or a template SF Symbol (tinted by its view); nil for neither.

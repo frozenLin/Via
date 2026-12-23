@@ -64,7 +64,7 @@ struct MiaDocument {
             }
             if let text {
                 let lang = aliases[ext] ?? (url.lastPathComponent == "CMakeLists.txt" ? "cmake" : ext)
-                let kind: Kind = markdown.contains(ext) ? .markdown : ["csv","tsv"].contains(ext) ? .sheet : .code
+                let kind: Kind = markdown.contains(ext) ? .markdown : ["csv","tsv","psv"].contains(ext) ? .sheet : .code
                 var doc = Self(kind, text, language: lang, note: length > limit ? "只显示前 2 MiB，共 \(size)" : size)
                 if ext == "obj" { doc.geometry = try? ViaGeometry(file:url) }
                 return doc

@@ -290,7 +290,7 @@ final class RiseHomeView: HomeDesignView {
     override func restyle() {
         appearance = NSAppearance(named: light ? .aqua : .darkAqua)
         // Arc's command bar: a dark card a step under the page with a hairline rim, white on Light (ikoshura's look).
-        let dark = referenceBlue ? NSColor(hex: "#1F3E4E") : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)
+        let dark = referenceBlue ? ViaCommand.blueProfile(31, 62, 78) : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)
         bar.layer?.backgroundColor = (light ? NSColor.white : dark).cgColor
         let px = 1 / (window?.backingScaleFactor ?? 2)
         let line = light ? NSColor(white: 0, alpha: 0.17) : NSColor(white: 1, alpha: 0.135)
@@ -1402,9 +1402,18 @@ extension RiseHomeView {
         if mia && wasPrivate != extras.isPrivate { restyle(); needsDisplay = true }
         let on = extras.choices
         greetingLabel.stringValue = extras.greeting
-        spaceLabel.stringValue = extras.spaceTitle
+        if let image = extras.spaceImage {
+            let attachment = NSTextAttachment()
+            attachment.image = image
+            attachment.bounds = NSRect(origin: NSPoint(x: 0, y: -3), size: image.size)
+            let label = NSMutableAttributedString(attachment: attachment)
+            if !extras.spaceTitle.isEmpty { label.append(NSAttributedString(string: " " + extras.spaceTitle)) }
+            spaceLabel.attributedStringValue = label
+        } else {
+            spaceLabel.stringValue = extras.spaceTitle
+        }
         greetingLabel.isHidden = !on.greeting
-        spaceLabel.isHidden = !on.greeting || extras.spaceTitle.isEmpty
+        spaceLabel.isHidden = !on.greeting || (extras.spaceTitle.isEmpty && extras.spaceImage == nil)
         whatsNewLine.show(text: HomeWhatsNew.text(version: extras.whatsNewVersion ?? ""), link: HomeWhatsNew.seeLabel)
         whatsNewLine.isHidden = !(on.whatsNew && extras.whatsNew != nil)
         defaultBar.show(extras.defaultBar)

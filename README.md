@@ -2,7 +2,7 @@
 
 Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS 本地浏览器。当前版本为个人开发构建。应用、资料和测试环境分开，内部保留 Cra 模块名及 P1 资源名。
 
-**使用前请读 [P4 实测与账号限制](docs/Via/P4.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
+**使用前请读 [0.5.0 实测与账号限制](docs/Via/P5.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
 
 | 操作 | 入口 |
 |---|---|
@@ -10,7 +10,8 @@ Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS �
 | 检查登录、密码与通行密钥 | [登录测试](docs/Via/LOGIN.md) · [Passkeys](docs/Via/PASSKEYS.md) |
 | 检查更新、验证签名、恢复资料 | [更新](docs/Via/UPDATES.md) · [发行](docs/Via/RELEASE.md) · [加密备份与恢复](docs/Via/RECOVERY.md) |
 | 查看 Chromium 来源、设置启动验证 | Via → 本地存储与安全… |
-| 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… |
+| 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… · [空间图标](docs/Via/ICONS.md) · [应用图标](docs/Via/APP-ICONS.md) |
+| 记录笔记与回顾本空间的活动 | [Via → 空间与分屏笔记](docs/Via/NOTES.md) · [Via → 今日回顾](docs/Via/BRIEF.md) |
 | 预览本机文档、工程文件和三维数据 | [⌘O 打开文件](docs/Via/FILES.md) |
 | 整理当前 Space 的临时标签 | [Via → 智能整理当前空间](docs/Via/TIDY.md) |
 | 授权本地工具查看站点或提出分组请求 | [Via → 本地 Agent · 配对或撤销…](docs/Via/AGENT.md) |

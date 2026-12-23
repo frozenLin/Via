@@ -68,13 +68,19 @@ final class CraDockTilePlugIn: NSObject, NSDockTilePlugIn {
         if selected == "custom" {
             return (CFPreferencesCopyAppValue("appIconCustomPath" as CFString, id) as? String).flatMap(NSImage.init(contentsOfFile:))
         }
-        let shown = Self.shown(selected, systemIsDark: UserDefaults.standard.string(forKey: Self.appearanceKey) == "Dark")
-        guard shown != "segments" else { return nil }
+        let dark = UserDefaults.standard.string(forKey: Self.appearanceKey) == "Dark"
+        guard let shown = Self.picture(selected, systemIsDark: dark, via: app.object(forInfoDictionaryKey: "ViaEngineMode") != nil) else { return nil }
         return layeredImage(shown, id: id)
             // AppIconBundle.plugInPictureNames in CraCore, which this plug-in doesn't link.
             ?? (ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? ["\(shown)-glass", shown] : [shown])
                 .lazy.compactMap { app.url(forResource: $0, withExtension: "png", subdirectory: "app-icons") }
                 .compactMap(NSImage.init(contentsOf:)).first
+    }
+
+    /// Via ships its own default. An explicitly saved Segments pick remains an alternate in Via.
+    static func picture(_ selected: String, systemIsDark: Bool, via: Bool) -> String? {
+        let id = shown(selected, systemIsDark: systemIsDark)
+        return id == (via ? "via-blue" : "segments") ? nil : id
     }
 
     /// AppIconComposition.shown in CraCore, which this plug-in doesn't link, so the id is taken apart here. A pick on

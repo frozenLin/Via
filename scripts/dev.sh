@@ -51,8 +51,8 @@ elif [ -n "${VIA_PASSKEYS_PROFILE:-}" ]; then
   exit 2
 fi
 if [ -n "${VIA_BUILD:-}" ]; then
-  VERSION=0.4.0
-  BUILD_NUMBER=4
+  VERSION=0.5.0
+  BUILD_NUMBER=5
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
   SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
   unset VIA_SIGN_IDENTITY
@@ -256,6 +256,9 @@ build() {
       fi
     fi
   done
+  if [ -n "${VIA_BUILD:-}" ]; then
+    scripts/via-app-icons.sh "$APP/Contents/Resources" || return 1
+  fi
   sign_app --entitlements "$APP_ENTITLEMENTS" "$APP" || return 1
   if [ -n "${VIA_BUILD:-}" ]; then codesign --verify --deep --strict "$APP"; fi
 }

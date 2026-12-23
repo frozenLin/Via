@@ -60,6 +60,29 @@ enum ViaFilePreviewTests {
             precondition(doc?.geometry == nil)
         }
         print("PASS malformed inputs rejected")
+        for big in [false, true] {
+            let file = input.appendingPathComponent("synthetic.elf")
+            var elf = Data(repeating:0, count:big ? 52 : 64)
+            elf[0...6] = Data([0x7f,69,76,70,big ? 1:2,big ? 2:1,1])
+            elf[big ? 19 : 18] = big ? 40 : 183
+            elf[big ? 27 : 24] = 64
+            if !big { elf[28] = 1 }
+            elf[big ? 45 : 56] = 3
+            elf[big ? 49 : 60] = 7
+            try elf.write(to:file)
+            let info = try MiaDocument.inspect(file)
+            precondition(info.kind == .summary && info.text.contains(big ? "ARM" : "AArch64"))
+            precondition(info.text.contains(big ? "0x40" : "0x100000040"))
+            precondition(info.text.contains("程序头   3") && info.text.contains("节头   7"))
+        }
+        print("PASS ELF32 big-endian and ELF64 little-endian header fields")
+        for ext in ["csv", "tsv", "psv"] {
+            let file = input.appendingPathComponent("table." + ext)
+            try Data("\u{feff}a,b\n1,2".utf8).write(to:file)
+            let doc = try MiaDocument.inspect(file)
+            precondition(doc.kind == .sheet && doc.text == "a,b\n1,2" && doc.language == ext)
+        }
+        print("PASS local delimited table routing and UTF-8 BOM")
         let outside = dir.appendingPathComponent("secret.md")
         let inside = input.appendingPathComponent("本地 笔记.md")
         try Data().write(to:outside)

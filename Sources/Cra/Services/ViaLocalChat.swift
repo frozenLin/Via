@@ -5,26 +5,50 @@ import Security
 import FoundationModels
 #endif
 
+extension ViaChat.Model {
+    fileprivate var tag: String? {
+        switch self {
+        case .apple: nil
+        case .qwen4: "qwen3-vl:4b-instruct"
+        case .qwen8: "qwen3-vl:8b-instruct"
+        }
+    }
+}
+
 @MainActor
 enum ViaLocalChat {
-    static func answer(_ prompt: String) async throws -> String {
+    static func installed(_ model: ViaChat.Model) -> Bool {
+        if let tag = model.tag {
+            return FileManager.default.fileExists(atPath: LocalOllama.store.appendingPathComponent(LocalOllama.manifest(tag)).path)
+        }
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) { return SystemLanguageModel.default.availability == .available }
+        #endif
+        return false
+    }
+
+    static func answer(_ request: ViaChat.Request) async throws -> String {
         try Task.checkCancellation()
-        let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.utf8.count <= 3072 else { throw ChatFailure.invalid }
         let instructions = "Answer briefly in the user's language. You cannot browse or access files, tabs or accounts."
         do {
             let result: String
-            #if canImport(FoundationModels)
-            if #available(macOS 26.0, *), SystemLanguageModel.default.availability == .available {
-                let session = LanguageModelSession(model: .default, instructions: instructions)
-                let reply = try await session.respond(to: text, options: GenerationOptions(maximumResponseTokens: 512))
-                result = reply.content
+            if let tag = request.model.tag {
+                result = try await LocalOllama.answer(request, model: tag, instructions: instructions)
             } else {
-                result = try await LocalOllama.answer(text, instructions: instructions)
+                #if canImport(FoundationModels)
+                guard #available(macOS 26.0, *), installed(.apple) else { throw ChatFailure.unavailable }
+                func text(_ value: String) -> [Transcript.Segment] { [.text(.init(content: value))] }
+                var entries: [Transcript.Entry] = [.instructions(.init(segments: text(instructions), toolDefinitions: []))]
+                for turn in request.context {
+                    entries.append(.prompt(.init(segments: text(turn.prompt))))
+                    entries.append(.response(.init(assetIDs: [], segments: text(turn.answer))))
+                }
+                let session = LanguageModelSession(transcript: Transcript(entries: entries))
+                result = try await session.respond(to: request.prompt, options: GenerationOptions(maximumResponseTokens: 512)).content
+                #else
+                throw ChatFailure.unavailable
+                #endif
             }
-            #else
-            result = try await LocalOllama.answer(text, instructions: instructions)
-            #endif
             try Task.checkCancellation()
             let reply = result.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reply.isEmpty else { throw ChatFailure.failed }
@@ -37,12 +61,11 @@ enum ViaLocalChat {
 }
 
 private enum ChatFailure: LocalizedError {
-    case invalid, unavailable, failed
+    case unavailable, failed
 
     var errorDescription: String? {
         switch self {
-        case .invalid: "请输入问题，长度请控制在 3072 字节以内。"
-        case .unavailable: "本机模型不可用。请检查 Apple 智能，或确认已安装 Ollama 和 qwen3-vl:4b-instruct。"
+        case .unavailable: "本机模型不可用。请检查 Apple 智能或 Ollama 和所选 Qwen 模型。"
         case .failed: "本机模型未能完成回答，请缩短问题或稍后重试。"
         }
     }
@@ -51,14 +74,18 @@ private enum ChatFailure: LocalizedError {
 /// Each request owns one offline model snapshot and one loopback listener. No shared daemon.
 private enum LocalOllama {
     static let executable = URL(fileURLWithPath: "/Applications/Ollama.app/Contents/Resources/ollama")
-    static let model = "qwen3-vl:4b-instruct"
+    static let store = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ollama/models")
 
-    static func answer(_ text: String, instructions: String) async throws -> String {
+    static func manifest(_ model: String) -> String {
+        "manifests/registry.ollama.ai/library/" + model.replacingOccurrences(of: ":", with: "/")
+    }
+
+    static func answer(_ question: ViaChat.Request, model: String, instructions: String) async throws -> String {
         let files = FileManager.default
         let root = files.temporaryDirectory.appendingPathComponent("via-chat-" + UUID().uuidString)
         try files.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? files.removeItem(at: root) }
-        do { try prepare(in: root) } catch { throw ChatFailure.unavailable }
+        do { try prepare(model, in: root) } catch { throw ChatFailure.unavailable }
         try Task.checkCancellation()
 
         let guardian = Process(), lifetime = Pipe(), ready = Pipe()
@@ -73,23 +100,24 @@ private enum LocalOllama {
         guardian.standardInput = lifetime
         guardian.standardOutput = ready
         guardian.standardError = FileHandle.nullDevice
+        let exit = ProcessExit(guardian)
         try guardian.run()
         defer {
             try? lifetime.fileHandleForWriting.close()
-            guardian.waitUntilExit()
+            exit.wait()
         }
         for try await line in ready.fileHandleForReading.bytes.lines {
             try Task.checkCancellation()
             guard let port = UInt16(line), port != 0, guardian.isRunning,
                   let url = URL(string: "http://127.0.0.1:\(port)/api/chat") else { throw ChatFailure.failed }
-            return try await request(url, text, instructions)
+            return try await request(url, model, question, instructions)
         }
         throw ChatFailure.failed
     }
 
     // Never give a temporary server write access to the user's model store. APFS clones
     // keep the installed weights shared until changed. Fail closed on non-cloning volumes.
-    private static func prepare(in root: URL) throws {
+    private static func prepare(_ model: String, in root: URL) throws {
         var code: SecStaticCode?, requirement: SecRequirement?
         let rule = #"anchor apple generic and identifier "ai.ollama.ollama" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.O] = "Infra Technologies, Inc""#
         guard SecStaticCodeCreateWithPath(executable as CFURL, [], &code) == errSecSuccess, let code,
@@ -97,7 +125,6 @@ private enum LocalOllama {
               SecStaticCodeCheckValidity(code, [], requirement) == errSecSuccess else { throw ChatFailure.unavailable }
 
         let files = FileManager.default
-        let store = files.homeDirectoryForCurrentUser.appendingPathComponent(".ollama/models")
         let snapshot = root.appendingPathComponent("models")
         func clone(_ name: String) throws -> URL {
             let source = store.appendingPathComponent(name), dest = snapshot.appendingPathComponent(name)
@@ -119,8 +146,7 @@ private enum LocalOllama {
                   digest.dropFirst(7).allSatisfy({ $0.isASCII && $0.isHexDigit }) else { throw ChatFailure.unavailable }
             return try clone("blobs/sha256-" + digest.dropFirst(7))
         }
-        let path = model.replacingOccurrences(of: ":", with: "/")
-        let json = try metadata(clone("manifests/registry.ollama.ai/library/" + path))
+        let json = try metadata(clone(manifest(model)))
         guard json["format"] as? String == "gguf", let config = json["config"] as? [String: Any],
               try metadata(blob(config))["model_format"] as? String == "gguf",
               let layers = json["layers"] as? [[String: Any]], layers.count <= 32,
@@ -163,7 +189,7 @@ private enum LocalOllama {
         }
     }
 
-    private static func request(_ url: URL, _ text: String, _ instructions: String) async throws -> String {
+    private static func request(_ url: URL, _ model: String, _ question: ViaChat.Request, _ instructions: String) async throws -> String {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.httpCookieStorage = nil
@@ -177,9 +203,15 @@ private enum LocalOllama {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var messages = [["role": "system", "content": instructions]]
+        for turn in question.context {
+            messages.append(["role": "user", "content": turn.prompt])
+            messages.append(["role": "assistant", "content": turn.answer])
+        }
+        messages.append(["role": "user", "content": question.prompt])
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "model": model, "stream": false, "think": false, "keep_alive": 0,
-            "messages": [["role": "system", "content": instructions], ["role": "user", "content": text]],
+            "messages": messages,
             "options": ["num_predict": 512, "num_ctx": 4096]
         ])
         let (data, response) = try await session.data(for: request)

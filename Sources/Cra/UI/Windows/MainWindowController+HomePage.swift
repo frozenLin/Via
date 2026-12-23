@@ -359,7 +359,12 @@ extension MainWindowController {
         d.ownSites = focusedSpace.homeSites != nil
         d.greeting = HomeGreeting.text(hour: Calendar.current.component(.hour, from: now))
         let space = focusedSpace
-        d.spaceTitle = [space.emoji, space.title].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
+        if ViaBuild.enabled {
+            d.spaceImage = SpaceMenuIcon.image(for: space)
+            d.spaceTitle = space.title
+        } else {
+            d.spaceTitle = [space.emoji, space.title].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
+        }
         // What's new: after an update, until dismissed.
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let shownVersion = preview.contains("whatsNew") ? version : HomeWhatsNew.version(updatedTo: SoftwareUpdater.shared.updatedTo, choices: choices)

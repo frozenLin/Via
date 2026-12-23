@@ -688,7 +688,11 @@ private struct GmailPreviewView: View {
         CardStyle.card(
             VStack(spacing: -2) {
                 Text(GmailPreview.emptyText).font(.system(size: 13)).multilineTextAlignment(.center)
-                Text("🍃").font(.system(size: 14))
+                if ViaAppearancePreferences.enabled {
+                    Image(systemName: "checkmark.circle").font(.system(size: 14))
+                } else {
+                    Text("🍃").font(.system(size: 14))
+                }
             }
             .foregroundStyle(CardStyle.muted)
             .padding(.vertical, 15.5).padding(.horizontal, 16)

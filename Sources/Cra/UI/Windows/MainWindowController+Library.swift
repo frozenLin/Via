@@ -1271,8 +1271,9 @@ extension MainWindowController {
         commandBar.close()
         let origin = focusedSpaceID
         // Arc starts the page on the profile of the space it was opened from.
-        let draft = SpaceCreationDraft(theme: SpaceColorPresets.newSpaceTheme(),
+        var draft = SpaceCreationDraft(theme: SpaceColorPresets.newSpaceTheme(),
                                        profile: SpaceProfiles.forNewSpace(from: store.focusedSpace, profiles: store.profiles))
+        if ViaAppearancePreferences.enabled { draft.icon = store.newSpaceIcon }
         creationOrigin = origin
         creationDone = created
         store.previewTheme(draft.theme, forSpace: origin)
@@ -1402,8 +1403,8 @@ extension MainWindowController {
         creationOrigin = nil
         creationDone = nil
         let inherited = ViaAppearancePreferences.enabled ? store.viaProfileTheme(draft.profile) : draft.theme
-        let id = store.createSpace(title: draft.createdTitle, emoji: draft.icon.emoji, symbol: draft.icon.symbol,
-                                   iconImage: draft.icon.image, tintsIconImage: draft.icon.image.map(SpaceIconImage.tintsByDefault) ?? false,
+        let id = store.createSpace(title: draft.createdTitle, chosenIcon: draft.icon,
+                                   tintsIconImage: draft.icon.image.map(SpaceIconImage.tintsByDefault) ?? false,
                                    theme: draft.themeChosen ? draft.theme : inherited, focus: false).id
         if let profile = draft.profile { store.setProfile(profile, forSpace: id) }
         if ViaAppearancePreferences.enabled, draft.themeChosen, var s = store.space(id) {

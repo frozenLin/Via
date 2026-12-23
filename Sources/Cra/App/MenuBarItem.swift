@@ -31,6 +31,12 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
     /// open to the right between ±52°, with round ends. 16 pt, like the system's own items.
     static let icon: NSImage = {
         let side: CGFloat = 16
+        if let url = Bundle.main.url(forResource: "via-mark-mono", withExtension: "png", subdirectory: "brand"),
+           let mark = NSImage(contentsOf: url) {
+            mark.size = NSSize(width: side, height: side)
+            mark.isTemplate = true
+            return mark
+        }
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             let scale = rect.height / 55  // the ink is 55 tall and 48 wide, its middle 3.5 left of the arc's centre
             let path = NSBezierPath()

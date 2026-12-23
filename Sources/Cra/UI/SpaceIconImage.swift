@@ -121,7 +121,7 @@ enum SpaceIconImage {
         if let data = space.iconImage, !data.isEmpty {
             return image(data, points: (points * 1.25).rounded(), template: space.tintsIconImage)
         }
-        return space.symbol.flatMap { SidebarSymbols.spaceImage($0, size: points, weight: weight) }
+        return space.displayedIcon.symbol.flatMap { SidebarSymbols.spaceImage($0, size: points, weight: weight) }
     }
 
     /// Choose Image…: a sheet-less open panel; `completion` gets the bytes, or nothing on cancel.

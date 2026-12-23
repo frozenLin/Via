@@ -8,16 +8,17 @@ import SwiftUI
 @MainActor
 final class CommandBarView: NSView {
     static let rowHeight: CGFloat = 46
-    static let fieldHeight: CGFloat = 64
+    private static func fieldHeight(via: Bool) -> CGFloat { via ? 56 : 64 }
     private static let viaRowHeight: CGFloat = 36
     static func height(forRows n: Int, via: Bool = false) -> CGFloat {
-        fieldHeight + (n == 0 ? 0 : CGFloat(n) * (via ? viaRowHeight : rowHeight) + CGFloat(n - 1) * 4 + 18)
+        fieldHeight(via: via) + (n == 0 ? 0 : CGFloat(n) * (via ? viaRowHeight : rowHeight) + CGFloat(n - 1) * 4 + 18)
     }
 
     private let reply = ViaReplyView()
     var debugReplyVisible: Bool {
-        !reply.isHidden && reply.visibleRect.height > 0 && (reply.documentView?.visibleRect.width ?? 0) > 0
+        reply.hasVisibleText
     }
+    private var panelRadius: CGFloat { controller.viaShortcut ? 22 : 12 }
     private var itemHeight: CGFloat { controller.viaShortcut ? Self.viaRowHeight : Self.rowHeight }
     private var itemPitch: CGFloat { itemHeight + 4 }
 
@@ -353,13 +354,13 @@ final class CommandBarView: NSView {
         let answer = c.reply.text
         let items = answer == nil ? c.result.items : []
         let dark = self.dark
-        reply.display(answer, dark: dark)
+        reply.display(c.reply, dark: dark) { [weak c] in c?.escape() }
         text.update()
         attached = c.attached
         compact = c.compact && card == nil
         developer = card == nil && !compact ? c.developer : nil
         defer { syncShadow() }
-        text.setCompact(compact, barFont: developer?.font)
+        text.setCompact(compact, barFont: c.viaShortcut ? .systemFont(ofSize: 16) : developer?.font)
         // Arc's dark bar shows the page through it: 26 over black, ≈ 47 over white (CraCore CommandBarTones.panel, #502).
         material.material = dark ? .hudWindow : .popover
         // Liquid Glass command bar (#2011): the glass in the material's place and a thinner tint over it; a Little
@@ -369,9 +370,9 @@ final class CommandBarView: NSView {
         // Measured on Dia's dark blue profile. Leave custom glass and private palettes alone.
         let referenceBlue = c.viaShortcut && dark && !glassy && c.theme?.colors == ViaPalette.reference.colors
             && !c.store.window().isIncognito
-        tint.layer?.backgroundColor = (referenceBlue ? NSColor(hex: "#2A4657") : Self.ink(panel.rgb, panel.alpha)).cgColor
+        tint.layer?.backgroundColor = (referenceBlue ? ViaCommand.blueProfile(43, 70, 87) : Self.ink(panel.rgb, panel.alpha)).cgColor
         if glassy {
-            glass.show(in: self, opacity: 1, dark: dark, cornerRadius: compact ? CGFloat(SidebarAddressPanel.cornerRadius) : 12,
+            glass.show(in: self, opacity: 1, dark: dark, cornerRadius: compact ? CGFloat(SidebarAddressPanel.cornerRadius) : panelRadius,
                        regular: CommandBarTones.glass == .regular)
             glass.fit(to: bounds)
         } else {
@@ -426,7 +427,7 @@ final class CommandBarView: NSView {
         } else { nil }
         if let fill = shownFill { tint.layer?.backgroundColor = Self.ink(fill, 0.97).cgColor }
         // Arc's address panel has no line under its field (#663).
-        divider.isHidden = compact || (answer == nil && items.isEmpty && !c.showsNoticeBanner)
+        divider.isHidden = compact || c.viaShortcut || (answer == nil && items.isEmpty && !c.showsNoticeBanner)
         pill.isHidden = scope == nil
         if let scope {
             let color = highlight.withAlphaComponent(1)
@@ -576,18 +577,18 @@ final class CommandBarView: NSView {
         glass.fit(to: b)
         defer { syncShadow() }
         let radius = CGFloat(SidebarAddressPanel.cornerRadius)
-        let top: CGFloat = card?.top ?? developer?.topRadius ?? (compact ? radius : attached ? 10 : 12)
-        let path = Self.path(b, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : 12))
+        let top: CGFloat = card?.top ?? developer?.topRadius ?? (compact ? radius : attached ? 10 : panelRadius)
+        let path = Self.path(b, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : panelRadius))
         shape.frame = b
         shape.path = path
         border.frame = b
         border.path = path
         // The magnifier and row favicons share a centre; input and result titles align.
-        let fh = developer?.inputHeight ?? (compact ? CGFloat(SidebarAddressPanel.inputHeight) : Self.fieldHeight)
+        let fh = developer?.inputHeight ?? (compact ? CGFloat(SidebarAddressPanel.inputHeight) : Self.fieldHeight(via: controller.viaShortcut))
         // Arc's panel centres its glyph, address and ⓘ 24 pt down its 45 pt row (#663).
-        let mid = compact ? 24 : fh / 2
+        let mid = compact ? 24 : fh / 2 + (controller.viaShortcut ? 2 : 0)
         let icon = leadingIcon.frame.size
-        let iconX = developer.map { $0.glyphCenterX - icon.width / 2 } ?? 21 + (22 - icon.width) / 2
+        let iconX = developer.map { $0.glyphCenterX - icon.width / 2 } ?? (controller.viaShortcut ? 30 : 32) - icon.width / 2
         leadingIcon.frame = NSRect(x: iconX, y: mid - icon.height / 2, width: icon.width, height: icon.height)
         var right = b.width - 22
         var end = b.width
@@ -626,7 +627,7 @@ final class CommandBarView: NSView {
             hint.frame = frames.hint.insetBy(dx: -SidebarText.inset, dy: 0)
             right = frames.fieldMaxX
         }
-        var x: CGFloat = 10 + 10 + 24 + 8
+        var x: CGFloat = controller.viaShortcut ? 48 : 52
         if !pill.isHidden {
             // 23 tall, fully round, 10.5 pt around the name; the field starts 11 pt after it.
             let lw = ceil(pillLabel.attributedStringValue.size().width), lh = pillLabel.intrinsicContentSize.height
@@ -727,8 +728,7 @@ final class CommandBarView: NSView {
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         let bounds = CGRect(origin: .zero, size: frame.size)
         let bar = CGRect(x: m, y: m, width: window.frame.width, height: window.frame.height)
-        // The bar's own shape: its 12 pt corners (the plain bar's, top and bottom).
-        let shape = CGPath(roundedRect: bar, cornerWidth: 12, cornerHeight: 12, transform: nil)
+        let shape = CGPath(roundedRect: bar, cornerWidth: panelRadius, cornerHeight: panelRadius, transform: nil)
         shadowLayer.frame = bounds
         shadowLayer.shadowPath = shape
         let cut = CGMutablePath()
@@ -1070,7 +1070,13 @@ final class CommandBarRowView: NSView {
         // Arc 1.172.1 live (dark): titles (214,214,214), "Switch to Tab" and URLs (117,117,117), white when selected.
         let ink: NSColor = bright ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(0.85))
         let secondary = CommandBarTones.secondaryText(dark: dark, glass: onGlass)
-        let secondaryInk = bright ? NSColor.white.withAlphaComponent(action == nil ? 0.85 : 0.67) : CommandBarView.ink(secondary.rgb, secondary.alpha)
+        let secondaryInk: NSColor = if action != nil {
+            ink.withAlphaComponent(bright ? 0.67 : 0.80)
+        } else if bright {
+            NSColor.white.withAlphaComponent(0.85)
+        } else {
+            CommandBarView.ink(secondary.rgb, secondary.alpha)
+        }
         if let image {
             icon.isHidden = false
             emoji.isHidden = true
@@ -1106,7 +1112,7 @@ final class CommandBarRowView: NSView {
         }
         // Arc's rows: 13 pt medium, the address panel's too (#1759).
         let size: CGFloat = compact ? CGFloat(SidebarAddressPanel.fontSize) : CommandBarType.titleSize
-        let weight = NSFont.Weight(CommandBarType.titleWeight)
+        let weight: NSFont.Weight = action == nil ? NSFont.Weight(CommandBarType.titleWeight) : .regular
         let spaceName = s.pillName
         spaceIcon.image = space.flatMap { SpaceMenuIcon.image(for: $0, size: spaceName == nil ? 13 : 11) }
         spaceIcon.contentTintColor = spaceIcon.image?.isTemplate == true ? ink : nil
@@ -1147,13 +1153,15 @@ final class CommandBarRowView: NSView {
         label.attributedStringValue = t
         let isTab = s.tabID != nil
         // "Switch to Tab" was 14 pt semibold, a tab's space too; Arc's is 13 pt medium as a command's shortcut (#1759).
-        trailing.font = .systemFont(ofSize: CommandBarType.trailingSize, weight: NSFont.Weight(CommandBarType.trailingWeight))
+        trailing.font = action == nil
+            ? .systemFont(ofSize: CommandBarType.trailingSize, weight: NSFont.Weight(CommandBarType.trailingWeight))
+            : .systemFont(ofSize: 12)
         trailing.stringValue = isTab ? space?.title ?? L10n.tr("Switch to Tab") : spaceName == nil ? s.trailing ?? "" : ""
         // Arc's "Ask ChatGPT" row has the arrow tile too (#828).
         let arrowed = isTab || s.id == "askChatGPT"
         arrowBox.isHidden = !arrowed
         arrow.isHidden = !arrowed
-        trailing.textColor = selected && action == nil ? .white : secondaryInk
+        trailing.textColor = action == nil ? (selected ? .white : secondaryInk) : ink.withAlphaComponent(bright ? 0.56 : 0.48)
         // Arc: the arrow (189,189,189) on a white-5 % tile; selected, the row's colour on a white tile.
         arrow.contentTintColor = selected ? highlight.withAlphaComponent(1) : (dark ? NSColor.white.withAlphaComponent(0.72) : NSColor.labelColor.withAlphaComponent(0.65))
         arrowBox.layer?.backgroundColor = (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.05)).cgColor

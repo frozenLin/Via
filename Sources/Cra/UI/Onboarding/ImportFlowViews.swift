@@ -216,8 +216,8 @@ private struct SpacesStep: View {
                                       toggle: { model.toggleSpace(i) }) {
                             // An Icon-tab glyph (Arc, Ardia, Yab) shows as its symbol, else the emoji.
                             Group {
-                                if let symbol = sp.symbol { SpaceSymbolImage(name: symbol, size: 15).foregroundStyle(c.body) }
-                                else { Text(sp.emoji).font(.system(size: 18)) }
+                                if let symbol = sp.displayedIcon.symbol { SpaceSymbolImage(name: symbol, size: 15).foregroundStyle(c.body) }
+                                else { Text(sp.displayedIcon.emoji).font(.system(size: 18)) }
                             }
                             .frame(width: 24)
                             RowTitle(title: sp.title, caption: L10n.plural("%lld tabs", sp.itemCount), c: c)

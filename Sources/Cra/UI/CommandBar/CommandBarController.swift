@@ -82,6 +82,8 @@ final class CommandBarController {
     /// The arrows moved the selection since the text last changed: a late answer leaves the rows as they are
     /// (CraCore CommandBarRelist). Set by ↑ and ↓, cleared by the next edit, wherever the selection is.
     @ObservationIgnored private var arrowed = false
+    // Editing an explicitly selected local prompt must not silently switch Return back to web search.
+    @ObservationIgnored private var editingChat = false
 
     @ObservationIgnored private var searchEngineWatcher: DispatchSourceFileSystemObject?
 
@@ -163,6 +165,7 @@ extension CommandBarController {
 
     func open(mode: CommandBarMode, prefill: String?, group: UUID? = nil, viaShortcut: Bool = false) {
         self.viaShortcut = viaShortcut
+        editingChat = false
         reply.clear()
         openings += 1
         let hasPrefill = !(prefill?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
@@ -228,6 +231,7 @@ extension CommandBarController {
     func update(query newQuery: String, allowCompletion: Bool) {
         reply.clear()
         query = newQuery
+        if newQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { editingChat = false }
         self.allowCompletion = allowCompletion
         arrowed = false
         quickActionCommit = nil
@@ -259,8 +263,10 @@ extension CommandBarController {
             self.relist()
         }
         result = listed(engine.suggestions(for: newQuery, mode: mode, currentTabID: store.selectedTabID, spaceShown: spaceShown, folderSpace: window == .browser ? focusedSpaceID : nil))
-        if !allowCompletion { result.inlineCompletion = nil }
-        selectedIndex = 0
+        if editingChat || !allowCompletion { result.inlineCompletion = nil }
+        let chat = editingChat ? result.items.firstIndex { $0.id == ViaCommand.chat.rawValue } : nil
+        selectedIndex = chat ?? 0
+        arrowed = chat != nil
         previewText = nil
     }
 
@@ -323,6 +329,7 @@ extension CommandBarController {
         quickActionCommit = nil
         let n = result.items.count
         selectedIndex = ((selectedIndex + delta) % n + n) % n
+        editingChat = result.items[selectedIndex].id == ViaCommand.chat.rawValue
         arrowed = true
         // The top row is what was typed (plus its inline completion).
         previewText = selectedIndex == 0 ? nil : fillText(for: result.items[selectedIndex])
@@ -345,7 +352,7 @@ extension CommandBarController {
 
     /// Tab on text that starts a site search's host, on "%", or on the empty field: scope the bar to it.
     func enterScope() -> Bool {
-        guard scope == nil, previewText == nil, let offered = result.scope else { return false }
+        guard !editingChat, scope == nil, previewText == nil, let offered = result.scope else { return false }
         scopeTyped = query
         scope = offered
         pushFieldText("")
@@ -355,7 +362,7 @@ extension CommandBarController {
     /// Space typed after a search engine's keyword (`before`, now `after`): scope the bar to that engine, as Chromium's
     /// omnibox does (#944). Backspace on the empty field gives back the keyword with its space.
     func enterScopeBySpace(before: String, after: String, typed: Bool) -> Bool {
-        guard scope == nil, let site = engine.spaceScope(before: before, after: after, typed: typed) else { return false }
+        guard !editingChat, scope == nil, let site = engine.spaceScope(before: before, after: after, typed: typed) else { return false }
         scopeTyped = after
         scope = .site(site)
         pushFieldText("")
@@ -477,7 +484,10 @@ extension CommandBarController {
     private func handlesReply(_ row: Suggestion?) -> Bool {
         if reply.text != nil { return true }
         guard row?.id == ViaCommand.chat.rawValue else { return false }
-        if isOpen && viaShortcut && scope == nil { reply.request(query) }
+        if isOpen && viaShortcut && scope == nil {
+            editingChat = true
+            reply.request(query)
+        }
         return true
     }
 
@@ -500,6 +510,7 @@ extension CommandBarController {
             return site.homeURL.map { (nil, $0) }
         }
         let selected = result.items.indices.contains(selectedIndex) ? result.items[selectedIndex] : nil
+        if editingChat && selected?.id != ViaCommand.chat.rawValue { return nil }
         // No tab or action matched: Return has nowhere to go, and neither scope searches the web.
         if scope == .tabs || scope == .actions, selected == nil { return nil }
         var typed = query
@@ -537,7 +548,7 @@ extension CommandBarController {
     /// The trailing shortcut hint offered on the field while unscoped and not arrowed onto a row;
     /// nil for actions (Arc shows no hint on the empty field).
     var offeredScopeHint: CommandBarScopeHint? {
-        guard scope == nil, previewText == nil, let offered = result.scope, offered != .actions else { return nil }
+        guard !editingChat, scope == nil, previewText == nil, let offered = result.scope, offered != .actions else { return nil }
         return CommandBarScopeHint(text: offered.hint, acceptsSpace: result.scopeAcceptsSpace)
     }
 
@@ -553,7 +564,7 @@ extension CommandBarController {
     /// Row places the panel is sized for: the rows and the banner.
     /// The places the bar is sized for: the rows in view (Arc's five; more scroll behind them, #805) and the banner's.
     var rowPlaces: Int {
-        if reply.text != nil { return 4 }
+        if reply.text != nil { return 5 }
         return SearchSuggestionsNotice.rowPlaces(rows: CommandBarRowWindow.shown(count: result.items.count, banner: showsNoticeBanner), banner: showsNoticeBanner)
     }
 
@@ -584,7 +595,7 @@ extension CommandBarController {
 
     /// Whether row `index` is a visited page's or an archived tab's, which Arc's ✕ and ⌥⌘⌫ delete (#779).
     func canDelete(row index: Int) -> Bool {
-        guard scope == nil, result.items.indices.contains(index), !store.window().isIncognito else { return false }
+        guard reply.text == nil, scope == nil, result.items.indices.contains(index), !store.window().isIncognito else { return false }
         return SuggestionDeletion.deletes(rowID: result.items[index].id)
     }
 
@@ -613,7 +624,7 @@ extension CommandBarController {
     /// The pointer is over row `index`: it selects the row once the pointer has moved since the
     /// rows last changed (CraCore HoverGate, #382).
     func hover(row index: Int) {
-        guard hoverGate.isHover(pointerAt: NSEvent.mouseLocation), selectedIndex != index else { return }
+        guard !editingChat, hoverGate.isHover(pointerAt: NSEvent.mouseLocation), selectedIndex != index else { return }
         selectedIndex = index
     }
 
@@ -687,6 +698,7 @@ extension CommandBarController {
         closing = how
         defer { closing = .dismissed }
         isOpen = false
+        editingChat = false
         reply.clear()
         quickActionTask?.cancel()
         quickActionTask = nil
@@ -714,7 +726,7 @@ extension CommandBarController {
     }
 
     private func refreshQuickAction() {
-        let invocation = scope == nil ? store.quickActions.invocation(for: query, currentURL: currentPageURL()) : nil
+        let invocation = !editingChat && scope == nil ? store.quickActions.invocation(for: query, currentURL: currentPageURL()) : nil
         let request = invocation.map { QuickActionRequest(query: query, invocation: $0) }
         guard request != quickActionRequest else { return }
         quickActionTask?.cancel()

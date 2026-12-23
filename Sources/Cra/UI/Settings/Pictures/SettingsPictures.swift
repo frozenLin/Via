@@ -241,7 +241,8 @@ extension SettingsArt {
     static var narrowSidebar: some View {
         let t = ArtTint.peach
         let logos = [blue, red, yellow, green, purple, blue, red, green]
-        let spaces = ["house.fill", "briefcase.fill", "star.fill", "book.fill", "music.note", "leaf.fill"]
+        let spaces = ViaAppearancePreferences.enabled ? Array(ViaSpaceIcons.defaults.prefix(6))
+            : ["house.fill", "briefcase.fill", "star.fill", "book.fill", "music.note", "leaf.fill"]
         return ArtCanvas(tint: t) {
             ArtSidebar(tint: t, width: 40) {
                 HStack(spacing: 1) {

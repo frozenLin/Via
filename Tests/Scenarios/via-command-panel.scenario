@@ -16,6 +16,13 @@ expect-log command bar target search: via\.search example query preview=-
 cra://debug?commandBarMove=1
 cra://debug?commandBarTarget=chat
 expect-log command bar target chat: via\.localChat example query preview=example query
+cra://commandbar?query=another%20draft
+wait 1
+cra://debug?commandBarTarget=edited
+expect-log command bar target edited: via\.localChat another draft preview=-
+cra://debug?commandBarMove=-1
+cra://debug?commandBarTarget=back
+expect-log command bar target back: via\.search another draft preview=-
 cra://action/newTab
 wait 1
 cra://debug?commandPanelShown=second

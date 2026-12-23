@@ -419,6 +419,8 @@ public struct Space: Identifiable, Codable, Equatable {
     /// Drawn as a template, in the theme's ink as a symbol is (SpaceIconTint); nil draws `iconImage` in its
     /// own colours. Kept beside the picture, so changing the picture (`icon`) clears it.
     public var iconImageTinted: Bool? = nil
+    /// Via only. Explicitly choosing a legacy Space emoji overrides the default presentation.
+    public internal(set) var viaPrefersEmoji: Bool? = nil
     /// The largest `iconImage` a sidebar.json may carry. The app stores a 96 px PNG, at most ~37 KB.
     public static let maxIconImageBytes = 256 * 1024
     /// The Blank Window this space belongs to (Arc: a `standalone` sidebar container keyed by its
@@ -1858,6 +1860,7 @@ extension Space {
         // somewhere else (a hand-edited or synced file) and are dropped rather than decoded.
         iconImage = try c.decodeIfPresent(Data.self, forKey: .iconImage).flatMap { $0.count <= Space.maxIconImageBytes ? $0 : nil }
         iconImageTinted = try c.decodeIfPresent(Bool.self, forKey: .iconImageTinted)
+        viaPrefersEmoji = try? c.decodeIfPresent(Bool.self, forKey: .viaPrefersEmoji)
         standaloneWindowID = try c.decodeIfPresent(UUID.self, forKey: .standaloneWindowID)
         searchEngine = try c.decodeIfPresent(String.self, forKey: .searchEngine)
         // Not one Cra wrote (a hand edit): no picture, and the rest of the sidebar loads.

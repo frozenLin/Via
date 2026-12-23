@@ -17,6 +17,7 @@ final class MiaFileView: NSView {
     private var job: Task<Void,Never>?
     private var conversion: MiaMediaConversion?
     private var document: MiaDocument?
+    private var ros: [[ViaROSInterface.Field]]?
     private var savedScale: CGFloat = 1
     private(set) var status = "loading" {
         didSet {
@@ -107,6 +108,7 @@ final class MiaFileView: NSView {
         conversion?.cancel()
         conversion = nil
         document = nil
+        ros = nil
     }
     @objc private func revealFile() { if let file { NSWorkspace.shared.activateFileViewerSelecting([file]) } }
     @objc private func toggleBytes() { load(asBytes:bytes.title == "HEX") }
@@ -137,8 +139,10 @@ final class MiaFileView: NSView {
         detail.stringValue = "正在读取…"
         job = Task { [weak self] in
             do {
-                let result = try await Task.detached(priority:.userInitiated) {
-                    try MiaDocument.inspect(file,asBytes:asBytes)
+                let (result, sections) = try await Task.detached(priority:.userInitiated) {
+                    let doc = try MiaDocument.inspect(file,asBytes:asBytes)
+                    let ros = doc.kind == .code ? ViaROSInterface.sections(file.pathExtension, doc.text) : nil
+                    return (doc, ros)
                 }.value
                 guard !Task.isCancelled, let self else { return }
                 self.detail.stringValue = result.note
@@ -178,10 +182,11 @@ final class MiaFileView: NSView {
                 case .media: try await self.showMedia(file)
                 default:
                     self.document = result
+                    self.ros = sections
                     let scene = result.geometry != nil
                     self.mode.setLabel(scene ? "3D" : "预览", forSegment:0)
                     self.mode.setLabel(result.kind == .summary ? "摘要" : "源码", forSegment:1)
-                    self.mode.isHidden = !scene && result.kind != .markdown && result.kind != .sheet
+                    self.mode.isHidden = !scene && sections == nil && result.kind != .markdown && result.kind != .sheet
                     self.mode.selectedSegment = 0
                     self.render(result,source:false)
                 }
@@ -219,7 +224,7 @@ final class MiaFileView: NSView {
             }
             detail.stringValue = doc.kind == .summary ? "结构摘要" : doc.note
         }
-        let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file) { [weak self] web, rows in
+        let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file, ros:ros) { [weak self] web, rows in
             self?.showOutline(web,rows:rows)
         }
         replace(web)
@@ -254,7 +259,9 @@ final class MiaFileView: NSView {
             let check = """
             (()=>{const n=s=>document.querySelectorAll(s).length;
             return 'ready='+document.body.dataset.ready+' chars='+document.body.innerText.length+' headings='+n('h1,h2')+
-                ' cells='+n('td')+' blocks='+n('pre')+' syntax='+n('pre span')+' tasks='+n('input')+
+                ' cells='+n('td')+' blocks='+n('pre')+' syntax='+n('pre span')+' tasks='+n('input[type=checkbox]')+
+                ' rosFields='+n('tr[data-field]')+' sheetRows='+n('.sheet tbody tr:not([hidden])')+
+                ' alerts='+n('.alert')+' folds='+n('.markdown details[open]')+
                 ' images='+Array.from(document.images).filter(i=>i.naturalWidth>0).length+' injected='+!!window.miaInjected+
                 ' outline='+n('main :is(h1,h2,h3,h4,h5,h6)[id]')+' localLinks='+n('a[data-document]')})()
             """

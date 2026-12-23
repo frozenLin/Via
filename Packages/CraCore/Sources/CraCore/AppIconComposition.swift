@@ -39,13 +39,14 @@ public enum AppIconComposition {
     /// The icon the Dock and the preview show for a pick: the pick itself, or for one on the Auto background the same
     /// mark on sand or midnight, by the Mac's appearance.
     public static func shown(_ id: String, systemIsDark: Bool) -> String {
+        if id == ViaAppIcon.automaticID { return systemIsDark ? "via-midnight" : "via-sand" }
         guard let pair = pairs[id], pair.background == autoBackground else { return id }
         return composedID(Pair(mark: pair.mark, background: systemIsDark ? autoLooks.dark : autoLooks.light))
     }
 
     /// The two icons an Auto pick's tile shows half of each, light on the left; nil for any other icon.
     public static func halves(of id: String) -> (light: String, dark: String)? {
-        guard pairs[id]?.background == autoBackground else { return nil }
+        guard id == ViaAppIcon.automaticID || pairs[id]?.background == autoBackground else { return nil }
         return (shown(id, systemIsDark: false), shown(id, systemIsDark: true))
     }
 

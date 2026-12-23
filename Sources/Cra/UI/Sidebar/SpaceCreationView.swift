@@ -246,6 +246,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
             self?.focusName()
         }
         let picker = SpaceIconPicker(current: draft.icon.emoji, currentSymbol: draft.icon.symbol, currentImage: draft.icon.image,
+                                     prefersSymbols: ViaAppearancePreferences.enabled,
                                      onPick: { set(.emoji($0)) }, onPickSymbol: { set(.symbol($0)) },
                                      onPickImage: { set(.image($0)) }, onRemove: { set(.none) })
         let host = NSHostingController(rootView: picker)
@@ -820,7 +821,8 @@ final class SpaceCreationPicture: NSView {
             card.setAffineTransform(CGAffineTransform(rotationAngle: -angles[i]))
             card.zPosition = i == 1 ? 1 : 0
             // Apple Color Emoji extends below the text line. Use the same image renderer as the Space menus.
-            if let image = SpaceMenuIcon.image(emoji: emoji[i], symbol: nil, size: 19.5) {
+            let symbol = ViaAppearancePreferences.enabled ? ViaSpaceIcons.defaults[i] : nil
+            if let image = SpaceMenuIcon.image(emoji: emoji[i], symbol: symbol, size: symbol == nil ? 19.5 : 15) {
                 let glyph = CALayer()
                 let scale: CGFloat = 2
                 var rect = CGRect(origin: .zero, size: image.size)
