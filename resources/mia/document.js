@@ -52,7 +52,33 @@
       box.type = "checkbox"; box.disabled = true; box.checked = n.nodeValue[1] !== " ";
       n.nodeValue = n.nodeValue.slice(4); n.before(box);
     });
-    root.querySelectorAll("h1,h2,h3,h4").forEach(h => h.id = h.textContent.trim().toLowerCase().replace(/\s+/g, "-"));
+    const occurrences = new Map();
+    root.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach(h => {
+      const base = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu,"").replace(/\s+/g,"-") || "section";
+      let suffix = occurrences.get(base) || 0;
+      while (document.getElementById(suffix ? base+"-"+suffix : base)) suffix++;
+      h.id = suffix ? base+"-"+suffix : base;
+      occurrences.set(base,suffix+1);
+    });
+    root.querySelectorAll("a[href]").forEach(link => {
+      const href = link.getAttribute("href");
+      link.removeAttribute("href");
+      if (href.startsWith("#")) {
+        let id;
+        try { id = decodeURIComponent(href.slice(1)); } catch { return; }
+        const target = document.getElementById(id) || document.getElementById(id.toLowerCase());
+        if (target) {
+          link.href = href;
+          link.addEventListener("click", e=>{e.preventDefault();target.scrollIntoView();});
+        }
+      } else if (href && !/^([a-z][a-z0-9+.-]*:|\/|\\)/i.test(href)) {
+        let path;
+        try { path = decodeURIComponent(href.split(/[?#]/,1)[0]); } catch { return; }
+        if (!path || /(^\/|[\\:]|(^|\/)\.\.(\/|$))/.test(path)) return;
+        link.dataset.document = "";
+        link.href = "via-document://local/?path="+encodeURIComponent(path);
+      } else link.title = "本地预览已停用外部链接";
+    });
   } else if (mode === "sheet") sheet();
   else {
     const pre = document.createElement("pre");

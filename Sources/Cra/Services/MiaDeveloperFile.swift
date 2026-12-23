@@ -31,7 +31,7 @@ enum MiaDeveloperFile {
     private static let damaged = CocoaError(.fileReadCorruptFile)
     private static let magic = Data([0x89, 0x4d, 0x43, 0x41, 0x50, 0x30, 0x0d, 0x0a])
 
-    private final class Source {
+    final class Source {
         let handle: FileHandle
         let size: UInt64
 
@@ -193,11 +193,26 @@ enum MiaDeveloperFile {
             } catch { return "SQLite · DB3\n无法安全读取 ROS 2 话题表。" }
             var count = 0
             var first: Int64 = .max, last: Int64 = .min
-            var messages: [Int64: Int] = [:]
+            struct Timing {
+                var count = 0
+                var start: Int64 = .max
+                var end: Int64 = .min
+                mutating func record(_ timestamp: Int64) {
+                    count += 1
+                    start = min(start,timestamp)
+                    end = max(end,timestamp)
+                }
+                var frequency: String {
+                    let seconds = (Double(end) - Double(start)) / 1e9
+                    guard count > 1, seconds > 0 else { return "" }
+                    return String(format:"  ·  约 %.2f Hz", Double(count-1)/seconds)
+                }
+            }
+            var messages: [Int64: Timing] = [:]
             try query("SELECT topic_id,timestamp FROM main.messages NOT INDEXED LIMIT 4097") { s in
                 if count < 4096 {
-                    messages[sqlite3_column_int64(s, 0), default: 0] += 1
                     let stamp = sqlite3_column_int64(s, 1)
+                    messages[sqlite3_column_int64(s, 0), default: Timing()].record(stamp)
                     first = min(first, stamp)
                     last = max(last, stamp)
                 }
@@ -206,7 +221,10 @@ enum MiaDeveloperFile {
             let scope = count > 4096 ? "前 4096 条消息抽样" : "\(count) 条消息"
             let limit = topics.count > 64 ? " · 仅列前 64 个话题" : ""
             let span = count == 0 ? "" : String(format: " · %.3f s", (Double(last) - Double(first)) / 1e9)
-            let rows = topics.prefix(64).map { "\($0.1)  ·  \(messages[$0.0, default: 0]) 条" }
+            let rows = topics.prefix(64).map { id, topic -> String in
+                let t = messages[id] ?? Timing()
+                return "\(topic)  ·  \(t.count) 条\(t.frequency)"
+            }
             return (["ROS 2 · rosbag2 · SQLite\n\(scope)\(span)\(limit) · 仅主文件，不含未合并的 WAL\n"] + rows).joined(separator: "\n")
         }
     }

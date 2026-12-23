@@ -8,6 +8,7 @@ struct MiaDocument {
     let text: String
     let language: String
     let note: String
+    var geometry: ViaGeometry?
 
     init(_ kind: Kind, _ text: String = "", language: String = "", note: String = "") {
         self.kind = kind
@@ -34,7 +35,11 @@ struct MiaDocument {
         if !asBytes {
             if ext == "pdf" { return Self(.pdf) }
             if office.contains(ext) { return Self(.system) }
-            if let summary = try MiaDeveloperFile.summary(for: url) { return Self(.summary, summary) }
+            if let summary = try MiaDeveloperFile.summary(for: url) {
+                var doc = Self(.summary, summary)
+                if ["pcd","ply","stl"].contains(ext) { doc.geometry = try? ViaGeometry(file:url) }
+                return doc
+            }
             if let local = try supplement(url) { return local }
             if media.contains(ext) && ext != "ts" || attrs.contentType?.conforms(to: .audio) == true ||
                 (attrs.contentType?.conforms(to: .movie) == true && ext != "ts") { return Self(.media) }
@@ -60,7 +65,9 @@ struct MiaDocument {
             if let text {
                 let lang = aliases[ext] ?? (url.lastPathComponent == "CMakeLists.txt" ? "cmake" : ext)
                 let kind: Kind = markdown.contains(ext) ? .markdown : ["csv","tsv"].contains(ext) ? .sheet : .code
-                return Self(kind, text, language: lang, note: length > limit ? "只显示前 2 MiB，共 \(size)" : size)
+                var doc = Self(kind, text, language: lang, note: length > limit ? "只显示前 2 MiB，共 \(size)" : size)
+                if ext == "obj" { doc.geometry = try? ViaGeometry(file:url) }
+                return doc
             }
             if ext == "ts" { return Self(.media) }
         }

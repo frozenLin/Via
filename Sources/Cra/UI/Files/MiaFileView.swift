@@ -11,6 +11,7 @@ final class MiaFileView: NSView {
     private let name = NSTextField(labelWithString:"")
     private let detail = NSTextField(labelWithString:"")
     private let mode = NSSegmentedControl(labels:["预览","源码"], trackingMode:.selectOne, target:nil, action:nil)
+    private let outline = NSPopUpButton(frame:.zero, pullsDown:true)
     private let bytes = NSButton(title:"HEX", target:nil, action:nil)
     private(set) var content: NSView?
     private var job: Task<Void,Never>?
@@ -26,6 +27,7 @@ final class MiaFileView: NSView {
         didSet {
             let scale = min(5,max(0.25,pow(1.2,zoom)))
             (content as? WKWebView)?.pageZoom = scale
+            (content as? ViaGeometryView)?.setScale(scale)
             if let pdf = content as? PDFView { pdf.scaleFactor = savedScale * scale }
         }
     }
@@ -58,9 +60,13 @@ final class MiaFileView: NSView {
         mode.target = self
         mode.action = #selector(switchFileMode)
         mode.isHidden = true
+        outline.isHidden = true
+        outline.controlSize = .small
+        outline.menu?.autoenablesItems = false
+        outline.setAccessibilityLabel("Markdown 大纲")
         let gap = NSView()
         gap.setContentHuggingPriority(.init(1),for:.horizontal)
-        for v in [name, detail, gap, mode, bytes, reveal] as [NSView] { header.addArrangedSubview(v) }
+        for v in [name, detail, gap, outline, mode, bytes, reveal] as [NSView] { header.addArrangedSubview(v) }
         addSubview(header)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -84,6 +90,8 @@ final class MiaFileView: NSView {
         } else if let web = content as? WKWebView { web.printOperation(with:.shared).run() }
     }
     private func replace(_ view: NSView?) {
+        outline.isHidden = true
+        outline.removeAllItems()
         (content as? QLPreviewView)?.close()
         (content as? AVPlayerView)?.player?.pause()
         (content as? WKWebView)?.stopLoading()
@@ -104,6 +112,21 @@ final class MiaFileView: NSView {
     @objc private func toggleBytes() { load(asBytes:bytes.title == "HEX") }
     @objc private func switchFileMode() {
         if let document { render(document,source:mode.selectedSegment == 1) }
+    }
+    private func showOutline(_ web: WKWebView, rows: [[String]]) {
+        guard web === content, !rows.isEmpty, let menu = outline.menu else { return }
+        menu.addItem(withTitle:"大纲", action:nil, keyEquivalent:"")
+        for (index, row) in rows.enumerated() where row.count == 2 {
+            let item = NSMenuItem(title:row[1],action:#selector(jumpToHeading),keyEquivalent:"")
+            item.tag = index
+            item.indentationLevel = min(5,max(0,(Int(row[0]) ?? 1)-1))
+            item.target = self
+            menu.addItem(item)
+        }
+        outline.isHidden = menu.items.count <= 1
+    }
+    @objc private func jumpToHeading(_ sender: NSMenuItem) {
+        (content as? WKWebView)?.evaluateJavaScript("document.querySelectorAll('main :is(h1,h2,h3,h4,h5,h6)')[\(sender.tag)]?.scrollIntoView()")
     }
     func load(asBytes: Bool = false) {
         stop()
@@ -155,7 +178,10 @@ final class MiaFileView: NSView {
                 case .media: try await self.showMedia(file)
                 default:
                     self.document = result
-                    self.mode.isHidden = result.kind != .markdown && result.kind != .sheet
+                    let scene = result.geometry != nil
+                    self.mode.setLabel(scene ? "3D" : "预览", forSegment:0)
+                    self.mode.setLabel(result.kind == .summary ? "摘要" : "源码", forSegment:1)
+                    self.mode.isHidden = !scene && result.kind != .markdown && result.kind != .sheet
                     self.mode.selectedSegment = 0
                     self.render(result,source:false)
                 }
@@ -180,7 +206,22 @@ final class MiaFileView: NSView {
     }
     private func render(_ doc: MiaDocument, source: Bool) {
         guard let file else { return }
-        let web = MiaReadOnlyDocument.view(doc, source:source, file:file)
+        if let mesh = doc.geometry {
+            if !source {
+                let view = ViaGeometryView(geometry:mesh)
+                replace(view)
+                view.setScale(pow(1.2,zoom))
+                let size = mesh.isCloud ? "\(mesh.vertices.count) 点" : "\(mesh.indices.count/3) 个三角形"
+                detail.stringValue = size + " · 拖动旋转 · 滚动缩放 · 双击还原"
+                detail.toolTip = String(format:"XYZ 跨度   %.4g × %.4g × %.4g",mesh.extent.x,mesh.extent.y,mesh.extent.z)
+                status = "scene vertices=\(mesh.vertices.count) triangles=\(mesh.indices.count/3)"
+                return
+            }
+            detail.stringValue = doc.kind == .summary ? "结构摘要" : doc.note
+        }
+        let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file) { [weak self] web, rows in
+            self?.showOutline(web,rows:rows)
+        }
         replace(web)
         web.pageZoom = min(5,max(0.25,pow(1.2,zoom)))
         status = source ? "source" : String(describing:doc.kind)
@@ -214,7 +255,8 @@ final class MiaFileView: NSView {
             (()=>{const n=s=>document.querySelectorAll(s).length;
             return 'ready='+document.body.dataset.ready+' chars='+document.body.innerText.length+' headings='+n('h1,h2')+
                 ' cells='+n('td')+' blocks='+n('pre')+' syntax='+n('pre span')+' tasks='+n('input')+
-                ' images='+Array.from(document.images).filter(i=>i.naturalWidth>0).length+' injected='+!!window.miaInjected})()
+                ' images='+Array.from(document.images).filter(i=>i.naturalWidth>0).length+' injected='+!!window.miaInjected+
+                ' outline='+n('main :is(h1,h2,h3,h4,h5,h6)[id]')+' localLinks='+n('a[data-document]')})()
             """
             web.evaluateJavaScript(check) { value,_ in CraLog.note("mia verification " + (value as? String ?? "pending")) }
         } else if let player = (content as? AVPlayerView)?.player {
