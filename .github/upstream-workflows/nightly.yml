@@ -1,0 +1,221 @@
+name: Nightly
+
+# The slow test layers (docs/testing.md): every scenario on both sidebar backdrop paths
+# (the private CABackdropLayer one and NSVisualEffectView), fullscreen included; the harnesses
+# under AddressSanitizer, ThreadSanitizer and UBSan; the parser fuzzer; and on Sunday nights
+# mutation testing. Also by hand: Actions ▸ Nightly ▸ Run workflow.
+on:
+  schedule:
+    - cron: "17 18 * * *"
+    - cron: "41 19 * * 0"
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: "Only these scenarios (space-separated names), in each backdrop's first job; empty runs all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub starts a schedule hours late (02:17 ran at 07:49-08:47 UTC on 17-22 Dec 2026, into the working day), so it is
+  # set for the evening, to run at night. The account has 5 macOS runners for everything: a Nightly's 5 jobs at the start, then its hour-long scenario jobs (eight then, twelve now), left
+  # CI's jobs queued for 25 min and more. A scheduled run that starts between 06:00 and 22:00 UTC takes fewer at a time
+  # (two scenario jobs, one sanitizer) and finishes later; at night and by hand it takes them all.
+  slots:
+    name: Runners to take
+    runs-on: ubuntu-latest
+    outputs:
+      scenarios: ${{ steps.n.outputs.scenarios }}
+      sanitizers: ${{ steps.n.outputs.sanitizers }}
+    steps:
+      - id: n
+        run: |
+          h=$(date -u +%-H)
+          if [ "${{ github.event_name }}" = schedule ] && [ "$h" -ge 6 ] && [ "$h" -lt 22 ]; then
+            echo "scenarios=2" >> "$GITHUB_OUTPUT"; echo "sanitizers=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "scenarios=12" >> "$GITHUB_OUTPUT"; echo "sanitizers=3" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  # One release build for all the scenario jobs: each built its own (14 min of its 75) and
+  # ran out of time halfway through its list (6 Dec).
+  build:
+    name: Build (release, ad-hoc signed)
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache the engine
+        uses: actions/cache@v6
+        with:
+          path: vendor/engine
+          key: engine-${{ runner.arch }}-${{ hashFiles('scripts/fetch-engine.sh') }}
+
+      # Release, as users run it: the scenario budgets (the recorder's 0.1 % of a core above all)
+      # are a release build's. A debug build's recorder alone costs 0.16–0.22 %.
+      - name: Build
+        run: scripts/build.sh
+
+      # A tar keeps the bundle's symlinks and modes, which an artifact's zip drops.
+      - name: Pack
+        run: |
+          tar -cf build/Cra.tar -C build Cra.app
+          for dsym_bin in Cra CraPluginHost CraDockTile; do
+            [ -s "build/dSYMs/$dsym_bin.dSYM/Contents/Resources/DWARF/$dsym_bin" ] ||
+              { echo "Missing build/dSYMs/$dsym_bin.dSYM" >&2; exit 1; }
+          done
+          ditto -c -k --keepParent build/dSYMs build/Cra-dSYMs.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cra-release
+          path: build/Cra.tar
+          retention-days: 1
+          compression-level: 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cra-release-dsyms
+          path: build/Cra-dSYMs.zip
+          retention-days: 7
+
+  scenarios:
+    name: Scenarios (backdrop=${{ matrix.backdrop }}, ${{ matrix.shard }}/6)
+    needs: [build, slots]
+    runs-on: xcode-27
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.slots.outputs.scenarios) }}
+      # Six jobs per backdrop share the list (CRA_SCENARIO_SHARD): one ran out of its hour after 118 of 321, and with four,
+      # five of the eight ran out of their 75 minutes at 92-98 % of theirs (19 Dec 2026, 1,451 scenarios; 1,660 three days
+      # later). The Mac time is the same in all, plus a job's two minutes of setup. More scenarios than these can run in
+      # time: raise the count here, in the name, in CRA_SCENARIO_SHARD and in the summary (Tests/test_ci_workflow.py).
+      matrix:
+        backdrop: [layer, material]
+        # A run by hand for a few scenarios needs one job per backdrop, and nothing else holding the runners.
+        shard: ${{ fromJSON(github.event.inputs.scenarios != '' && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: cra-release
+          path: build
+
+      - name: Unpack the build
+        run: tar -xf build/Cra.tar -C build && rm build/Cra.tar
+
+      # GitHub's macOS runners have one small 1x screen, where a scenario's 1200x800 window doesn't fit; the
+      # scenarios run on a virtual 1728x1117 Retina display instead (scripts/virtual-display.sh).
+      - name: Test display
+        run: scripts/virtual-display.sh
+
+      - name: Scenarios
+        env:
+          CRA_FLAGS: backdrop=${{ matrix.backdrop }}
+          CRA_TEST_SCREEN: Cra Test Display
+          ONLY: ${{ github.event.inputs.scenarios }}
+          CRA_SCENARIO_SCREEN: "1"
+          # This is GitHub's virtual Mac: a scenario that says "requires real-mac" can't pass on it and is skipped.
+          CRA_SCENARIO_VM: "1"
+          # Its Reduce transparency and Reduce motion are on; the scenarios were written on Macs with them off, so Cra
+          # takes them as off (ReduceMotion.testOff). A scenario turns either on with cra://debug?reduceTransparency=on.
+          CRA_TEST_REDUCE: "off"
+          # Budgets and snapshots were set on a Mac; on this VM they go in the summary, and only
+          # what the app does fails the job (scripts/scenario.sh).
+          CRA_BUDGETS: report
+          CRA_SCENARIO_SHARD: ${{ matrix.shard }}/6
+          # The scenarios that don't take the screen run three at a time (scripts/scenario.sh all);
+          # one at a time, a job got through 108 of its ~228 in the hour.
+          CRA_LANES: "3"
+        run: |
+          {
+            echo "## Scenarios, backdrop=${{ matrix.backdrop }}, shard ${{ matrix.shard }}/6"
+            echo
+            echo "| Scenario | Result | Longest stall / over 50 ms | Memory | Problems |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # A fresh runner's first Cra launch pages CEF in from disk on the main thread (1.1–2.7 s
+          # at start-up, 3–6 Nov) whatever the scenario; one throwaway run first, so the start-up
+          # budget measures Cra, not the runner's cold disk.
+          scripts/scenario.sh solid-spaces > /dev/null 2>&1 || true
+          if [ -n "$ONLY" ]; then
+            # A run by hand for a few scenarios: the first job of each backdrop runs them, the others nothing.
+            [ "${{ matrix.shard }}" = 1 ] || exit 0
+            failed=()
+            for s in $ONLY; do scripts/scenario.sh "$s" || failed+=("$s"); done
+            [ ${#failed[@]} -eq 0 ] || { echo "Failed: ${failed[*]}"; exit 1; }
+          else
+            scripts/scenario.sh all
+          fi
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scenarios-${{ matrix.backdrop }}-${{ matrix.shard }}
+          path: build/scenarios
+          if-no-files-found: ignore
+
+  sanitizers:
+    if: github.event.inputs.scenarios == ''
+    name: Harnesses under ${{ matrix.sanitizer }} sanitizer
+    needs: slots
+    runs-on: xcode-27
+    # Thread sanitizer took 27-28 min on 19-20 Nov and hit 30 on a slower runner with every check passing.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.slots.outputs.sanitizers) }}
+      matrix:
+        sanitizer: [address, thread, undefined]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Harnesses
+        env:
+          CRA_TEST_SWIFTC_FLAGS: -sanitize=${{ matrix.sanitizer }}
+        run: |
+          for t in scripts/test-*.sh Tests/test-*.sh; do
+            case "$t" in scripts/test-update.sh|scripts/test.sh) continue ;; esac
+            # One that never reads the flags runs here exactly as on CI (Tests/test_harnesses.py).
+            grep -qE 'CRA_TEST_SWIFTC_FLAGS|harness-cracore.sh' "$t" || continue
+            echo "== $t"; bash "$t"
+          done
+
+  fuzz:
+    if: github.event.inputs.scenarios == ''
+    name: Parser fuzzing
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: 400 000 mutated inputs under AddressSanitizer
+        env:
+          CRA_FUZZ_ITERATIONS: "400000"
+          CRA_FUZZ_SEED: ${{ github.run_id }}
+        run: scripts/fuzz.sh
+      - name: Keep the crashing input
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-crash
+          path: build/fuzz
+
+  mutation:
+    name: Mutation testing
+    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.scenarios == '') || github.event.schedule == '41 19 * * 0'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      # About a thousand mutants are more than the job's hour: a shuffled sample (a new order each
+      # ISO week) runs until the time is up, and the score is over the ones it reached.
+      - name: Mutants of the pure code (70 % must be caught)
+        env:
+          CRA_MUTATION_MINUTES: "70"
+        run: scripts/mutate.py

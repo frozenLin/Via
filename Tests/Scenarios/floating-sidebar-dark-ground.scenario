@@ -1,0 +1,50 @@
+# promise: #1304
+# The floating sidebar lays a one-colour space on macOS Dark on the docked sidebar's ground, as Arc's floating sidebar
+# does, so it reads the docked sidebar's colour, active or not. Cra's panel drew it over its own material, kept active,
+# under 15 % white: #1A1A1A at full intensity read 38 with the window behind another app where Arc's reads 28
+# (ikoshura on macOS 27.2.1 with Arc 1.176.1 beside it, #1304), and 343434 here, in front or not. Both readouts take
+# the window's own pixels: the docked sidebar at its middle, the floating one a quarter of the way up.
+# Re-recorded 22 Dec 2026 (Victor, #2276): drawn in the browser window (#1927), the sidebar in front takes the colour of
+# the page under it, as Arc's does, and no longer the desktop's. The first recording couldn't see that. So the page here
+# is as dark as the space: over it the sidebar reads Arc's floating one's, near enough (292B29 in front, 232221 behind);
+# over a white page it is lifted by it (444442), and still far darker than the page.
+# The docked sidebar has Arc's lighter grey behind another app, 212 under the colour, since the space is made in the
+# editor (Victor, 22 Dec 2026, #2363): ikoshura's own Arc read 72 docked and 27 floating with this theme. This
+# readout runs brighter than the pixels, the same shift for both: 26 reads 0x23, and 74 reads 0x5D.
+requires layer-backdrop its readouts are of the glass the CABackdropLayer path draws; the material path has none (8 Dec 2026)
+budget rss=600 stalls50=10
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001","A0000000-0000-0000-0000-000000000002"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"Grey","emoji":"🌙","theme":{"colors":["#1A1A1A","#1A1A1A"],"intensity":1,"noise":0,"appearance":"dark","accent":"#1A1A1A","solid":true,"key":["#1A1A1A"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013","createdAt":"2026-11-27T08:00:00Z"},{"id":"A0000000-0000-0000-0000-000000000002","title":"Dusk","emoji":"🌙","theme":{"colors":["#666789","#7F6589"],"intensity":0.8,"noise":0,"appearance":"dark","accent":"#666789","vibrant":true,"key":["#666789","#7F6589"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000021","pinnedContainerID":"C0000000-0000-0000-0000-000000000022","todayContainerID":"C0000000-0000-0000-0000-000000000023","createdAt":"2026-11-27T08:00:00Z"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000021","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000022","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-27T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}}]}
+# Reduce Transparency off, as a Mac comes: with it on (GitHub's virtual Mac) these surfaces are flat, not glass, and every
+# readout below fails, so the run says which it is rather than reading the machine's setting (8 Dec 2026).
+cra://debug?reduceTransparency=off
+cra://debug?systemAppearance=dark
+cra://open?url=${PAGE}?bg=1a1a1a
+expect-log GET \S*\?bg=1a1a1a
+wait 2
+cra://action/toggleSidebar
+wait 1
+cra://debug?floatingSidebar=hold
+wait 1
+cra://debug?floatingSidebarColour=front
+expect-log floating sidebar colour front: (2[789AB]){3} ground=blur 35 active=1$
+cra://open?url=${PAGE}?bg=ffffff
+expect-log GET \S*\?bg=ffffff
+wait 2
+cra://debug?floatingSidebarColour=white
+expect-log floating sidebar colour white: (4[2-6]){3} ground=blur 35 active=1$
+cra://open?url=${PAGE}?bg=1b1b1b
+expect-log GET \S*\?bg=1b1b1b
+wait 2
+cra://debug?deactivate=ground
+expect-log deactivated ground: active=0
+wait 1
+cra://debug?floatingSidebarColour=behind
+expect-log floating sidebar colour behind: (2[1-4]){3} ground=flat 2[56] active=0$
+cra://debug?floatingSidebar=0
+wait 1
+cra://action/toggleSidebar
+wait 1
+cra://debug?sidebarColour=docked
+expect-log sidebar colour docked: (5[A-F]){3}$
+cra://debug?systemAppearance=system

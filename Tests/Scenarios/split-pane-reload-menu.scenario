@@ -1,0 +1,40 @@
+# promise: #1733
+# A right-click on ↻ shows the reload menu (PR #517) in a split pane too. Its rows act on the focused
+# page, so a right-click on the other pane's ↻ (shown while the pointer is over its bar) focuses that
+# pane first: Force Refresh and Clear Cookies then reach the page that was right-clicked, not the one
+# that had the focus. Before this, a split pane's ↻ had no menu at all.
+pace 0.5
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
+
+cra://debug?windowSize=1200x800
+cra://open?url=${PAGE}?n=left
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+wait 1
+cra://action/addSplitView
+cra://navigate?url=${PAGE}?n=right
+wait 2
+cra://debug?paneLengths=start
+expect-log pane lengths start: .* focused=1 horizontal$
+
+# The unfocused pane: the menu, and that pane takes the focus and the commands.
+cra://debug?paneReloadMenu=other&pane=0
+expect-log pane reload menu other: menu=.*Refresh \(Ignore Cache\).*Clear Cookies and Refresh.* focused=0 page=0$
+
+# The focused pane: the menu, and the focus stays.
+cra://debug?paneReloadMenu=focused&pane=0
+expect-log pane reload menu focused: menu=.*Refresh \(Ignore Cache\).*Clear Cookies and Refresh.* focused=0 page=0$
+cra://debug?paneReloadMenu=back&pane=1
+expect-log pane reload menu back: menu=.*Refresh \(Ignore Cache\).* focused=1 page=1$
+
+# Arc’s rows on the regular toolbar (#1733, Victor 15 Dec: "do what Arc does"): Clear Cookies and Refresh
+# is the one clear row, with no Clear Cache or Clear Site Data row after it.
+# scenario.sh starts 127.0.0.1 with Developer Mode turned off, as after ⌃D.
+cra://debug?paneReloadMenu=plain&pane=1
+expect-log pane reload menu plain: menu=.*Refresh \(Ignore Cache\) \| - \| Clear Cookies and Refresh \| - \| .* focused=1 page=1$
+cra://action/toggleDeveloperMode
+wait 1
+# Both panes use the same site. Its developer toolbar replaces Reload (#2387).
+cra://debug?paneBars=developer
+expect-log pane bars developer: bar=40 page=40 \| bar=40 page=40$
+cra://debug?paneReloadMenu=developer&pane=1
+expect-log pane reload menu developer: menu=none focused=1 page=1$

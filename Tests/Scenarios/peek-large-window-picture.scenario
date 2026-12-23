@@ -1,0 +1,26 @@
+# promise: #989
+# Peek opens at the link's coordinates in a large window. Finding the origin only requires
+# a page script, so opening does not wait on a screenshot of the large parent page.
+budget rss=1200 stalls50=60
+pace 0.5
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "showToolbar": false, "peekInEveryTab": true}
+seed windows.json {"windows": [{"id": "00000000-0000-0000-0000-000000000000", "focusedSpaceID": "A0000000-0000-0000-0000-000000000001", "frame": "{{0, 0}, {2400, 1350}}", "isIncognito": false, "sidebarVisible": true, "selectedTabPerSpace": []}]}
+
+cra://open?url=${ORIGIN}/peek-link-picture.html
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+wait 2
+
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.getElementById('l').focus(),String(!!window.open('${ORIGIN}/peek-link-picture.html?n=1'))","userGesture":true}
+expect-log peek: from a link
+wait 1.5
+cra://debug?peekClose=one&attempt=closeButton
+wait 1
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.getElementById('l').focus(),String(!!window.open('${ORIGIN}/peek-link-picture.html?n=2'))","userGesture":true}
+wait 2.5
+cra://debug?peekClose=two&attempt=closeButton
+wait 1
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.getElementById('l').focus(),String(!!window.open('${ORIGIN}/peek-link-picture.html?n=3'))","userGesture":true}
+wait 2.5
+expect-log peek: from a link at [0-9]+,[0-9]+ [0-9]+×[0-9]+$
+cra://debug?peekClose=three&attempt=closeButton
+wait 1

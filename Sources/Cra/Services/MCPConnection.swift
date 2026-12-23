@@ -1,0 +1,631 @@
+import AppKit
+import Darwin
+
+/// Local-only transport. File permissions on the Unix socket restrict access to this user.
+enum MCPConnection {
+    static let limit = MCPProtocol.messageLimit
+
+    static func address(_ path: String) throws -> sockaddr_un {
+        var value = sockaddr_un()
+        let bytes = Array(path.utf8) + [0]
+        guard bytes.count <= MemoryLayout.size(ofValue: value.sun_path) else {
+            throw NSError(domain: "CraMCP", code: 1, userInfo: [NSLocalizedDescriptionKey: "MCP socket path is too long."])
+        }
+        value.sun_family = sa_family_t(AF_UNIX)
+        value.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        withUnsafeMutableBytes(of: &value.sun_path) { $0.copyBytes(from: bytes) }
+        return value
+    }
+
+    static func socket() -> Int32 {
+        let fd = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
+        if fd >= 0 { _ = fcntl(fd, F_SETFD, FD_CLOEXEC) }
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout.size(ofValue: one)))
+        return fd
+    }
+
+    /// Input gestures and `page_wait` stop when their owner closes its write side. Other non-input replies still drain at EOF.
+    static func peerIsOpen(_ fd: Int32) -> Bool {
+        var byte: UInt8 = 0
+        let count = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+        return count > 0 || count < 0 && [EAGAIN, EWOULDBLOCK, EINTR].contains(errno)
+    }
+
+    /// Whether the peer can still receive our reply even after closing its write side (`SHUT_WR`).
+    /// Used by `browser_repl` so piped `Cra --mcp` sessions drain cleanly while dead peers cancel promptly.
+    static func peerCanReceive(_ fd: Int32) -> Bool {
+        guard fd >= 0 else { return false }
+        var pfd = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
+        while true {
+            let rc = Darwin.poll(&pfd, 1, 0)
+            if rc < 0 {
+                if errno == EINTR { continue }
+                return false
+            }
+            if rc == 0 { return true }
+            return (pfd.revents & Int16(POLLHUP | POLLERR | POLLNVAL)) == 0
+        }
+    }
+
+    static func write(_ data: Data, to fd: Int32) -> Bool {
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let n = Darwin.write(fd, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
+                if n < 0 && errno == EINTR { continue }
+                guard n > 0 else { return false }
+                offset += n
+            }
+            return true
+        }
+    }
+
+    /// A bounded newline reader retains any following messages from the same read (MCPLines).
+    final class Reader {
+        private var lines = MCPLines()
+        private var ready: ArraySlice<MCPLines.Piece> = []
+        /// POSIX errno from the last failed `read`, or 0 on data / clean EOF.
+        private(set) var lastError: Int32 = 0
+
+        /// The next message, or a skipped one over the limit; nil at the end of the input.
+        func piece(_ fd: Int32) -> MCPLines.Piece? {
+            lastError = 0
+            while ready.isEmpty {
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                let n = Darwin.read(fd, &buffer, buffer.count)
+                if n < 0 && errno == EINTR { continue }
+                guard n > 0 else {
+                    lastError = n < 0 ? errno : 0
+                    return nil
+                }
+                ready = lines.feed(Data(buffer.prefix(n)))[...]
+            }
+            let next = ready.removeFirst()
+            if ready.isEmpty { ready = [] }
+            return next
+        }
+
+        /// The next message; nil at the end of the input or at a line over the limit.
+        func next(_ fd: Int32) -> Data? {
+            switch piece(fd) {
+            case .line(let line)?: return line
+            case .oversize?, nil: return nil
+            }
+        }
+    }
+
+    static func formattedTimeout(_ seconds: TimeInterval) -> String {
+        let rounded = seconds.rounded()
+        if abs(seconds - rounded) < 0.000_001 { return "\(Int(rounded))" }
+        var text = String(format: "%.3f", seconds)
+        while text.last == "0" { text.removeLast() }
+        if text.last == "." { text.removeLast() }
+        return text
+    }
+
+    /// Whether a new connection fits beside `open` others. One that doesn't is answered with why
+    /// (its agent shows the error, the bridge prints it) and closed on a thread of its own, so a
+    /// silent client can't hold the server (#459).
+    static func admit(_ client: Int32, open: Int) -> Bool {
+        guard open >= MCPProtocol.clientLimit else { return true }
+        Thread.detachNewThread {
+            var wait = timeval(tv_sec: 5, tv_usec: 0)
+            setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+            let first = Reader().next(client) ?? Data()
+            _ = write(MCPProtocol.fullReply(to: first) + Data([10]), to: client)
+            shutdown(client, SHUT_RDWR)
+            close(client)
+        }
+        return false
+    }
+
+    /// `Cra --cli`: one MCP session for one command, its answer on stdout (images as files), exit status 1 when it
+    /// failed. Runs before AppKit/Chromium initialization, like the bridge. `path` is lazy so local-only commands
+    /// (help, doctor) never create the data folder on disk.
+    static func command(_ words: [String], path: @autoclosure () -> String, readOnlyPath: (() -> String)? = nil) -> Never {
+        let environment = ProcessInfo.processInfo.environment
+        func finish(_ printed: [MCPCommandLine.Printed], _ status: MCPCommandLine.Exit, json: Bool, structuredContent: String? = nil, command: MCPCommandLine.Command? = nil) -> Never {
+            let text: String
+            if json {
+                text = MCPCommandLine.json(printed: printed, exit: status, structuredContent: structuredContent, command: command)
+            } else {
+                // Page titles, text and dialog messages reach the terminal without their control characters.
+                text = MCPCommandLine.printable(printed.map { piece -> String in
+                    switch piece {
+                    case .text(let text): return text
+                    case .file(let file): return "Image saved to \(file)"
+                    }
+                }.joined(separator: "\n"))
+            }
+            _ = write(Data((text + "\n").utf8), to: status == .ok || json ? STDOUT_FILENO : STDERR_FILENO)
+            exit(status.rawValue)
+        }
+        let invocation: MCPCommandLine.Invocation
+        let stdin = { () -> String? in
+            let data = FileHandle.standardInput.readDataToEndOfFile()
+            return String(data: data, encoding: .utf8)
+        }
+        switch MCPCommandLine.invocation(words, environment: environment, stdin: stdin) {
+        case .failure(let failure): finish([.text(failure.message)], .usage, json: failure.json)
+        case .success(let parsed): invocation = parsed
+        }
+        let json = invocation.json
+        switch invocation.command {
+        case .help: finish([.text(MCPCommandLine.help)], .ok, json: json)
+        case .usage(let name): finish([.text(MCPCommandLine.usage(name))], .ok, json: json)
+        case .skill: finish([.text(MCPCommandLineSetup.skill)], .ok, json: json)
+        case .schema(let name):
+            finish([.text(MCPCommandLine.schemaText(for: name, pretty: !json))], .ok, json: json)
+        case .version:
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+            finish([.text("\(MCPCommandLineSetup.command) \(version)")], .ok, json: json)
+        case .install:
+            let agentsOn: Bool? = Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil
+                ? UserDefaults.standard.bool(forKey: "mcpEnabled")
+                : nil
+            let report = MCPCommandLineSetup.install(agentsEnabled: agentsOn)
+            finish([.text(report.message)], report.ok ? .ok : .failed, json: json)
+        case .doctorMCP:
+            let report = doctor(path: readOnlyPath?() ?? path(), environment: environment)
+            let output = MCPCommandLine.doctorOutput(for: report, json: json)
+            finish(output.printed, report.exit, json: json, structuredContent: output.structuredContent)
+        case .tools, .call, .sessions, .close, .keepalive: break
+        }
+        let socketPath = path()
+        // While Cra asks the user to allow this agent, nothing ran: ask again until they answer (or the wait ends).
+        let waitUntil = Date().addingTimeInterval(min(MCPCommandLine.approvalWait, invocation.timeout))
+        var told = false
+        while true {
+            let answer = call(invocation, path: socketPath, json: json)
+            guard answer.asking, invocation.waitsForApproval, Date().addingTimeInterval(1).isAtOrBefore(waitUntil) else {
+                finish(answer.printed, answer.status, json: json, structuredContent: answer.structuredContent, command: invocation.command)
+            }
+            if !told {
+                told = true
+                _ = write(Data("Waiting for the user to allow \(MCPCommandLine.clientName) in Cra…\n".utf8), to: STDERR_FILENO)
+            }
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    /// One command's connection: initialize, the call, its answer (images saved to private files).
+    private static func call(_ invocation: MCPCommandLine.Invocation, path: String, json: Bool)
+        -> (printed: [MCPCommandLine.Printed], status: MCPCommandLine.Exit, asking: Bool, structuredContent: String?) {
+        let command = invocation.command
+        var sent = false
+        do {
+            // As the bridge: a Cra that isn't running is opened hidden, and quits again once agents are done with it.
+            let fd = try connectOrOpenCra(path)
+            defer { close(fd) }
+            var uid: uid_t = 0
+            var gid: gid_t = 0
+            guard getpeereid(fd, &uid, &gid) == 0, uid == getuid() else { throw POSIXError(.EACCES) }
+            // A Cra that stops answering (hung, or a call longer than --timeout) doesn't hold the command forever.
+            let totalMicros = max(1, Int64((invocation.timeout * 1_000_000).rounded()))
+            var wait = timeval(tv_sec: Int(totalMicros / 1_000_000), tv_usec: Int32(totalMicros % 1_000_000))
+            setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+            for line in MCPCommandLine.requests(for: command, session: invocation.session, keep: invocation.keep) {
+                guard write(line + Data([10]), to: fd) else { throw POSIXError(.EPIPE) }
+            }
+            sent = true
+            let reader = Reader()
+            while let line = reader.next(fd) {
+                guard MCPCommandLine.isAnswer(line) else { continue }
+                let answer = MCPCommandLine.output(for: line, command: command, json: json, compact: invocation.compact)
+                var printed: [MCPCommandLine.Printed] = []
+                for output in answer.outputs {
+                    switch output {
+                    case .text(let text): printed.append(.text(text))
+                    case .image(let data, let fileExtension):
+                        // A private file of its own, never one that exists (O_EXCL), as page_pdf's exports.
+                        let file = FileManager.default.temporaryDirectory
+                            .appendingPathComponent("cra-\(UUID().uuidString.prefix(8)).\(fileExtension)").path
+                        let out = open(file, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+                        guard out >= 0, write(data, to: out) else { if out >= 0 { close(out) }; printed.append(.text("The image couldn't be saved.")); continue }
+                        close(out)
+                        printed.append(.file(file))
+                    }
+                }
+                shutdown(fd, SHUT_RDWR)
+                return (printed, answer.failed ? .failed : .ok, answer.failed && MCPProtocol.isAsking(reply: line), answer.structuredContent)
+            }
+            if reader.lastError == EAGAIN || reader.lastError == EWOULDBLOCK {
+                return ([.text("Cra didn't answer within \(formattedTimeout(invocation.timeout)) s, so the tool may or may not have run.")], .failed, false, nil)
+            }
+            throw POSIXError(.ECONNRESET)
+        } catch is AgentsOff {
+            return ([.text(MCPAgentLaunch.agentsOffMessage)], .unreachable, false, nil)
+        } catch {
+            // Cra ended the connection after the call went out (it quit, or the user stopped the agent): the tool may
+            // have run, so this isn't "unreachable".
+            if sent { return ([.text("Cra closed the connection before answering, so the tool may or may not have run.")], .failed, false, nil) }
+            return ([.text(MCPCommandLine.unreachable)], .unreachable, false, nil)
+        }
+    }
+
+    /// A connected socket to the Cra listening at `path`. The error says why there is none (the connect's errno).
+    static func connectSocket(_ path: String) throws -> Int32 {
+        var addr = try address(path)
+        let fd = socket()
+        guard fd >= 0 else { throw POSIXError(.ENFILE) }
+        let connected = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        guard connected == 0 else {
+            let code = errno
+            close(fd)
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .ECONNREFUSED)
+        }
+        return fd
+    }
+
+    /// Allow local agents to control Cra is off (MCPAgentLaunch.NoSocket.agentsOff).
+    struct AgentsOff: Error {}
+
+    /// Read-only context about this Cra app bundle, running copies, and saved MCP preference.
+    /// Shared by `noSocketPlan` and `doctor` so passive preflight reflects the exact launch policy.
+    struct AppContext {
+        let bundle: URL
+        let folder: String?
+        let copies: MCPAgentLaunch.Copies
+        let agentsOn: Bool
+    }
+
+    static func appContext(socketPath path: String, environment: [String: String] = ProcessInfo.processInfo.environment) -> AppContext? {
+        let bundle = Bundle.main.bundleURL
+        guard bundle.pathExtension == "app", let identifier = Bundle.main.bundleIdentifier else { return nil }
+        // The data folder whose socket the agent gave (nil for the default one, as AppPaths.supportDir names it).
+        let defaultFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(identifier == "dk.kildahl.cra.dev" ? "CraDev" : "Cra", isDirectory: true).path
+        let folder = MCPAgentLaunch.dataFolder(socketPath: path, defaultFolder: defaultFolder, environment: environment)
+        // Each running copy's data folder, from its environment: a copy on another folder never answers this socket.
+        let me = getpid()
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .filter { $0.processIdentifier != me && !$0.isTerminated }
+            .map { MCPAgentLaunch.runningDataFolder(environment: self.environment(of: $0.processIdentifier)) }
+        let copies = MCPAgentLaunch.copies(running: running, wanted: folder, defaultFolder: defaultFolder)
+        // The saved setting, which the Cra the bridge opens reads too (this executable shares its preferences).
+        let agentsOn = UserDefaults.standard.bool(forKey: "mcpEnabled")
+        return AppContext(bundle: bundle, folder: folder, copies: copies, agentsOn: agentsOn)
+    }
+
+    /// What the bridge does when the socket at `path` doesn't answer with `error` (MCPAgentLaunch.afterConnectFailed),
+    /// with the app it opens and that app's data folder; nil when this executable isn't in an app (a test build).
+    static func noSocketPlan(_ path: String, _ error: POSIXError) -> (plan: MCPAgentLaunch.NoSocket, bundle: URL, folder: String?)? {
+        let environment = ProcessInfo.processInfo.environment
+        guard let context = appContext(socketPath: path, environment: environment) else { return nil }
+        let plan = MCPAgentLaunch.afterConnectFailed(code: error.code.rawValue, agentsOn: context.agentsOn, copies: context.copies,
+                                                     environment: environment)
+        return (plan, context.bundle, context.folder)
+    }
+
+    /// Passive local MCP preflight for `cra doctor --mcp`: uses `address`, `lstat`, saved settings, and
+    /// running-copy clues only. Never connects to the socket, takes locks, launches Cra, or modifies disk.
+    static func doctor(path: String, environment: [String: String] = ProcessInfo.processInfo.environment) -> MCPCommandLine.Doctor.Report {
+        let context = appContext(socketPath: path, environment: environment)
+        let probe = passiveProbe(path: path)
+        return MCPCommandLine.Doctor.diagnose(
+            probe: probe,
+            agentsOn: context?.agentsOn,
+            copies: context?.copies,
+            noOpen: environment[MCPAgentLaunch.noOpenKey] == "1"
+        )
+    }
+
+    /// Passive filesystem check matching `MCPListener.init` / `bind`: rejects overlong paths, parent symlinks,
+    /// unsafe parent permissions (`st_mode & 0o022 != 0`), non-socket entries, unsafe socket permissions, and
+    /// unsafe `mcp.sock.lock` entries (strictly via `lstat`, never `open` or `flock`).
+    private static func passiveProbe(path: String) -> MCPCommandLine.Doctor.Probe {
+        let maxPathBytes = MemoryLayout.size(ofValue: sockaddr_un().sun_path) - 1
+        let pathBytes = path.utf8.count
+        do {
+            _ = try address(path)
+        } catch {
+            return .pathTooLong(bytes: pathBytes, maxBytes: maxPathBytes)
+        }
+        let parentPath = URL(fileURLWithPath: path).deletingLastPathComponent().path
+        var parentInfo = stat()
+        if lstat(parentPath, &parentInfo) == 0 {
+            let parentType = parentInfo.st_mode & S_IFMT
+            if parentType == S_IFLNK {
+                return .permissionDenied("Data folder path is a symbolic link; MCP listener requires a real directory.")
+            }
+            if parentType != S_IFDIR {
+                return .invalidPath(ENOTDIR)
+            }
+            if parentInfo.st_uid != getuid() || (parentInfo.st_mode & 0o022) != 0 {
+                return .permissionDenied("Data folder permissions prevent Cra from starting its MCP listener (must be owned by you and not group/world writable).")
+            }
+        } else {
+            let code = errno
+            if code == EACCES || code == EPERM {
+                return .permissionDenied("Permission denied accessing the MCP socket path.")
+            }
+            if code == ENOTDIR || code == ELOOP {
+                return .invalidPath(code)
+            }
+            if code == ENAMETOOLONG {
+                return .pathTooLong(bytes: pathBytes, maxBytes: maxPathBytes)
+            }
+        }
+
+        let lockPath = path + ".lock"
+        var entry = stat()
+        if lstat(path, &entry) == 0 {
+            switch entry.st_mode & S_IFMT {
+            case S_IFSOCK:
+                if entry.st_uid != getuid() {
+                    return .permissionDenied("MCP socket is not owned by the current macOS user.")
+                }
+                if (entry.st_mode & 0o077) != 0 {
+                    return .permissionDenied("MCP socket permissions are too broad; group/other access must be removed (mode 0600).")
+                }
+                if (entry.st_mode & 0o600) != 0o600 {
+                    return .permissionDenied("MCP socket permissions prevent the current macOS user from accessing it.")
+                }
+                if let lockProblem = passiveLockProbe(lockPath: lockPath, maxPathBytes: maxPathBytes) {
+                    return lockProblem
+                }
+                return .socketPresent
+            case S_IFLNK: return .invalidEndpoint("symbolic link")
+            case S_IFREG: return .invalidEndpoint("regular file")
+            case S_IFDIR: return .invalidEndpoint("directory")
+            default: return .invalidEndpoint("non-socket file")
+            }
+        }
+        let code = errno
+        switch code {
+        case ENOENT:
+            if let lockProblem = passiveLockProbe(lockPath: lockPath, maxPathBytes: maxPathBytes) {
+                return lockProblem
+            }
+            return .missing
+        case EACCES, EPERM: return .permissionDenied("Permission denied accessing the MCP socket path.")
+        case ENOTDIR, ELOOP: return .invalidPath(code)
+        case ENAMETOOLONG: return .pathTooLong(bytes: pathBytes, maxBytes: maxPathBytes)
+        default: return .invalidPath(code)
+        }
+    }
+
+    /// Read-only `lstat` check for `mcp.sock.lock`, matching `MCPListener.init` without ever calling `open` or `flock`.
+    private static func passiveLockProbe(lockPath: String, maxPathBytes: Int) -> MCPCommandLine.Doctor.Probe? {
+        var lock = stat()
+        if lstat(lockPath, &lock) == 0 {
+            let lockType = lock.st_mode & S_IFMT
+            if lockType != S_IFREG {
+                let kind: String
+                switch lockType {
+                case S_IFLNK: kind = "symbolic link"
+                case S_IFDIR: kind = "directory"
+                case S_IFSOCK: kind = "socket"
+                case S_IFIFO: kind = "FIFO"
+                default: kind = "non-regular file"
+                }
+                return .permissionDenied("MCP socket lock file is a \(kind); MCP listener requires a private regular file.")
+            }
+            if lock.st_uid != getuid() {
+                return .permissionDenied("MCP socket lock file is not owned by the current macOS user.")
+            }
+            if lock.st_nlink != 1 {
+                return .permissionDenied("MCP socket lock file has multiple hard links; MCP listener requires a single-link private file.")
+            }
+            if (lock.st_mode & 0o077) != 0 {
+                return .permissionDenied("MCP socket lock file permissions are too broad; group/other access must be removed (mode 0600).")
+            }
+            if (lock.st_mode & 0o600) != 0o600 {
+                return .permissionDenied("MCP socket lock file permissions prevent the current macOS user from accessing it.")
+            }
+            return nil
+        }
+        let code = errno
+        switch code {
+        case ENOENT: return nil
+        case EACCES, EPERM: return .permissionDenied("Permission denied accessing the MCP socket lock file.")
+        case ENOTDIR, ELOOP: return .invalidPath(code)
+        case ENAMETOOLONG: return .pathTooLong(bytes: lockPath.utf8.count, maxBytes: maxPathBytes)
+        default: return .invalidPath(code)
+        }
+    }
+
+    /// The socket of the Cra at `path`; when no Cra listens there, this bridge's Cra is opened hidden, or the one already
+    /// starting on that data folder is waited for (MCPAgentLaunch.afterConnectFailed), so an agent can use Cra without the
+    /// user opening it first. Not when this executable isn't in an app (a test build).
+    static func connectOrOpenCra(_ path: String) throws -> Int32 {
+        do {
+            return try connectSocket(path)
+        } catch let error as POSIXError {
+            guard let (plan, bundle, folder) = noSocketPlan(path, error) else { throw error }
+            switch plan {
+            case .fail: throw error
+            case .agentsOff: throw AgentsOff()
+            case .waitForCra: break
+            case .openCra(let newCopy):
+                guard openCraHidden(bundle: bundle, dataFolder: folder, newCopy: newCopy) else { throw error }
+            }
+            let deadline = Date().addingTimeInterval(MCPAgentLaunch.connectWait)
+            while Date() < deadline {
+                usleep(useconds_t(MCPAgentLaunch.retryInterval * 1_000_000))
+                if let fd = try? connectSocket(path) { return fd }
+            }
+            throw error
+        }
+    }
+
+    /// The environment of process `pid` (one of this user's), empty when it can't be read (MCPAgentLaunch.environment).
+    static func environment(of pid: pid_t) -> [String: String] {
+        var argmax: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        var argmaxName: [Int32] = [CTL_KERN, KERN_ARGMAX]
+        guard sysctl(&argmaxName, 2, &argmax, &size, nil, 0) == 0, argmax > 0 else { return [:] }
+        var buffer = [UInt8](repeating: 0, count: Int(argmax))
+        size = buffer.count
+        var name: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        guard sysctl(&name, 3, &buffer, &size, nil, 0) == 0 else { return [:] }
+        return MCPAgentLaunch.environment(procargs: Array(buffer.prefix(size)))
+    }
+
+    /// Opens the Cra this bridge belongs to (`bundle`, the app around this executable) in the background, its windows
+    /// hidden, on `dataFolder` (nil for its default one), with MCPAgentLaunch.environmentKey set so it quits again when
+    /// agents are done (MCPAutoQuit). `newCopy` beside copies on other data folders.
+    static func openCraHidden(bundle: URL, dataFolder: String?, newCopy: Bool) -> Bool {
+        var environment = [MCPAgentLaunch.environmentKey: "1"]
+        if let dataFolder { environment["CRA_DATA_DIR"] = dataFolder }
+        // Through /usr/bin/open rather than NSWorkspace: NSWorkspace makes this bridge an app of the same bundle in Launch
+        // Services, and when the bridge exits macOS brings the Cra it opened to the front, which then takes it for the
+        // user's (MCPAutoQuit) and never quits. -g keeps it in the background, -j hidden. -n with a copy on another data
+        // folder running: without it Launch Services hands the request to that copy, and nothing opens.
+        let open = Process()
+        open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        var arguments = newCopy ? ["-n", "-g", "-j"] : ["-g", "-j"]
+        for (key, value) in environment.sorted(by: { $0.key < $1.key }) {
+            arguments += ["--env", key + "=" + value]
+        }
+        arguments += ["-a", bundle.path]
+        open.arguments = arguments
+        open.standardOutput = FileHandle.nullDevice
+        open.standardError = FileHandle.nullDevice
+        let ended = ProcessExit(open)
+        do { try open.run() } catch { return false }
+        ended.wait()
+        return open.terminationStatus == 0
+    }
+
+    /// The socket of the Cra listening at `path`, or nil when none does and the bridge would open one: then the bridge
+    /// answers the agent's handshake itself and opens Cra on its first tool call (MCPOnDemand, #1570). A Cra that is
+    /// starting is waited for, and agents turned off fail at once, as connectOrOpenCra does.
+    static func connectUnlessOnDemand(_ path: String) throws -> Int32? {
+        do {
+            return try connectSocket(path)
+        } catch let error as POSIXError {
+            if case .openCra? = noSocketPlan(path, error)?.plan { return nil }
+            return try connectOrOpenCra(path)
+        }
+    }
+
+    /// The tools turned off in the mcp.json beside the socket at `path`, the data folder of the Cra it belongs to.
+    static func disabledTools(socketPath path: String) -> Set<String> {
+        let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
+        return MCPOnDemand.disabledTools(settings: try? Data(contentsOf: folder.appendingPathComponent("mcp.json")))
+    }
+
+    /// The socket's peer is this user's, or the socket is closed and the error thrown.
+    static func checkPeer(_ fd: Int32) throws {
+        var uid: uid_t = 0
+        var gid: gid_t = 0
+        guard getpeereid(fd, &uid, &gid) == 0, uid == getuid() else {
+            close(fd)
+            throw POSIXError(.EACCES)
+        }
+    }
+
+    /// Runs before AppKit/Chromium initialization. The client launches this mode as its MCP server. `start` gives Cra's
+    /// socket, or nil to answer the agent's handshake here and reach Cra with `connect` on its first tool call
+    /// (MCPOnDemand, #1570): connectUnlessOnDemand and connectOrOpenCra, unless a test gives its own.
+    static func bridge(path: String, start: ((String) throws -> Int32?)? = nil, connect: ((String) throws -> Int32)? = nil) -> Never {
+        let start = start ?? connectUnlessOnDemand
+        let connect = connect ?? connectOrOpenCra
+        // Both directions write to stdout: Cra's answers, and the bridge's own (a message too long to send, the handshake
+        // before Cra is reached).
+        let output = NSLock()
+        func toAgent(_ line: Data) {
+            output.lock()
+            _ = write(line + Data([10]), to: STDOUT_FILENO)
+            output.unlock()
+        }
+        /// Cra's answers to the agent, until Cra closes; `replayAnswers` are left out (MCPOnDemand), and `call` is the
+        /// tool call that reached Cra on demand, answered with Cra's refusal when it turns the bridge away.
+        func forward(_ fd: Int32, replayAnswers: [String], call: Data?) {
+            DispatchQueue.global().async {
+                let reader = Reader()
+                var refusal: String?
+                var first = true
+                var dropping = replayAnswers
+                while let line = reader.next(fd) {
+                    if first { refusal = MCPProtocol.fullMessage(in: line); first = false }
+                    if refusal == nil, !dropping.isEmpty, let id = MCPOnDemand.answerID(line), let at = dropping.firstIndex(of: id) {
+                        dropping.remove(at: at)
+                        continue
+                    }
+                    if let refusal, let call {
+                        if let answer = MCPOnDemand.failedCall(call, message: refusal) { toAgent(answer) }
+                        break
+                    }
+                    output.lock()
+                    let written = write(line + Data([10]), to: STDOUT_FILENO)
+                    output.unlock()
+                    guard written else { break }
+                }
+                // Turned away (Cra is full): the agent got the error, and its log gets the reason.
+                if let refusal {
+                    _ = write(Data((refusal + "\n").utf8), to: STDERR_FILENO)
+                    exit(1)
+                }
+                exit(0)
+            }
+        }
+        do {
+            var cra: Int32?
+            let handshake: MCPOnDemand?
+            if let fd = try start(path) {
+                try checkPeer(fd)
+                forward(fd, replayAnswers: [], call: nil)
+                cra = fd
+                handshake = nil
+            } else {
+                handshake = MainActor.assumeIsolated { MCPOnDemand(disabledTools: disabledTools(socketPath: path)) }
+            }
+            let reader = Reader()
+            reading: while let piece = reader.piece(STDIN_FILENO) {
+                switch piece {
+                case .line(let line):
+                    if let fd = cra {
+                        guard write(line + Data([10]), to: fd) else { break reading }
+                        continue
+                    }
+                    guard let handshake else { break reading }
+                    switch MainActor.assumeIsolated({ handshake.receive(line) }) {
+                    case .answered(let answer):
+                        if let answer { toAgent(answer) }
+                    case .needsCra(let replay, let replayAnswers):
+                        let fd: Int32
+                        do {
+                            fd = try connect(path)
+                            try checkPeer(fd)
+                        } catch is AgentsOff {
+                            if let answer = MCPOnDemand.failedCall(line, message: MCPAgentLaunch.agentsOffMessage) { toAgent(answer) }
+                            continue
+                        } catch {
+                            let message = "Cra didn't open, so the tool didn't run: \(error.localizedDescription)"
+                            if let answer = MCPOnDemand.failedCall(line, message: message) { toAgent(answer) }
+                            continue
+                        }
+                        forward(fd, replayAnswers: replayAnswers, call: line)
+                        cra = fd
+                        for sent in replay + [line] {
+                            guard write(sent + Data([10]), to: fd) else { break reading }
+                        }
+                    }
+                case .oversize(let head, let tail):
+                    // Answered here and not sent: the agent's other calls go on (MCPLines).
+                    toAgent(MCPProtocol.oversizeReply(head: head, tail: tail))
+                }
+            }
+            // The agent is gone before it called a tool: Cra was never opened.
+            guard let fd = cra else { exit(0) }
+            shutdown(fd, SHUT_WR)
+            // The receiving worker exits when the server has drained and closed.
+            dispatchMain()
+        } catch is AgentsOff {
+            _ = write(Data((MCPAgentLaunch.agentsOffMessage + "\n").utf8), to: STDERR_FILENO)
+            exit(1)
+        } catch {
+            // Not FileHandle: its write raises when the agent gave the bridge no stderr, and that aborted the bridge.
+            _ = write(Data((MCPAgentLaunch.unavailableMessage("\(error)") + "\n").utf8),
+                      to: STDERR_FILENO)
+            exit(1)
+        }
+    }
+}
