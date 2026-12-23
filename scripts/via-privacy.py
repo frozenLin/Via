@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Local pre-commit guard. Never print staged bytes, filenames, or Git identities."""
+"""Review staged files, commit messages and outgoing history without echoing private data."""
 import os
 import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import unquote
 
 
@@ -58,22 +59,27 @@ def staged():
         if not match or not NOREPLY.fullmatch(match[2]) or "@" in match[1]:
             yield f"Git {role} · use GitHub's noreply address and a public alias"
 
-    # Use one-based ordinals in the same order as git diff --cached --name-only.
-    diff = ["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-textconv", "--diff-filter=ACMRT"]
+    yield from changed()
+
+
+def changed(parent=None, head=None):
+    # A merge is checked against its first parent. Incoming commits get their own checks too.
+    target = [parent, head] if head else ["--cached"]
+    diff = ["diff", *target, "--no-renames", "--no-ext-diff", "--no-textconv", "--diff-filter=ACMRT"]
     names = git(*diff, "--name-only", "-z").split(b"\0")
     for index, raw in enumerate(filter(None, names), 1):
         path = raw.decode()
-        tag = f"staged file {index}"
+        tag = f"outgoing file {index}" if head else f"staged file {index}"
         yield from inspect(path, tag)
         if BLOCKED.search(path) or not path.isprintable():
             yield f"{tag} · private data, media or build output"
             continue
         spec = ":(literal)" + path
-        record = git("ls-files", "-s", "-z", "--", spec)
+        record = git("ls-tree", "-z", head, "--", spec) if head else git("ls-files", "-s", "-z", "--", spec)
         if not record.startswith((b"100644 ", b"100755 ")):
             yield f"{tag} · non-regular file"
             continue
-        oid = record.split(b" ", 2)[1].decode()
+        oid = record.split(b"\t", 1)[0].split()[2 if head else 1].decode()
         if int(git("cat-file", "-s", oid)) > 4 * 1024 * 1024:
             yield f"{tag} · oversized file"
             continue
@@ -98,28 +104,69 @@ def staged():
                 line += 1
 
 
-def main():
-    os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
-    findings = list(staged())
+def leaks(mode, *args, data=b""):
     scanner = shutil.which(os.environ.get("GITLEAKS_BIN", "gitleaks"))
     if not scanner:
-        findings.append("Gitleaks unavailable. Install it locally or set GITLEAKS_BIN.")
+        yield "Gitleaks unavailable. Install it locally or set GITLEAKS_BIN."
+        return
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITLEAKS_")}
+    env["GITLEAKS_CONFIG_TOML"] = "[extend]\nuseDefault = true"
+    result = subprocess.run([scanner, mode, "--redact=100", "--gitleaks-ignore-path=/dev/null",
+                             "--no-banner", "--ignore-gitleaks-allow", "--exit-code=13", *args],
+                            input=data, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+    if result.returncode:
+        yield "Gitleaks flagged content" if result.returncode == 13 else "Gitleaks could not complete"
+
+
+def message(data):
+    yield from inspect(data.decode(), "commit message")
+    yield from leaks("stdin", data=data)
+
+
+def outgoing(remote):
+    for update in sys.stdin:
+        _, head, ref, base = update.split()
+        if not all(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid) for oid in (base, head)):
+            raise ValueError()
+        if not int(head, 16):
+            continue
+        yield from inspect(ref, "remote ref")
+        revisions = [head]
+        if int(base, 16):
+            revisions.append("^" + base)
+        elif re.fullmatch(r"[\w.-]+", remote):
+            revisions.extend(["--not", "--remotes=" + remote])
+        for row in git("rev-list", "--parents", *revisions).decode().splitlines():
+            oid, *parents = row.split()
+            parent = parents[0] if parents else git("hash-object", "-t", "tree", os.devnull).strip().decode()
+            yield from changed(parent, oid)
+            author, committer, body = git("show", "-s", "--format=%an <%ae>%x00%cn <%ce>%x00%B", oid).split(b"\0", 2)
+            for identity in (author, committer):
+                match = re.fullmatch(r"([^@<>]+) <([^<>]+)>", identity.decode())
+                if not match or not NOREPLY.fullmatch(match[2]):
+                    yield "outgoing commit · review author and committer"
+                else:
+                    yield from inspect(match[1], "outgoing alias")
+            yield from message(body)
+        yield from leaks("git", "--log-opts=" + " ".join(revisions), ".")
+
+
+def main():
+    os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
+    if len(sys.argv) == 1:
+        findings = [*staged(), *leaks("git", "--pre-commit", "--staged", ".")]
+    elif len(sys.argv) == 3 and sys.argv[1] == "--message":
+        findings = list(message(Path(sys.argv[2]).read_bytes()))
+    elif len(sys.argv) == 3 and sys.argv[1] == "--push":
+        findings = list(outgoing(sys.argv[2]))
     else:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GITLEAKS_")}
-        env["GITLEAKS_CONFIG_TOML"] = "[extend]\nuseDefault = true"
-        result = subprocess.run([scanner, "git", "--pre-commit", "--staged", "--redact=100",
-                                 "--gitleaks-ignore-path=/dev/null",
-                                 "--no-banner", "--ignore-gitleaks-allow", "--exit-code=13", "."],
-                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
-        if result.returncode:
-            findings.append("Gitleaks flagged staged changes" if result.returncode == 13
-                            else "Gitleaks could not complete")
+        raise ValueError()
     if findings:
         for problem in findings[:20]:
             print("Via ·", problem, file=sys.stderr)
-        print("Commit blocked. Review the index locally.", file=sys.stderr)
+        print("Git operation blocked. Review changes locally.", file=sys.stderr)
         return 1
-    print("Via · staged privacy checks passed")
+    print("Via · privacy checks passed")
     return 0
 
 
@@ -127,4 +174,4 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (OSError, ValueError, subprocess.SubprocessError):
-        sys.exit("Via · privacy check incomplete. Commit blocked.")
+        sys.exit("Via · privacy check incomplete. Git operation blocked.")

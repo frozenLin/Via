@@ -9,3 +9,31 @@ xcuserdata/
 .DS_Store
 .swiftpm/
 __pycache__/
+
+# Local development, test outputs and signing material
+.env
+.env.*
+.envrc
+*.keychain*
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.log
+*.crash
+*.ips
+*.har
+*.dSYM/
+*.xcarchive/
+*.app/
+*.dmg
+evidence/
+LocalPreviews/
+User Data/
+Login Data
+Cookies
+Web Data
+Local State
+via-agent.sock
+via-storage-v1
