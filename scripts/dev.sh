@@ -6,6 +6,8 @@
 #   scripts/dev.sh --bundle  build build/CraDev.app and stop, without launching it
 #   VIA_BUILD=local|test VIA_ENGINE=source CHROMIUM_ROOT=<checkout> scripts/dev.sh --bundle
 #   For a running Via, --stage builds and verifies a fresh private bundle without installing it.
+#   VIA_DISTRIBUTION=1 requires local, source, --stage and a Developer ID Application identity.
+#   See docs/Via/RELEASE.md. Building never submits anything for notarization.
 #   VIA_ENGINE=compat explicitly selects the pinned P2 engine for transition testing.
 #   CRA_DATA_DIR=<dir> scripts/dev.sh    use another profile (default build/dev-data)
 #   CRA_DEV_BIN=<dir>        take Cra, CraPluginHost and libCraDockTile.dylib
@@ -21,6 +23,11 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 NAME=CraDev
 IDENTIFIER=dk.kildahl.cra.dev
+CONFIG=debug
+VERSION=0.0.0-dev
+BUILD_NUMBER=0
+TIMESTAMP=--timestamp=none
+APP_ENTITLEMENTS=resources/Cra.entitlements
 if [[ "${CRA_MIA_DEV:-}" == 1 ]]; then
   NAME=Mia
   IDENTIFIER=com.leyontech.mia.dev
@@ -31,7 +38,21 @@ case "${VIA_BUILD:-}" in
   "") ;;
   *) echo "VIA_BUILD must be local or test" >&2; exit 2 ;;
 esac
+if [ -n "${VIA_DISTRIBUTION:-}" ]; then
+  if [ "$VIA_DISTRIBUTION" != 1 ] || [ "${VIA_BUILD:-}" != local ] ||
+     [ "${VIA_ENGINE:-}" != source ] || [ "${1:-}" != --stage ]; then
+    echo "Distribution requires VIA_DISTRIBUTION=1, local, source and --stage." >&2
+    exit 2
+  fi
+  CONFIG=release
+  TIMESTAMP=--timestamp
+elif [ -n "${VIA_PASSKEYS_PROFILE:-}" ]; then
+  echo "A Via Passkeys profile requires an explicit distribution build." >&2
+  exit 2
+fi
 if [ -n "${VIA_BUILD:-}" ]; then
+  VERSION=0.4.0
+  BUILD_NUMBER=4
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
   SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
   unset VIA_SIGN_IDENTITY
@@ -80,7 +101,7 @@ FW="$APP/Contents/Frameworks/$FW_NAME.framework"
 
 sign_app() {
   if [ -n "${VIA_BUILD:-}" ]; then
-    codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp=none "$@"
+    codesign --force --sign "$SIGN_IDENTITY" --options runtime "$TIMESTAMP" "$@"
   else
     codesign --force --sign - "$@"
   fi
@@ -97,7 +118,7 @@ bootstrap() {
   echo "Creating $APP with the current engine and Sparkle builds..."
   rm -rf "$APP" || return 1
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks" || return 1
-  sed -e "s/__VERSION__/0.0.0-dev/" -e "s/__BUILD__/0/" resources/Info.plist > "$APP/Contents/Info.plist"
+  sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" resources/Info.plist > "$APP/Contents/Info.plist"
   $PB -c "Set :CFBundleExecutable $NAME" -c "Set :CFBundleIdentifier $IDENTIFIER" \
       -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" \
       -c "Delete :CFBundleURLTypes" -c "Delete :CFBundleDocumentTypes" \
@@ -114,8 +135,13 @@ bootstrap() {
     fi
     "$PB" -c "Add :ViaEngineMode string $VIA_ENGINE" "$APP/Contents/Info.plist" || return 1
     "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" || return 1
-    "$PB" -c "Set :CFBundleShortVersionString 0.3.0" "$APP/Contents/Info.plist" || return 1
-    "$PB" -c "Set :CFBundleVersion 3" "$APP/Contents/Info.plist" || return 1
+    for key in SUPublicEDKey SUEnableAutomaticChecks SUAutomaticallyUpdate SUScheduledCheckInterval; do
+      "$PB" -c "Delete :$key" "$APP/Contents/Info.plist" || return 1
+    done
+    if [ "$CONFIG" = release ]; then
+      VIA_SIGN_IDENTITY="$SIGN_IDENTITY" python3 -I scripts/via-release.py prepare "$APP" || return 1
+      APP_ENTITLEMENTS="$STAGE/Via.entitlements"
+    fi
   fi
   # As scripts/build.sh: Chrome's helpers take Cra's .icns, not Chromium's icon from their asset catalog, and are
   # signed before the framework. Libraries is a symlink into Versions/<version>, hence the slash.
@@ -174,9 +200,9 @@ build() {
     # Linked like build.sh, so CraDev records this Mac's SDK and gets its windows (#876).
     source scripts/swift-sdk-args.sh
     source scripts/slim-app-module.sh; slim_app_module
-    swift build -c debug --disable-index-store --scratch-path "$SCRATCH" "${SWIFT_SDK_ARGS[@]}" || return 1
+    swift build -c "$CONFIG" --disable-index-store --scratch-path "$SCRATCH" "${SWIFT_SDK_ARGS[@]}" || return 1
     source scripts/swift-bin-path.sh
-    bin="$(swift_bin_path -c debug --disable-index-store --scratch-path "$SCRATCH" "${SWIFT_SDK_ARGS[@]}")" || return 1
+    bin="$(swift_bin_path -c "$CONFIG" --disable-index-store --scratch-path "$SCRATCH" "${SWIFT_SDK_ARGS[@]}")" || return 1
   fi
   stop
   for _ in $(seq 20); do dev_app_running || break; sleep 0.1; done
@@ -187,14 +213,21 @@ build() {
   if [ -n "${VIA_BUILD:-}" ] || needs_bootstrap; then bootstrap || return 1; fi
   cp "$bin/Cra" "$APP/Contents/MacOS/$NAME" || return 1
   cp "$bin/CraPluginHost" "$APP/Contents/MacOS/CraPluginHost" || return 1
-  sign_app "$APP/Contents/MacOS/CraPluginHost" || return 1
   # The Dock tile plug-in Info.plist names (NSDockTilePlugIn), as scripts/build.sh puts it together.
   local dock="$APP/Contents/PlugIns/CraDockTile.docktileplugin"
   mkdir -p "$dock/Contents/MacOS"
   cp "$bin/libCraDockTile.dylib" "$dock/Contents/MacOS/CraDockTile" || return 1
-  sed -e "s/__VERSION__/0.0.0-dev/" -e "s/__BUILD__/0/" resources/DockTile-Info.plist > "$dock/Contents/Info.plist"
+  sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" resources/DockTile-Info.plist > "$dock/Contents/Info.plist"
+  scripts/pinch-helper.sh "$bin/CraPinchHelper" "$APP" "$VERSION" "$BUILD_NUMBER" || return 1
+  if [ "$CONFIG" = release ]; then
+    local binaries=("$APP/Contents/MacOS/$NAME" "$APP/Contents/MacOS/CraPluginHost"
+      "$APP/Contents/Helpers/CraPinchHelper.app/Contents/MacOS/CraPinchHelper" "$dock/Contents/MacOS/CraDockTile")
+    scripts/strip-release-binaries.sh "$STAGE/dSYMs" --exec "${binaries[0]}" --exec "${binaries[1]}" \
+      --exec "${binaries[2]}" --dylib "${binaries[3]}" || return 1
+    scripts/check-load-paths.sh --strip "${binaries[@]}" || return 1
+  fi
+  sign_app "$APP/Contents/MacOS/CraPluginHost" || return 1
   sign_app "$dock" || return 1
-  scripts/pinch-helper.sh "$bin/CraPinchHelper" "$APP" 0.0.0-dev 0 || return 1
   sign_app "$APP/Contents/Helpers/CraPinchHelper.app" || return 1
   [ -f resources/Cra.sdef ] && cp resources/Cra.sdef "$APP/Contents/Resources/Cra.sdef"
   # The composed icons' bundles in app-icons, and the pictures of those without a committed one, are built by
@@ -223,7 +256,7 @@ build() {
       fi
     fi
   done
-  sign_app --entitlements resources/Cra.entitlements "$APP" || return 1
+  sign_app --entitlements "$APP_ENTITLEMENTS" "$APP" || return 1
   if [ -n "${VIA_BUILD:-}" ]; then codesign --verify --deep --strict "$APP"; fi
 }
 
@@ -267,7 +300,13 @@ if [ -n "${VIA_BUILD:-}" ]; then
   trap 'rm -rf "$STAGE"' EXIT
   APP="$STAGE/$NAME.app"
   FW="$APP/Contents/Frameworks/$FW_NAME.framework"
+  if [ "$CONFIG" = release ]; then
+    VIA_SIGN_IDENTITY="$SIGN_IDENTITY" python3 -I scripts/via-release.py preflight
+  fi
   build
+  if [ "$CONFIG" = release ]; then
+    VIA_SIGN_IDENTITY="$SIGN_IDENTITY" python3 -I scripts/via-release.py signed "$APP"
+  fi
   if [ "$MODE" = --stage ]; then
     trap - EXIT
     echo "Verified without installing: $APP"
