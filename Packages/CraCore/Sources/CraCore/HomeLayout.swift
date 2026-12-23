@@ -108,6 +108,14 @@ public enum RiseLayout {
         return CGRect(x: max(w / 2 - bw / 2, 14) + 1, y: barTop(cardHeight: h), width: bw, height: barHeight)
     }
 
+    /// The Via card centres horizontally in its pane and vertically against the full window.
+    public static let viaHeight: CGFloat = 112
+    public static func viaFrame(size: CGSize, windowMidY: CGFloat) -> CGRect {
+        let width = barWidth(cardWidth: size.width)
+        let top = min(max(86, windowMidY - 99), max(8, size.height - viaHeight - 8))
+        return CGRect(x: (size.width - width) / 2, y: top, width: width, height: viaHeight)
+    }
+
     /// The sites visited most: small cards in one row under the bar, as many as fit.
     public static let siteSize = CGSize(width: 84, height: 86)
     public static let siteGap: CGFloat = 8
@@ -121,8 +129,8 @@ public enum RiseLayout {
 
     /// The site cards' frames in a card `w`×`h` (top-left origin): one row centred under the bar's resting frame, up to
     /// FrequentSites.limit and as many as fit across; none when the row wouldn't fit under the bar with 16 pt to spare.
-    public static func siteFrames(cardWidth w: CGFloat, cardHeight h: CGFloat, count: Int) -> [CGRect] {
-        let bar = barFrame(cardWidth: w, cardHeight: h)
+    public static func siteFrames(cardWidth w: CGFloat, cardHeight h: CGFloat, count: Int, restingBar: CGRect? = nil) -> [CGRect] {
+        let bar = restingBar ?? barFrame(cardWidth: w, cardHeight: h)
         let top = bar.maxY + barToSites
         guard count > 0, top + siteSize.height + 16 <= h else { return [] }
         let across = min(w - 48, sitesMaxWidth)

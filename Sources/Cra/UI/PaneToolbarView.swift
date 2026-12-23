@@ -138,8 +138,7 @@ final class PaneToolbarView: NSView {
         addButton.isBordered = false
         addButton.wantsLayer = true
         addButton.layer?.cornerRadius = 14.5
-        addButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
-        addButton.imagePosition = .imageLeading
+        addButton.alignment = .center
         addButton.target = self
         addButton.action = #selector(showAddMenu)
         addButton.setAccessibilityLabel("Add")
@@ -584,9 +583,17 @@ final class PaneToolbarView: NSView {
         layer?.backgroundColor = m.fill.cgColor
         let addInk: NSColor = ui.isIncognito ? .black : .white
         addButton.contentTintColor = addInk
-        addButton.attributedTitle = NSAttributedString(string: " Add", attributes: [
+        let addTitle = NSMutableAttributedString()
+        if let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil) {
+            let icon = NSTextAttachment()
+            icon.image = plus.withSymbolConfiguration(.init(paletteColors: [addInk]))
+            icon.bounds = NSRect(x: 0, y: -2, width: 12, height: 12)
+            addTitle.append(NSAttributedString(attachment: icon))
+        }
+        addTitle.append(NSAttributedString(string: " Add", attributes: [
             .font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: addInk
-        ])
+        ]))
+        addButton.attributedTitle = addTitle
         addButton.layer?.backgroundColor = (ui.isIncognito ? NSColor.white : NSColor(hex: "#006D9A")).cgColor
         stripes.isHidden = !m.stripes
         // The card under the bar takes its colour and height.
@@ -734,7 +741,10 @@ final class PaneToolbarView: NSView {
         }
         let l = bar.left.compactMap { view($0) as? ToolbarGlyphButton }
         rightItems = bar.right
-        let r = bar.right.map(view)
+        if ViaBuild.enabled && !m.inSplit && (m.kind == .noTab || m.kind == .emptyPane) {
+            rightItems.removeAll { $0 == .extensions || $0 == .addSplit }
+        }
+        let r = rightItems.map(view)
         devDivider.layer?.backgroundColor = m.dividerColor.cgColor
         devSecondDivider.layer?.backgroundColor = m.dividerColor.cgColor
         devTrailingDivider.layer?.backgroundColor = m.dividerColor.cgColor

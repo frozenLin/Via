@@ -334,6 +334,12 @@ extension AppDelegate {
             CraLog.note("home page background file: \(ok ? "copied" : "not a picture")")
             return true
         }
+        if ViaBuild.testing, let label = dict["viaHome"] {
+            let s = main.homePage.debugSummary
+            let dimensions = ["chipHeight", "boxCentre", "topFromMid"].map { "\($0)=\(s[$0] ?? "-")" }
+            CraLog.note("Via home \(label): private=\(main.isIncognito ? 1 : 0) " + dimensions.joined(separator: " ") + " " + main.debugHomePage)
+            return true
+        }
         if let label = dict["homePageLook"] {
             let s = main.homePage.debugSummary
             let look = ["greeting", "tip", "whatsNew", "defaultBar", "markWidth", "extrasOn", "tipText"].map { "\($0)=\(s[$0] ?? "-")" }

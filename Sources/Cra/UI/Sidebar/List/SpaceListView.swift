@@ -23,6 +23,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         case placeholder
         case divider
         case newTab
+        case privateHome
         /// Dia's gap where a drag on Open folders on cards will land (SidebarDragGap).
         case gap
     }
@@ -674,6 +675,11 @@ final class SpaceListView: NSView, NSDraggingSource {
         var out: [Row] = []
         // The window's open tab, once: `isSelected` per row looked the window up again for each of 5,000 (#618).
         let openTab = store.openTabID(window: window)
+        let privateRecents = showsNewTab && ui.viaPrivateSidebar && incognito
+        let collapsed = privateRecents && ui.recentsCollapsed
+        let newSelection = SidebarNewTabSelection(privateRecents: privateRecents,
+                                                 homeEnabled: HomePage.fillsEmptyWindow(opens: store.settings.newTabOpens),
+                                                 noTab: openTab == nil, searching: placeholder, collapsed: collapsed)
         // On cards a row's drag opens Dia's gap where it lands (SidebarDragGap): no line, no nudge, and a folder takes the
         // drop with its box, not a badge. Off cards, and for a link from a page, the rows stay in place under Arc's line.
         let gapping = drop.map { d in
@@ -833,11 +839,12 @@ final class SpaceListView: NSView, NSDraggingSource {
                 // Tidy Tab Titles' rename: "Double-click to rename" under the new name for a few seconds.
                 let tidyRename = tidyEffects[item.id]
                 let subtitle = tidyRename != nil ? TidyTitlesService.subtitle : tab.sidebarSubtitle(developerMode: developerMode)
-                let title = Self.shownTitle(item, showsPage: RenamedTabTitle.showsPage(
+                let home = HomePage.rowShowsMark(opens: store.settings.newTabOpens, emptyTab: item.isEmptyTab, customIcon: tab.customIconKey != nil)
+                let title = privateRecents && home && item.title == nil ? NewTabRowView.privateTitle : Self.shownTitle(item, showsPage: RenamedTabTitle.showsPage(
                     enabled: store.settings.renamedPinnedTabsShowPage, renamed: item.title != nil, pinned: pinned, navigatedAway: navigatedAway))
                 let liveIcon = tab.liveItemURL != nil && tab.customIconKey == nil
                     ? row.parent.flatMap { store.liveFolder(containing: $0) }?.liveFolder.flatMap { LiveFolderPluginStore.shared.entry(for: $0)?.icon }
-                    : HomePage.rowShowsMark(opens: store.settings.newTabOpens, emptyTab: item.isEmptyTab, customIcon: tab.customIconKey != nil) ? HomeRowMark.image : nil
+                    : home ? (privateRecents ? NewTabRowView.privateMark : HomeRowMark.image) : nil
                 return .tab(TabRowModel(
                     id: item.id, depth: row.depth, pinned: pinned, title: title, customTitle: item.title != nil,
                     tabColor: store.settings.tabColors ? item.tabColor : nil,
@@ -898,16 +905,20 @@ final class SpaceListView: NSView, NSDraggingSource {
             out.append(Row(key: .placeholder, content: .placeholder(active: section == .pinned)))
         }
         let pinnedCount = out.count
-        let todayKids = store.item(space.todayContainerID)?.children ?? []
+        let todayKids = collapsed ? [] : store.item(space.todayContainerID)?.children ?? []
         out.reserveCapacity(out.count + todayKids.count + 4)
         let tidy: DividerTidy = blank ? .none : store.tidyingSpaces.contains(spaceID) ? .running
             : TidyTabsService.shared.offers(spaceID, store: store) ? .offered : .none
-        out.append(Row(key: .divider, content: .divider(hasToday: !todayKids.isEmpty && !blank, tidy: tidy)))
-        let newTab = Content.newTab(active: placeholder, glassOpacity: placeholder ? glassOpacity : nil)
-        let atTop = store.settings.newTabButtonAtTop
+        let divider = !todayKids.isEmpty && !blank && (!privateRecents || !pinnedItems.isEmpty)
+        out.append(Row(key: .divider, content: .divider(hasToday: divider, tidy: tidy)))
+        let newTab = Content.newTab(active: newSelection == .button, glassOpacity: newSelection == .button ? glassOpacity : nil)
+        let atTop = privateRecents || store.settings.newTabButtonAtTop
         if atTop && showsNewTab { out.append(Row(key: .newTab, content: newTab)) }
+        if newSelection == .privateHome {
+            out.append(Row(key: .privateHome, content: .newTab(active: true, glassOpacity: glassOpacity)))
+        }
         // Instant Links' "Searching the web for you…" (#407): transient, at the top of Today.
-        for r in InstantLinksService.shared.pending(in: spaceID) {
+        for r in InstantLinksService.shared.pending(in: spaceID) where !collapsed {
             out.append(Row(key: .instantLinks(r.id), content: .instantLinks(InstantLinksRowModel(id: r.id, failed: r.failed, current: r.current))))
         }
         // Where Today's first tab goes, and Pinned's at the top: an empty Today opens Dia's gap there, and an empty
@@ -2486,10 +2497,10 @@ final class SpaceListView: NSView, NSDraggingSource {
     /// The row standing for what is open: the ⌘T bar's New Tab row, else the selected tab's
     /// row or its split's. A tab in a closed folder has none (Arc leaves the list alone then).
     private func activeRowKey() -> RowKey? {
-        if ui.newTabPlaceholderActive, rows.contains(where: { row in
+        if ui.newTabPlaceholderActive || ui.viaPrivateSidebar, let active = rows.first(where: { row in
             if case .newTab(true, _)? = row.eager { return true }
             return false
-        }) { return .newTab }
+        }) { return active.key }
         return rows.first { $0.selected && ($0.kind == .tab || $0.kind == .split) }?.key
     }
 

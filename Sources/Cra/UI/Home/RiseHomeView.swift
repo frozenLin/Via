@@ -8,17 +8,22 @@ import QuartzCore
 final class RiseHomeView: HomeDesignView {
     private let mia = (ViaBuild.enabled || ViaBuild.preview)
     private var cardRadius: CGFloat { mia ? 22 : RiseLayout.barRadius }
+    private var inputSize: CGFloat { mia ? 16 : 17 }
+    private var restingHeight: CGFloat { mia ? RiseLayout.viaHeight : RiseLayout.barHeight }
+    private static let referenceColors = ViaPalette.reference.colors.map { NSColor(hex: $0) }
+    private var referenceBlue: Bool { mia && !light && !extras.isPrivate && palette == Self.referenceColors }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard mia else { return }
-        if !light, palette.first?.usingColorSpace(.sRGB).map({ abs($0.redComponent - 43.0/255) < 0.04 && $0.blueComponent > 0.30 }) == true,
-           (host as? HomePageView)?.currentBackground() == nil {
-            NSGradient(starting:NSColor(hex:"#1E2931"), ending:NSColor(hex:"#253541"))?.draw(in:bounds,angle:90)
+        if !light && extras.isPrivate {
+            NSGradient(starting: NSColor(hex: "#192330"), ending: NSColor(hex: "#232A31"))?.draw(in: bounds, angle: 90)
+        } else if referenceBlue, (host as? HomePageView)?.currentBackground() == nil {
+            NSGradient(starting: NSColor(hex: "#1E2931"), ending: NSColor(hex: "#253541"))?.draw(in: bounds, angle: 90)
         }
         guard bar.frame.minY > 105 else { return }
         let path = NSBezierPath()
-        let x = bar.frame.midX, y = bar.frame.minY - 65
+        let x = bar.frame.midX, y = bar.frame.minY - 66
         path.move(to:.init(x:x-31,y:y+24))
         path.curve(to:.init(x:x,y:y-38), controlPoint1:.init(x:x-51,y:y-4),controlPoint2:.init(x:x-30,y:y-38))
         path.curve(to:.init(x:x+31,y:y+24), controlPoint1:.init(x:x+30,y:y-38),controlPoint2:.init(x:x+51,y:y-4))
@@ -132,10 +137,10 @@ final class RiseHomeView: HomeDesignView {
         target.setAccessibilityLabel(L10n.tr("Search or enter address"))
         bar.addSubview(target)
         // Arc's short-handled glass, as the ⌘T bar's (#1400, #1441), at the size setGlyph draws it.
-        glyph.image = SidebarSymbols.addressImage("magnifyingglass", size: 15)
+        glyph.image = SidebarSymbols.addressImage("magnifyingglass", size: mia ? 13 : 15)
         glyph.imageScaling = .scaleNone
         bar.addSubview(glyph)
-        placeholderLabel.font = .systemFont(ofSize: 17, weight: .medium)
+        placeholderLabel.font = .systemFont(ofSize: inputSize, weight: .medium)
         placeholderLabel.stringValue = L10n.tr("Search or enter address")
         placeholderLabel.lineBreakMode = .byTruncatingTail
         bar.addSubview(placeholderLabel)
@@ -156,7 +161,7 @@ final class RiseHomeView: HomeDesignView {
             v.isHidden = true
             bar.addSubview(v)
         }
-        chip.title = L10n.tr("Open a tab or file")
+        chip.title = mia ? L10n.tr("Add tabs or files") : L10n.tr("Open a tab or file")
         chip.onPress = { [weak self] in self?.chipMenu() }
         bar.addSubview(chip)
         mic.kind = .mic
@@ -182,17 +187,21 @@ final class RiseHomeView: HomeDesignView {
 
     private var barHeight: CGFloat {
         let list = listView?.fullHeight ?? 0
-        return (mia ? 112 : RiseLayout.barHeight) + (list == 0 ? 0 : list + RiseLayout.dividerGap)
+        return restingHeight + (list == 0 ? 0 : list + RiseLayout.dividerGap)
     }
 
     override func layout() {
         super.layout()
         let w = bounds.width, h = bounds.height
         var f = RiseLayout.barFrame(cardWidth: w, cardHeight: h)
-        if mia { f.origin.y = max(86, h / 2 - 99) }
+        if mia {
+            let mid = window?.contentView.map { convert($0.bounds, from: $0).midY } ?? h / 2
+            f = RiseLayout.viaFrame(size: bounds.size, windowMidY: mid)
+        }
         f.size.height = barHeight
         // A short card: the bar keeps its whole height on screen.
         if f.maxY > h - 8 { f.origin.y = max(8, h - 8 - f.height) }
+        if mia && f != bar.frame { needsDisplay = true }
         bar.frame = f
         border.frame = f
         for s in [shadowA, shadowB] {
@@ -208,9 +217,9 @@ final class RiseHomeView: HomeDesignView {
         // Inside: 0.5 in, a 60 pt field row, the rows, a 43 pt row of buttons and 8 under it.
         let bw = f.width
         target.frame = NSRect(x: 0, y: 0, width: bw, height: 60.5)
-        glyph.frame = NSRect(x: 0.5 + 18, y: 0.5 + (60 - 18) / 2, width: 18, height: 18)
+        glyph.frame = NSRect(x: mia ? 21 : 18.5, y: 0.5 + (60 - 18) / 2, width: 18, height: 18)
         let th = ceil(placeholderLabel.intrinsicContentSize.height)
-        var textX: CGFloat = 0.5 + 44 - 2
+        var textX: CGFloat = mia ? 46 : 42.5
         var right = bw - 18
         let mid: CGFloat = 0.5 + 30
         placeholderLabel.frame = NSRect(x: textX, y: 0.5 + (60 - th) / 2, width: max(0, bw - textX - 18), height: th)
@@ -254,7 +263,7 @@ final class RiseHomeView: HomeDesignView {
         listView?.frame = NSRect(x: 0.5, y: 0.5 + 60 + RiseLayout.dividerGap, width: bw - 1, height: listView?.fullHeight ?? 0)
         // The buttons' row: RiseLayout.dividerGap above it (at rest, under the divider; else under the rows), as much under it.
         let bh = HomeDialogButton.height
-        let cy = f.height - 0.5 - RiseLayout.dividerGap - bh
+        let cy = f.height - (mia ? 14 : 0.5 + RiseLayout.dividerGap) - bh
         // What fits this bar (CraCore RiseLayout.buttonRow): on a narrow one the chip keeps its arrow and the mic goes, in
         // that order; a button that doesn't fit has no frame. Go keeps its own width, as a DialogButton does.
         chip.compact = false
@@ -262,14 +271,14 @@ final class RiseHomeView: HomeDesignView {
         let fit = RiseLayout.buttonRow(barWidth: bw, chip: full, scopes: [], mic: 30, go: go.fittingWidth,
                                        goMinimum: 0, compactChip: HomeDialogButton.compactWidth)
         chip.compact = fit.chipCompact
-        chip.isHidden = mia && (host as? HomePageView)?.otherTabs().isEmpty == true
+        chip.isHidden = mia && extras.isPrivate
         // On whole pixels, so their 1 pt edges are sharp on a 1x screen too (the insets are half points).
         func onPixels(_ r: NSRect) -> NSRect { bar.backingAlignedRect(r, options: .alignAllEdgesNearest) }
         chip.frame = onPixels(NSRect(x: RiseLayout.buttonInsets.left, y: cy, width: fit.chipCompact ? HomeDialogButton.compactWidth : full, height: bh))
         go.frame = onPixels(NSRect(x: bw - RiseLayout.buttonInsets.right - fit.goWidth, y: cy, width: fit.goWidth, height: bh))
         mic.frame = fit.mic ? onPixels(NSRect(x: go.frame.minX - 8 - 30, y: cy + (bh - 30) / 2, width: 30, height: 30)) : .zero
         // The sites: one row under the bar's resting bottom (CraCore RiseLayout), as many as fit.
-        let sitesAt = RiseLayout.siteFrames(cardWidth: w, cardHeight: h, count: tiles.count)
+        let sitesAt = RiseLayout.siteFrames(cardWidth: w, cardHeight: h, count: tiles.count, restingBar: mia ? restingBar : nil)
         for (i, t) in tiles.enumerated() where drag == nil {
             t.isHidden = i >= sitesAt.count
             if i < sitesAt.count { t.frame = sitesAt[i] }
@@ -281,7 +290,8 @@ final class RiseHomeView: HomeDesignView {
     override func restyle() {
         appearance = NSAppearance(named: light ? .aqua : .darkAqua)
         // Arc's command bar: a dark card a step under the page with a hairline rim, white on Light (ikoshura's look).
-        bar.layer?.backgroundColor = (light ? NSColor.white : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)).cgColor
+        let dark = referenceBlue ? NSColor(hex: "#1F3E4E") : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)
+        bar.layer?.backgroundColor = (light ? NSColor.white : dark).cgColor
         let px = 1 / (window?.backingScaleFactor ?? 2)
         let line = light ? NSColor(white: 0, alpha: 0.17) : NSColor(white: 1, alpha: 0.135)
         border.layer?.borderWidth = max(px, 1)
@@ -357,7 +367,7 @@ final class RiseHomeView: HomeDesignView {
 
     override func searchBegan(_ search: HomeSearch) {
         super.searchBegan(search)
-        search.setFont(size: 17, weight: .medium)
+        search.setFont(size: inputSize, weight: .medium)
         // Ending in "…" on a narrow bar rather than cut through a letter.
         setPlaceholder(L10n.tr("Search or enter address"))
         bar.addSubview(search.field)
@@ -419,7 +429,7 @@ final class RiseHomeView: HomeDesignView {
         let tail = NSMutableParagraphStyle()
         tail.lineBreakMode = .byTruncatingTail
         search.text.placeholderOverride = NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: 17, weight: .medium), .foregroundColor: light ? NSColor(white: 0, alpha: 0.4) : NSColor(white: 1, alpha: 0.53),
+            .font: NSFont.systemFont(ofSize: inputSize, weight: .medium), .foregroundColor: light ? NSColor(white: 0, alpha: 0.4) : NSColor(white: 1, alpha: 0.53),
             .paragraphStyle: tail,
         ])
     }
@@ -485,7 +495,7 @@ final class RiseHomeView: HomeDesignView {
             glyph.contentTintColor = mark ? NSColor(white: 0, alpha: 0.8) : nil
         } else {
             let name: String = if case .symbol(let n) = g { n } else { "globe" }
-            glyph.image = SidebarSymbols.addressImage(name, size: 15)
+            glyph.image = SidebarSymbols.addressImage(name, size: mia ? 13 : 15)
             glyph.imageScaling = .scaleNone
             glyph.contentTintColor = light ? NSColor(white: 0, alpha: 0.5) : NSColor(white: 1, alpha: 0.5)
         }
@@ -822,7 +832,7 @@ final class RiseHomeView: HomeDesignView {
         for v in extraViews where v.isHidden { v.layer?.opacity = 1 }
     }
 
-    override func paletteChanged() { restyle() }
+    override func paletteChanged() { restyle(); needsDisplay = true }
 
     override func extrasChanged() {
         for t in tiles { editable(t) }
@@ -865,7 +875,7 @@ final class RiseHomeView: HomeDesignView {
     /// The bar at its resting height, which the light runs round however many rows it shows.
     private var restingBar: CGRect {
         var f = bar.frame
-        f.size.height = RiseLayout.barHeight
+        f.size.height = restingHeight
         return f
     }
 
@@ -882,7 +892,11 @@ final class RiseHomeView: HomeDesignView {
         let faded = shown.filter { ($0.layer?.opacity ?? 1) < 0.5 && $0.layer?.animationKeys()?.isEmpty != false }.count
         let row = shown.map(\.frame).reduce(NSRect.null) { $0.union($1) }
         let offset = row.isNull ? 0 : Int((row.midX - bar.frame.midX).rounded())
+        let windowBox = bar.convert(bar.bounds, to: nil)
+        let mid = window?.contentView.map { $0.convert($0.bounds, to: nil).midY } ?? 0
         return ["rows": rows, "go": go.title, "goEnabled": go.enabled, "cardsShown": shown.count, "cardsFaded": faded,
+                "chipHeight": chip.isHidden ? 0 : Int(chip.frame.height),
+                "boxCentre": Int(windowBox.midX.rounded()), "topFromMid": Int((mid - windowBox.maxY).rounded()),
                 "cardsOffset": offset, "defaultBar": defaultBar.isHidden ? "none" : { if case .trialEnded = extras.defaultBar { return "trialEnded" }; return "ask" }(),
                 "greeting": greetingLabel.isHidden ? 0 : 1, "tip": tipLabel.isHidden ? 0 : 1, "tipText": extras.tip?.text ?? "-",
                 "whatsNew": whatsNewArea, "markWidth": Int(mark.width),
@@ -1383,7 +1397,9 @@ extension RiseHomeView {
 
     /// The window's content for the extras now, each shown when switched on and it has something.
     fileprivate func gatherExtras() {
+        let wasPrivate = extras.isPrivate
         extras = host?.designExtras() ?? HomeExtrasData()
+        if mia && wasPrivate != extras.isPrivate { restyle(); needsDisplay = true }
         let on = extras.choices
         greetingLabel.stringValue = extras.greeting
         spaceLabel.stringValue = extras.spaceTitle
@@ -1437,7 +1453,7 @@ extension RiseHomeView {
         let footTop = min(defaultBar.isHidden ? (tipLabel.isHidden ? h - 16 : tipLabel.frame.minY - 12) : defaultBar.frame.minY - 16,
                           h - 18 - 32 - 10)
         themeButton.frame = NSRect(x: w - 18 - 32, y: h - 18 - 32, width: 32, height: 32)
-        let restBottom = f.minY + RiseLayout.barHeight
+        let restBottom = f.minY + restingHeight
         let top = (sitesAt.map(\.maxY).max() ?? restBottom) + (sitesAt.isEmpty ? RiseLayout.barToSites : 26)
         // Line Under the Search: under the sites (or the bar), while it clears the foot.
         let lineW = min(whatsNewLine.fittingWidth, max(0, w - 48))

@@ -156,9 +156,11 @@ final class SpaceColumnView: NSView {
         // with no favorites, and its tabs 1.5 pt closer under it.
         let blank = store.isBlank(space: spaceID)
         let base = tiles ?? (blank ? -13 : -8)
-        set(header, NSRect(x: 8, y: base + 8, width: w - 16, height: header.isHidden ? 0 : 36))
+        // Dia's private header keeps its centre, but the first action sits 7 pt closer to it.
+        let compact = ui.viaPrivateSidebar
+        set(header, NSRect(x: 8, y: base + (compact ? 12 : 8), width: w - 16, height: header.isHidden ? 0 : compact ? 28 : 36))
         // The list's line sits 11.5 pt into it (3 pt inset, then halfway down the 18 pt divider).
-        let top = base + (!header.isHidden ? (blank ? 41.5 : 43) : tiles == nil ? 4 : 7)
+        let top = base + (!header.isHidden ? (compact ? 36 : blank ? 41.5 : 43) : tiles == nil ? 4 : 7)
         set(list, NSRect(x: 0, y: top, width: w, height: max(0, bounds.height - top)))
     }
 }
@@ -239,7 +241,8 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         wantsLayer = true
         layer?.cornerRadius = 12
         // Pixel-fitted to Arc's 2x capture (chevron.down 12.5 bold, ellipsis 13 semibold; #57).
-        chevron.image = SidebarSymbols.image("chevron.down", size: 12.5, weight: .bold)
+        chevron.image = ui.viaPrivateSidebar ? SidebarSymbols.image("chevron.down", size: 10, weight: .semibold)
+            : SidebarSymbols.image("chevron.down", size: 12.5, weight: .bold)
         chevron.frame = NSRect(x: 0, y: 0, width: 20, height: 20)
         chevronBox.addSubview(chevron)
         done.stringValue = L10n.tr("Done")
@@ -287,11 +290,20 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         let wasCollapsed = collapsed
         observation.track({
             guard let space = store.space(spaceID) else { return }
+            colors = SidebarColors(ui.shownPalette(of: space))
+            if ui.viaPrivateSidebar {
+                title.stringValue = L10n.language == "en" ? "Recents" : L10n.tr("Recent")
+                collapsed = ui.recentsCollapsed
+                setAccessibilityElement(true)
+                setAccessibilityRole(.disclosureTriangle)
+                setAccessibilityLabel(title.stringValue)
+                setAccessibilityValue(!collapsed)
+                return
+            }
             emoji.stringValue = space.emoji
             symbol.image = SpaceIconImage.glyph(for: space, points: 13)
             title.stringValue = space.title
             blank = space.standaloneWindowID != nil
-            colors = SidebarColors(ui.shownPalette(of: space))
             collapsed = store.isPinnedCollapsed(spaceID)
             hasPinned = store.item(space.pinnedContainerID)?.children.isEmpty == false
             hide = store.hidesSpaceHeader(spaceID)
@@ -310,13 +322,13 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         done.textColor = colors.textTertiary
         chevron.contentTintColor = colors.textSecondary
         more.tint = colors.textSecondary
-        let showsChevron = look.showsChevron
+        let showsChevron = ui.viaPrivateSidebar ? hovering || collapsed : look.showsChevron
         chevron.alphaValue = showsChevron ? 1 : 0
         emoji.alphaValue = showsChevron ? 0 : 1
         symbol.alphaValue = showsChevron ? 0 : 1
         symbol.contentTintColor = colors.textSecondary
         more.colors = colors
-        more.isHidden = !lit || renameField != nil || blank || dropTargeted
+        more.isHidden = ui.viaPrivateSidebar || !lit || renameField != nil || blank || dropTargeted
         done.isHidden = renameField == nil
         moveTo.textColor = colors.textTertiary
         moveTo.isHidden = !blank || !(columnHovering || hovering || menuOpen)
@@ -392,7 +404,7 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         symbol.frame = iconRect
         // Turned right, Arc's chevron sits a little higher than chevron.down turned about its centre.
         let (cx, cy): (CGFloat, CGFloat) = collapsed ? (18.5, h / 2 - 0.25) : (18.25, h / 2 + 0.5)
-        chevronBox.frame = NSRect(x: cx - 10, y: cy - 10, width: 20, height: 20)
+        chevronBox.frame = NSRect(x: ui.viaPrivateSidebar ? w - 26 : cx - 10, y: cy - 10, width: 20, height: 20)
         more.frame = NSRect(x: w - 18.5 - 12, y: (h - 24) / 2 + 0.5, width: 24, height: 24)
         let dw = ceil(done.attributedStringValue.size().width) + 2 * SidebarText.inset
         let dh = done.intrinsicContentSize.height
@@ -402,7 +414,7 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         moveTo.frame = NSRect(x: w - BlankHeader.moveToEnd - mw + SidebarText.inset, y: (h - mh) / 2, width: mw, height: mh)
         let glyphs = moveTo.frame.insetBy(dx: SidebarText.inset, dy: 0)
         moveToPill.frame = NSRect(x: glyphs.minX - 11, y: (h - 27.5) / 2, width: glyphs.width + 23.5, height: 27.5)
-        let x: CGFloat = blank || !look.showsIconBox ? BlankHeader.titleX : 36
+        let x: CGFloat = ui.viaPrivateSidebar || blank || !look.showsIconBox ? BlankHeader.titleX : 36
         let end = blank ? (moveTo.isHidden ? w - 8.5 : moveTo.frame.minX - 6)
             : renameField != nil ? done.frame.minX - 6 : (more.isHidden ? w - 8.5 : w - 18.5 - 13 - 2)
         let th = title.intrinsicContentSize.height
@@ -417,6 +429,7 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
     /// The rows a drag of `id` pins when let go on this name, or nil when the name doesn't take it: the pinned tabs
     /// collapsed, and a Today tab (with the other picks) of this space dragged (CollapsedPinnedDrop).
     func dropRows(for id: UUID) -> [UUID]? {
+        guard !ui.viaPrivateSidebar else { return nil }
         let section: CollapsedPinnedDrop.Section? = store.item(id) == nil ? nil
             : store.isFavorite(id) ? .favorites : store.isPinned(id) ? .pinned : .today
         guard CollapsedPinnedDrop.accepts(pinnedCollapsed: collapsed, blankWindow: blank, dragged: section,
@@ -494,9 +507,18 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
         if event.trackingArea === columnTracking { columnHovering = false } else { hovering = false }
     }
     override func mouseDown(with event: NSEvent) {}
+    override func accessibilityPerformPress() -> Bool {
+        guard ui.viaPrivateSidebar else { return super.accessibilityPerformPress() }
+        ui.recentsCollapsed.toggle()
+        return true
+    }
     override func mouseUp(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         guard bounds.contains(p) else { return }
+        if ui.viaPrivateSidebar {
+            ui.recentsCollapsed.toggle()
+            return
+        }
         // A Blank Window has nothing pinned to collapse; its one button is "Move to…".
         if blank {
             if !moveTo.isHidden, moveTo.frame.insetBy(dx: -6, dy: -6).contains(p) { showMenu(event) }
@@ -576,7 +598,7 @@ final class SpaceHeaderView: NSView, NSTextFieldDelegate {
     // MARK: Rename (Arc: isEditingSpaceHeader, "Sidebar space header done button")
 
     func beginRename() {
-        guard renameField == nil, let space = store.space(spaceID) else { return }
+        guard !ui.viaPrivateSidebar, renameField == nil, let space = store.space(spaceID) else { return }
         let f = NSTextField(string: space.title)
         f.isBordered = false
         f.drawsBackground = false

@@ -1,0 +1,21 @@
+# ViaTest. Exercise the live AppKit hierarchy without reading page or profile data.
+budget rss=900 stalls50=20
+seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":true,"pageMargin":5,"searchSuggestions":false,"newTabOpens":"homePage"}
+cra://debug?windowSize=1400x880
+wait 2
+cra://debug?viaHome=normal
+expect-log Via home normal: private=0 chipHeight=32 boxCentre=\d+ topFromMid=-99 shown=1 .*box=652x112
+cra://action/toggleSidebar
+wait 1
+cra://debug?viaHome=toggled
+expect-log Via home toggled: private=0 chipHeight=32 boxCentre=\d+ topFromMid=-99 shown=1 .*box=652x112
+cra://action/newIncognitoWindow
+wait 2
+cra://debug?windowSize=1400x880
+wait 1
+cra://debug?viaHome=private
+expect-log Via home private: private=1 chipHeight=0 boxCentre=\d+ topFromMid=-99 shown=1 .*box=652x112
+cra://action/closeWindow
+wait 1
+cra://debug?viaHome=return
+expect-log Via home return: private=0 chipHeight=32 boxCentre=\d+ topFromMid=-99 shown=1 .*box=652x112

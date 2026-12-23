@@ -2185,6 +2185,7 @@ final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
 
     override init(key: SpaceListView.RowKey, list: SpaceListView, colors: SidebarColors) {
         super.init(key: key, list: list, colors: colors)
+        if list.ui.viaPrivateSidebar { titleLabel.font = NewTabRowView.privateFont }
         addSubview(favicon)
         addSubview(slash)
         addSubview(titleLabel)
@@ -4347,6 +4348,29 @@ final class InstantLinksRowView: SidebarRowView {
 }
 
 final class NewTabRowView: SidebarRowView {
+    // The existing localized "New" is a release badge. Use the tab label in other languages.
+    static var privateTitle: String { L10n.language == "en" ? "New" : L10n.tr("New Tab") }
+    static var privateFont: NSFont { .systemFont(ofSize: SidebarDensitySetting.current.spaceNameSize, weight: .medium) }
+    static let privateMark: NSImage = {
+        let image = NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
+            let path = NSBezierPath()
+            path.move(to: .init(x: 1.8, y: 14))
+            path.curve(to: .init(x: 8, y: 1.6), controlPoint1: .init(x: -2.2, y: 8.4), controlPoint2: .init(x: 2, y: 1.6))
+            path.curve(to: .init(x: 14.2, y: 14), controlPoint1: .init(x: 14, y: 1.6), controlPoint2: .init(x: 18.2, y: 8.4))
+            path.curve(to: .init(x: 1.8, y: 14), controlPoint1: .init(x: 13.2, y: 14.8), controlPoint2: .init(x: 8, y: 11))
+            NSColor.black.withAlphaComponent(0.55).setFill()
+            path.fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
+    private var restingTitle: String { list?.ui.viaPrivateSidebar == true ? Self.privateTitle : L10n.tr("New Tab") }
+    private var restingIcon: NSImage? {
+        if key == .privateHome { return Self.privateMark }
+        return list?.ui.viaPrivateSidebar == true ? SidebarSymbols.image("plus", size: 12, weight: .medium) : Self.plusImage
+    }
     private let plus = NSImageView()
     private let label = NSTextField.sidebarLabel(size: CraMetrics.titleSize)
     /// Zen's ⌘ + New Tab: the clipboard's text under "Paste and Search", in Arc's 11 pt second line.
@@ -4361,9 +4385,10 @@ final class NewTabRowView: SidebarRowView {
     override init(key: SpaceListView.RowKey, list: SpaceListView, colors: SidebarColors) {
         super.init(key: key, list: list, colors: colors)
         // Arc's plus, fitted pixel by pixel at 1x and 2x.
-        plus.image = Self.plusImage
+        plus.image = restingIcon
         plus.imageScaling = .scaleNone
-        label.stringValue = L10n.tr("New Tab")
+        label.stringValue = restingTitle
+        if list.ui.viaPrivateSidebar { label.font = Self.privateFont }
         preview.lineBreakMode = .byTruncatingTail
         preview.isHidden = true
         addSubview(plus)
@@ -4371,7 +4396,8 @@ final class NewTabRowView: SidebarRowView {
         addSubview(preview)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel(L10n.tr("New Tab"))
+        setAccessibilityLabel(key == .privateHome ? restingTitle : L10n.tr("New Tab"))
+        if key == .privateHome { setAccessibilitySelected(true) }
         refreshColors()
     }
 
@@ -4441,6 +4467,7 @@ final class NewTabRowView: SidebarRowView {
     override func hoverChanged() {
         super.hoverChanged()
         refreshColors()
+        guard key != .privateHome else { return }
         if isHovered, flagsMonitor == nil {
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] e in
                 self?.checkClipboard(e.modifierFlags)
@@ -4483,8 +4510,8 @@ final class NewTabRowView: SidebarRowView {
     private func show(_ p: ClipboardPaste?) {
         guard p != paste else { return }
         paste = p
-        plus.image = p == nil ? Self.plusImage : Self.clipboardImage
-        label.stringValue = p?.title ?? L10n.tr("New Tab")
+        plus.image = p == nil ? restingIcon : Self.clipboardImage
+        label.stringValue = p?.title ?? restingTitle
         preview.stringValue = p?.text?.replacingOccurrences(of: "\n", with: " ") ?? ""
         preview.isHidden = preview.stringValue.isEmpty
         setAccessibilityLabel(label.stringValue)
@@ -4495,6 +4522,7 @@ final class NewTabRowView: SidebarRowView {
         super.layout()
         let h = bounds.height
         plus.frame = NSRect(x: CraMetrics.rowLeading, y: 0, width: CraMetrics.favicon, height: h)
+        if key == .privateHome { plus.frame = plus.frame.insetBy(dx: -1, dy: 0) }
         let th = label.intrinsicContentSize.height
         let x = CraMetrics.rowLeading + CraMetrics.favicon + 8
         let w = max(0, bounds.width - 10 - x) + 2 * SidebarText.inset
@@ -4506,6 +4534,12 @@ final class NewTabRowView: SidebarRowView {
         let top = (h - th - ph) / 2
         label.frame = arcTitleFrame(NSRect(x: x - SidebarText.inset, y: top, width: w, height: th))
         preview.frame = NSRect(x: x - SidebarText.inset, y: label.frame.maxY, width: w, height: ph)
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let list else { return false }
+        list.actions.openCommandBar(.newTab)
+        return true
     }
 
     override func click(_ event: NSEvent, at point: NSPoint) {

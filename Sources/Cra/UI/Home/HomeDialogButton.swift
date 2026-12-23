@@ -38,7 +38,8 @@ final class HomeDialogButton: NSView {
     override var isFlipped: Bool { true }
 
     /// The button's width at its title (or, compact, its arrow).
-    private var roundGo: Bool { role == .go && (ViaBuild.enabled || ViaBuild.preview) }
+    private var via: Bool { ViaBuild.enabled || ViaBuild.preview }
+    private var roundGo: Bool { role == .go && via }
     var fittingWidth: CGFloat { roundGo ? Self.height : ceil(host.fittingSize.width) }
 
     /// The compact chip's width: the arrow alone.
@@ -73,6 +74,22 @@ final class HomeDialogButton: NSView {
     }
 
     private func update() {
+        if via && role == .chip {
+            let label = HStack(spacing: 6) {
+                Image(systemName: "plus")
+                if !compact { Text(title).lineLimit(1) }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(light ? Color.black.opacity(0.76) : Color.white.opacity(0.83))
+            .padding(.horizontal, compact ? 0 : 12)
+            .frame(minWidth: Self.height, minHeight: Self.height)
+            .overlay(Capsule().strokeBorder((light ? Color.black : .white).opacity(0.19)))
+            .contentShape(Capsule())
+            host.rootView = AnyView(Button(action: { [weak self] in self?.onPress?() }) { label }
+                .buttonStyle(.plain).disabled(!enabled).accessibilityLabel(title).fixedSize())
+            superview?.needsLayout = true
+            return
+        }
         if roundGo {
             let icon = Image(systemName:"arrow.up").font(.system(size:16,weight:.semibold))
                 .frame(width:Self.height,height:Self.height)
