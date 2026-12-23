@@ -152,7 +152,8 @@ private struct SourceStep: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             StepHeader(title: L10n.tr("Import now to get connected"),
-                       subtitle: L10n.tr("Import once and stay in your flow. Your spaces, tabs, folders and extensions come with you."), c: c)
+                       subtitle: ViaBuild.enabled ? "选择要导入的空间和书签。Via 不导入密码或登录状态。"
+                           : L10n.tr("Import once and stay in your flow. Your spaces, tabs, folders and extensions come with you."), c: c)
             let cols = [GridItem(.fixed(ImportMetrics.card.width), spacing: ImportMetrics.gap),
                         GridItem(.fixed(ImportMetrics.card.width))]
             // Three rows of cards fit, and a fourth shows its top past the soft edge, so the list reads as one that
@@ -204,7 +205,8 @@ private struct SpacesStep: View {
         ZStack(alignment: .topLeading) {
             BackLink(c: c) { model.go(.source) }
             StepHeader(title: L10n.tr("Select spaces to import"),
-                       subtitle: model.source?.kind == .bookmarksFile ? L10n.tr("Your bookmarks come over as one space, with their folders.")
+                       subtitle: model.usesBookmarksFile ? L10n.tr("Your bookmarks come over as one space, with their folders.")
+                           : ViaBuild.enabled ? "将所选空间的标签和文件夹导入 Via。"
                            : L10n.tr("We'll import your \(name) spaces, tabs, and folders to Cra."), c: c)
             ImportList {
                 VStack(alignment: .leading, spacing: 8) {
@@ -221,10 +223,16 @@ private struct SpacesStep: View {
                             RowTitle(title: sp.title, caption: L10n.plural("%lld tabs", sp.itemCount), c: c)
                         }
                     }
-                    if let plan, !plan.favorites.isEmpty || !plan.archive.isEmpty || model.includeSettings {
+                    if let plan, !plan.favorites.isEmpty || !plan.archive.isEmpty || !plan.settings.isEmpty || model.offersHistory {
                         Text(L10n.tr("Also bring over"))
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(c.caption)
                             .padding(.top, 8).padding(.leading, 2)
+                        if model.offersHistory {
+                            SelectableRow(c: c, checked: model.includeHistory, toggle: { model.includeHistory.toggle() }) {
+                                RowSymbol(name: "clock", c: c)
+                                RowTitle(title: "浏览历史", caption: "包含所选空间所属 Profile 的全部访问记录", c: c)
+                            }
+                        }
                         if !plan.favorites.isEmpty {
                             SelectableRow(c: c, checked: model.includeFavorites, toggle: { model.includeFavorites.toggle() }) {
                                 RowSymbol(name: "star.fill", c: c)

@@ -194,7 +194,7 @@ struct ProfilesPane: View {
                     dataRow(page, profileID: profileID)
                 }
             }
-            if profileID == nil, ArcProfileRebuilder.isAvailable {
+            if !ViaBuild.enabled, profileID == nil, ArcProfileRebuilder.isAvailable {
                 // Spaces an Arc import left on Default, back on their Arc profiles (#131).
                 Button(L10n.tr("Rebuild from Arc…")) { actions.rebuildArcProfiles() }
                     .help(L10n.tr("Put spaces imported from Arc back on the profiles they use in Arc, with their sign-ins and extensions."))

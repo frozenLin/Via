@@ -17,7 +17,7 @@ enum BookmarksFileError: LocalizedError {
 enum BookmarksFileImporter {
     static func read(_ url: URL) throws -> SafariExport {
         guard ["html", "htm"].contains(url.pathExtension.lowercased()) else { throw BookmarksFileError.unsupported }
-        guard let data = try? Data(contentsOf: url) else { throw SafariExportError.invalid }
+        guard let data = BrowserImportPolicy.read(url) else { throw SafariExportError.invalid }
         guard let html = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { throw SafariExportError.invalid }
         var skipped: [ImportSkip] = []
         let (favorites, folders) = SafariImporter.bookmarks(html: html, barLeads: true, skip: { skipped.append($0) })

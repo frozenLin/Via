@@ -31,6 +31,7 @@ enum NativeMessagingHosts {
     }
 
     static func link(into profileRoot: URL) {
+        guard BrowserImportPolicy.legacy else { return }
         let fm = FileManager.default
         let dest = profileRoot.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
         try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
@@ -81,6 +82,7 @@ enum NativeMessagingHosts {
     /// (the app's), set here as the switch changes, and runs on the queue after the first.
     @MainActor
     static func relink(into profileRoot: URL, clock: Scheduler) {
+        guard BrowserImportPolicy.legacy else { return }
         relinkQueue.async {
             link(into: profileRoot)
             endHelpersOfUnlinkedHosts(in: profileRoot, signal: SIGTERM)
@@ -138,6 +140,7 @@ enum NativeMessagingHosts {
     /// manifests link at once (Chromium reads them each time an extension connects) and at
     /// every launch after. The link runs on the queue `relink` uses, so it never runs beside one.
     static func recordImport(from source: ImportSource, into profileRoot: URL) {
+        guard BrowserImportPolicy.legacy else { return }
         let before = importedBrowsers()
         let after = before.adding(source.id)
         guard after != before else { return }
@@ -150,6 +153,7 @@ enum NativeMessagingHosts {
     /// The launch-time link passes Cra's own links (`migratingFrom`) and writes the result, so the
     /// file exists from the first launch on.
     static func importedBrowsers(migratingFrom links: [URL]? = nil) -> ImportedBrowsers {
+        guard BrowserImportPolicy.legacy else { return ImportedBrowsers() }
         if let data = try? Data(contentsOf: importedFile),
            let list = try? JSONDecoder().decode(ImportedBrowsers.self, from: data) { return list }
         guard let links else { return ImportedBrowsers() }

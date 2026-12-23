@@ -1,4 +1,45 @@
 import AppKit
+import Darwin
+
+/// Only upstream Cra supports transferring credentials, cross-browser native
+/// messaging and background lookups. Via imports the data explicitly selected.
+enum BrowserImportPolicy {
+    static let legacy: Bool = {
+        switch Bundle.main.bundleIdentifier {
+        case "dk.kildahl.cra", "dk.kildahl.cra.dev": return true
+        case nil: return Bundle.main.bundleURL.pathExtension != "app"  // standalone store test harnesses
+        default: return false
+        }
+    }()
+
+    /// Read and copy through the same descriptor we checked, including SQLite sidecars.
+    private static func input(_ file: URL) throws -> FileHandle {
+        guard file.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
+        let fd = open(file.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { throw CocoaError(.fileReadNoPermission) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1
+        else { throw CocoaError(.fileReadNoPermission) }
+        return handle
+    }
+
+    static func read(_ file: URL) -> Data? {
+        if legacy { return try? Data(contentsOf: file) }
+        return try? input(file).readToEnd()
+    }
+
+    static func copySnapshotFile(_ file: URL, to destination: URL) throws {
+        if legacy { return try FileManager.default.copyItem(at: file, to: destination) }
+        let source = try input(file)
+        defer { try? source.close() }
+        let out = open(destination.path, O_WRONLY | O_CLOEXEC | O_CREAT | O_EXCL, 0o600)
+        guard out >= 0 else { throw CocoaError(.fileWriteNoPermission) }
+        defer { close(out) }
+        guard fcopyfile(source.fileDescriptor, out, nil, copyfile_flags_t(COPYFILE_DATA)) == 0
+        else { throw CocoaError(.fileReadUnknown) }
+    }
+}
 
 /// A browser the import can read: Dia's list (Arc, Brave, Chrome, Edge,
 /// Firefox, Opera, Opera GX, Safari) plus Dia itself, Vivaldi, Chromium, Helium, Yab, Ardia, Phi, Crest and Zen.
@@ -168,7 +209,7 @@ struct ImportSource: Identifiable, Hashable {
 
     /// Chromium profiles whose passwords and cookies can come over.
     var credentialProfiles: [ChromiumProfile] {
-        guard keychainService != nil else { return [] }
+        guard BrowserImportPolicy.legacy, keychainService != nil else { return [] }
         let profiles = ChromiumImporter.profiles(userData: dataDir)
         // Yab, Ardia and Crest name their Chromium folders by an id, shown here by the space's name;
         // Yab never uses Default. Crest browses each space in its own "Crest-<id>": its Default and

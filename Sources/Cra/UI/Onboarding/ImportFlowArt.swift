@@ -63,7 +63,7 @@ struct ImportArtPanel: View {
             case .unlock, .safariExport, .passwordsFile, .credentialsResult:
                 // A bookmarks file brings bookmarks only, no passwords (#928).
                 KeyArt(colors: colors, accent: accent(model.previewTheme),
-                       symbol: model.source?.kind == .bookmarksFile ? "bookmark.fill" : "key.fill")
+                       symbol: model.usesBookmarksFile ? "bookmark.fill" : "key.fill")
             case .pinnedTabs:
                 WindowMock(theme: theme, colors: colors) {
                     PlaceholderSidebar(theme: theme)

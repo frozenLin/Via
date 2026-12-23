@@ -270,8 +270,8 @@ enum ArcImporter {
     /// a theme with its own pad, or when Arc isn't here or none of its spaces has these colours. Read when Edit Theme
     /// Color… opens, so a launch never reads Arc's file for it.
     static func pad(for theme: SpaceTheme) -> ThemePad? {
-        guard theme.key == nil, !theme.solid,
-              let data = try? Data(contentsOf: supportDir.appendingPathComponent("StorableSidebar.json")) else { return nil }
+        guard BrowserImportPolicy.legacy, theme.key == nil, !theme.solid,
+              let data = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableSidebar.json")) else { return nil }
         return ArcThemeImport.pad(for: theme, inSidebar: data)
     }
 
@@ -279,7 +279,7 @@ enum ArcImporter {
     /// host's from the Favicons databases there. Rebuild from Arc reads only the spaces and skips them.
     static func plan(favicons userData: URL? = nil) throws -> ImportPlan {
         let url = supportDir.appendingPathComponent("StorableSidebar.json")
-        guard let data = try? Data(contentsOf: url) else { throw ImportError.notFound("Arc") }
+        guard let data = BrowserImportPolicy.read(url) else { throw ImportError.notFound("Arc") }
         var plan = try plan(sidebar: data)
         if let userData { ImportFavicons.attach(to: &plan, folder: "cra-arc-favicons", from: ImportSource.Kind.arc.iconStores(dataDir: userData)) }
         return plan
@@ -288,8 +288,8 @@ enum ArcImporter {
     /// The plan from a StorableSidebar.json's contents, a StorableArchiveItems.json's and a
     /// StorableCommandBarAdditionalRanking.json's (favicons and profiles still come from `supportDir`).
     static func plan(sidebar data: Data,
-                     archive: Data? = try? Data(contentsOf: supportDir.appendingPathComponent("StorableArchiveItems.json")),
-                     ranking: Data? = try? Data(contentsOf: supportDir.appendingPathComponent("StorableCommandBarAdditionalRanking.json"))) throws -> ImportPlan {
+                     archive: Data? = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableArchiveItems.json")),
+                     ranking: Data? = BrowserImportPolicy.legacy ? BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableCommandBarAdditionalRanking.json")) : nil) throws -> ImportPlan {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sidebar = root["sidebar"] as? [String: Any],
               let containers = sidebar["containers"] as? [[String: Any]] else { throw ImportError.unreadable("Arc's sidebar") }
@@ -427,7 +427,7 @@ enum ArcImporter {
         }
 
         // Settings
-        if let wdata = try? Data(contentsOf: supportDir.appendingPathComponent("StorableWindows.json")),
+        if let wdata = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableWindows.json")),
            let wroot = try? JSONSerialization.jsonObject(with: wdata) as? [String: Any],
            let prefs = wroot["sidebarViewPreferences"] as? [String: Any], let w = prefs["sidebarWidth"] as? Double {
             plan.settings.sidebarWidth = w
@@ -439,7 +439,7 @@ enum ArcImporter {
         plan.settings.toolbarShowsFullURL = showsFullURL
         plan.settings.siteProfiles = siteProfileFolders.sorted { $0.key < $1.key }.map { ImportedSiteProfile(site: $0.key, folder: $0.value) }
         plan.settings.habits = ArcHabitsImport.values(in: habitPreferences)
-        if let ldata = try? Data(contentsOf: supportDir.appendingPathComponent("StorableLinkRouting.json")),
+        if let ldata = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableLinkRouting.json")),
            let lroot = try? JSONSerialization.jsonObject(with: ldata) as? [String: Any] {
             plan.settings.defaultLinkDestination = linkDestination(lroot["defaultDestination"], spaceTitles: spaceTitleByID)
             plan.settings.linkRoutes = (lroot["rules"] as? [[String: Any]] ?? []).compactMap { linkRoute($0, spaceTitles: spaceTitleByID) }
@@ -524,6 +524,7 @@ enum DiaImporter {
     /// sidebar database throws rather than fall back to those stale files. The sidebar database and
     /// favicons come from `userData`, the older files and the archive from `dir`.
     static func plan(secret: String? = nil, supportDir dir: URL = DiaImporter.supportDir, userData: URL = DiaImporter.userData) throws -> ImportPlan {
+        guard secret == nil || BrowserImportPolicy.legacy else { throw CredentialImportError.disabled }
         guard isAvailable else { throw ImportError.notFound("Dia") }
         var plan = ImportPlan(source: "Dia")
         if let secret, hasEncryptedSidebar(userData: userData) {
@@ -539,7 +540,7 @@ enum DiaImporter {
 
     private static func addLegacySidebar(to plan: inout ImportPlan, supportDir: URL, userData: URL) {
         // Open tabs and the favorites container.
-        if let data = try? Data(contentsOf: supportDir.appendingPathComponent("StorableProfileContainers.json")),
+        if let data = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableProfileContainers.json")),
            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let containers = root["containers"] as? [[String: Any]] {
             var openTabs: [ImportedItem] = [], openSkipped: [ImportSkip] = []
@@ -570,7 +571,7 @@ enum DiaImporter {
         let profiles = (try? FileManager.default.contentsOfDirectory(atPath: userData.path)) ?? []
         for prof in profiles where prof == "Default" || prof.hasPrefix("Profile ") {
             let bm = supportDir.appendingPathComponent("User Data/\(prof)/Bookmarks")
-            guard let data = try? Data(contentsOf: bm), let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            guard let data = BrowserImportPolicy.read(bm), let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let roots = root["roots"] as? [String: Any], let bar = roots["bookmark_bar"] as? [String: Any] else { continue }
             // The tile a bookmark left out is listed on: favorites for the bar's own and its Favorites folder's.
             var kind = ImportKind.tabs, refused: [ImportSkip] = []
@@ -619,7 +620,7 @@ enum DiaImporter {
 
     private static func addArchive(to plan: inout ImportPlan, supportDir: URL) {
         // Auto-archive store (best effort; shape varies between Dia versions).
-        if let data = try? Data(contentsOf: supportDir.appendingPathComponent("StorableAutoArchive.json")),
+        if let data = BrowserImportPolicy.read(supportDir.appendingPathComponent("StorableAutoArchive.json")),
            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let containers = root["containers"] as? [[String: Any]] {
             for c in containers {

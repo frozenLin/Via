@@ -39,7 +39,7 @@ enum ChromiumImporter {
 
     /// Local State's profile.info_cache: the name the browser shows for each profile folder.
     static func profileNames(userData: URL) -> [String: String] {
-        guard let data = try? Data(contentsOf: userData.appendingPathComponent("Local State")),
+        guard let data = BrowserImportPolicy.read(userData.appendingPathComponent("Local State")),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let cache = (root["profile"] as? [String: Any])?["info_cache"] as? [String: Any] else { return [:] }
         return cache.compactMapValues { ($0 as? [String: Any])?["name"] as? String }
@@ -49,8 +49,9 @@ enum ChromiumImporter {
     /// AccountBookmarks and its passwords in "Login Data For Account", and has kept cookies
     /// under Network/ since Chrome 96; every profile has Preferences.
     private static func hasData(_ dir: URL) -> Bool {
-        ["Preferences", "Bookmarks", "AccountBookmarks", "History", "Network/Cookies", "Cookies", "Login Data", "Login Data For Account"]
-            .contains { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) }
+        var files = ["Preferences", "Bookmarks", "AccountBookmarks", "History", "Sessions", "Current Session"]
+        if BrowserImportPolicy.legacy { files += ["Network/Cookies", "Cookies", "Login Data", "Login Data For Account"] }
+        return files.contains { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) }
     }
 
     // MARK: Plan
@@ -83,7 +84,7 @@ enum ChromiumImporter {
     }
 
     private static func bookmarks(file: URL, skip: (ImportSkip) -> Void) -> (bar: [ImportedItem], other: [ImportedItem]) {
-        guard let data = try? Data(contentsOf: file),
+        guard let data = BrowserImportPolicy.read(file),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let roots = root["roots"] as? [String: Any] else {
             if FileManager.default.fileExists(atPath: file.path) { skip(.unreadable("Bookmarks", file: file.path)) }
@@ -126,7 +127,7 @@ enum ChromiumImporter {
             .sorted { (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) ?? .distantPast
                 > (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) ?? .distantPast }
         let file = candidates.first ?? dir.appendingPathComponent("Current Session")
-        guard let data = try? Data(contentsOf: file) else {
+        guard let data = BrowserImportPolicy.read(file) else {
             if FileManager.default.fileExists(atPath: file.path) { skip(.unreadable("Open tabs", file: file.path)) }
             return []
         }
@@ -265,6 +266,7 @@ enum ChromiumImporter {
     /// browser's Keychain secret (one macOS password prompt per browser).
     static func credentials(browser: String, profiles: [ChromiumProfile], keychainService: String, keychainAccount: String,
                             cookies: Bool, passwords: Bool) throws -> ImportedCredentials {
+        guard BrowserImportPolicy.legacy else { throw CredentialImportError.disabled }
         guard let secret = ChromiumCrypto.keychainSecret(service: keychainService, account: keychainAccount) else {
             throw CredentialImportError.keychainDenied(browser)
         }
@@ -274,6 +276,7 @@ enum ChromiumImporter {
     /// The same with a secret already read (Dia's sidebar needs it too: one prompt for both).
     static func credentials(browser: String, profiles: [ChromiumProfile], secret: String,
                             cookies: Bool, passwords: Bool) throws -> ImportedCredentials {
+        guard BrowserImportPolicy.legacy else { throw CredentialImportError.disabled }
         let key = ChromiumCrypto.key(fromSecret: secret)
         var out = ImportedCredentials()
         var readAny = false

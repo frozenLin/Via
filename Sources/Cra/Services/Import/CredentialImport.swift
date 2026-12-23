@@ -66,11 +66,13 @@ struct ImportedCredentials {
 }
 
 enum CredentialImportError: LocalizedError {
+    case disabled
     case keychainDenied(String)
     case unreadable(String)
     case primaryPassword(String)
     var errorDescription: String? {
         switch self {
+        case .disabled: return "Via 不导入其他浏览器的密码或登录状态。"
         case .keychainDenied(let s): return "macOS did not unlock \(s)'s data."
         case .unreadable(let s): return L10n.tr("Could not read \(s)'s passwords and cookies.")
         case .primaryPassword(let s): return "\(s) is protected by a primary password; turn it off in \(s) to import passwords."
@@ -133,6 +135,7 @@ enum ChromiumCrypto {
     /// password (Dia: "macOS will ask for your computer password"), so call
     /// this off the main thread.
     static func keychainSecret(service: String, account: String) -> String? {
+        guard BrowserImportPolicy.legacy else { return nil }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account, kSecReturnData as String: true,
                                     kSecMatchLimit as String: kSecMatchLimitOne]
@@ -153,12 +156,16 @@ final class SQLiteSnapshot {
 
     init?(copying url: URL) {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else { return nil }
+        guard url.isFileURL, fm.fileExists(atPath: url.path) else { return nil }
+        if !BrowserImportPolicy.legacy,
+           ["cookies", "login data", "login data for account", "web data", "account web data",
+            "extension cookies", "safe browsing cookies", "cookies.sqlite"].contains(url.lastPathComponent.lowercased()) { return nil }
         dir = fm.temporaryDirectory.appendingPathComponent("cra-import-\(UUID().uuidString)", isDirectory: true)
         do {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             for suffix in ["", "-wal", "-shm", "-journal"] where fm.fileExists(atPath: url.path + suffix) {
-                try fm.copyItem(atPath: url.path + suffix, toPath: dir.appendingPathComponent(url.lastPathComponent + suffix).path)
+                let source = URL(fileURLWithPath: url.path + suffix)
+                try BrowserImportPolicy.copySnapshotFile(source, to: dir.appendingPathComponent(source.lastPathComponent))
             }
         } catch {
             try? fm.removeItem(at: dir)
@@ -296,12 +303,13 @@ enum CredentialImport {
     }
 
     static var pendingFile: URL { AppPaths.file("pending-credentials.json") }
-    static var hasPending: Bool { FileManager.default.fileExists(atPath: pendingFile.path) }
+    static var hasPending: Bool { BrowserImportPolicy.legacy && FileManager.default.fileExists(atPath: pendingFile.path) }
 
     /// Adds to whatever is already staged, each row for the Cra profile `profiles` maps its
     /// source profile to; returns false when nothing could be written.
     @discardableResult
     static func stage(_ creds: ImportedCredentials, profiles: ImportProfileMap = ImportProfileMap()) -> Bool {
+        guard BrowserImportPolicy.legacy else { return false }
         guard !creds.isEmpty else { return true }
         guard let key = SafeStorage.key else { return false }
         var pending = (try? Data(contentsOf: pendingFile)).flatMap { try? JSONDecoder().decode(Pending.self, from: $0) } ?? Pending()
@@ -332,6 +340,7 @@ enum CredentialImport {
     /// Rows staged before the profile moved to the Keychain secret (SafeStorage). Rows
     /// that don't decrypt with `old` (already moved by a run that failed later) stay.
     static func reencryptPending(from old: Data, to new: Data) -> Bool {
+        guard BrowserImportPolicy.legacy else { return false }
         guard let data = try? Data(contentsOf: pendingFile) else { return true }
         guard var pending = try? JSONDecoder().decode(Pending.self, from: data) else { return false }
         for i in pending.cookies.indices {
@@ -352,7 +361,7 @@ enum CredentialImport {
     /// are signed in from their first page. Rows stay in the file while their profile's databases
     /// are missing (no first run yet) or busy.
     static func applyPending(root: URL) {
-        guard let data = try? Data(contentsOf: pendingFile),
+        guard BrowserImportPolicy.legacy, let data = try? Data(contentsOf: pendingFile),
               var pending = try? JSONDecoder().decode(Pending.self, from: data),
               let key = SafeStorage.key else { return }
         let template = root.appendingPathComponent("Default", isDirectory: true)
@@ -383,6 +392,7 @@ enum CredentialImport {
     /// An empty database with `template`'s tables, indexes and meta rows (Chromium's schema
     /// version), for a profile Chromium has not opened yet. Nothing when `url` exists.
     static func createDatabase(_ url: URL, like template: URL) {
+        guard BrowserImportPolicy.legacy else { return }
         let fm = FileManager.default
         guard !fm.fileExists(atPath: url.path), fm.fileExists(atPath: template.path) else { return }
         var source: OpaquePointer?
@@ -476,6 +486,7 @@ enum CredentialImport {
 
     /// Cookies were just written into this profile: the next launch checks them again (repairImportedCookies).
     static func cookiesImported(profileDir: URL) {
+        guard BrowserImportPolicy.legacy else { return }
         try? FileManager.default.removeItem(at: profileDir.appendingPathComponent(cookiesRepairedMarker))
     }
 
@@ -487,6 +498,7 @@ enum CredentialImport {
     /// Called from main.swift before Chromium starts. Once a profile's Cookies table is
     /// verified clean, a marker file skips future SQLite scans until another cookie import.
     static func repairImportedCookies(profileDir: URL) {
+        guard BrowserImportPolicy.legacy else { return }
         let fm = FileManager.default
         let marker = profileDir.appendingPathComponent(cookiesRepairedMarker)
         if fm.fileExists(atPath: marker.path) { return }

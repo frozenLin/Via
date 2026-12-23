@@ -82,6 +82,14 @@ final class ImportFlowModel {
 
     var includeSettings = true
 
+    var includeHistory = false
+    var offersHistory: Bool {
+        ViaBuild.enabled && !selectedSpaces.isEmpty && source?.kind.keepsTypedHistory == true
+    }
+    var usesBookmarksFile: Bool {
+        source?.kind == .bookmarksFile || (!BrowserImportPolicy.legacy && source?.kind == .safari)
+    }
+
     /// The space the preview shows: the last one hovered or toggled.
     var previewSpace: Int? {
         didSet { if previewSpace != oldValue { openPreviewFolders = [] } }
@@ -312,6 +320,7 @@ extension ImportFlowModel {
 
     private func load(_ s: ImportSource) {
         source = s
+        includeHistory = BrowserImportPolicy.legacy
         loadError = nil
         needsFullDiskAccess = s.needsFullDiskAccess
         credentials = ImportedCredentials()
@@ -332,10 +341,10 @@ extension ImportFlowModel {
                 }
             }
         }
-        credentialProfiles = ViaBuild.enabled ? [] : s.credentialProfiles
+        credentialProfiles = s.credentialProfiles
         selectedProfiles = Set(credentialProfiles.map(\.id))
         extensions = s.extensions()
-        selectedExtensions = Set(extensions.filter { $0.isEnabled && !ExtensionStore.isInstalled(id: $0.id) }.map(\.id))
+        selectedExtensions = ViaBuild.enabled ? [] : Set(extensions.filter { $0.isEnabled && !ExtensionStore.isInstalled(id: $0.id) }.map(\.id))
     }
 
     private func setPlan(_ p: ImportPlan) {
@@ -353,7 +362,7 @@ extension ImportFlowModel {
         guard canContinueFromSource, let source else { return }
         switch source.kind {
         case .safari, .bookmarksFile: go(.safariExport)
-        case .firefox, .zen: ViaBuild.enabled ? goToSpaces() : go(.passwordsFile)
+        case .firefox, .zen: BrowserImportPolicy.legacy ? go(.passwordsFile) : goToSpaces()
         case .arc, .dia, .yab, .ardia, .phi, .crest, .chromium: credentialProfiles.isEmpty ? goToSpaces() : go(.unlock)
         }
     }
@@ -365,6 +374,7 @@ extension ImportFlowModel {
 
     func toggleSpace(_ i: Int) {
         if selectedSpaces.contains(i) { selectedSpaces.remove(i) } else { selectedSpaces.insert(i) }
+        if ViaBuild.enabled { includeHistory = false }
         previewSpace = i
     }
 
@@ -400,14 +410,14 @@ extension ImportFlowModel {
     }
 
     /// Dia 1.55 encrypts its sidebar with the same Keychain secret as passwords and cookies.
-    var unlockReadsSidebar: Bool { source?.kind == .dia && DiaImporter.hasEncryptedSidebar }
+    var unlockReadsSidebar: Bool { BrowserImportPolicy.legacy && source?.kind == .dia && DiaImporter.hasEncryptedSidebar }
 
     /// Reads the Keychain secret (macOS asks for the login password) and
     /// decrypts the picked profiles' passwords and cookies, then moves on.
     func unlock() { unlock(profiles: credentialProfiles.filter { selectedProfiles.contains($0.id) }) }
 
     private func unlock(profiles: [ChromiumProfile]) {
-        guard !ViaBuild.enabled else { goToSpaces(); return }
+        guard BrowserImportPolicy.legacy else { goToSpaces(); return }
         guard let source, let service = source.keychainService, let account = source.keychainAccount, !unlocking else { return }
         let readsSidebar = unlockReadsSidebar
         guard !profiles.isEmpty || readsSidebar else { goToSpaces(); return }
@@ -458,13 +468,13 @@ extension ImportFlowModel {
     /// Firefox's (or Zen's) exported passwords CSV.
     func readExport(_ url: URL) {
         guard let source, !readingExport else { return }
-        if ViaBuild.enabled && source.kind != .bookmarksFile {
+        if !BrowserImportPolicy.legacy && !usesBookmarksFile {
             exportError = "Via 暂不读取可能包含密码的浏览器导出文件。请使用单独导出的 HTML 书签。"
             return
         }
         readingExport = true
         exportError = nil
-        let kind = source.kind
+        let kind = usesBookmarksFile ? ImportSource.Kind.bookmarksFile : source.kind
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) { () -> Result<SafariExport, Error> in
                 Result {
@@ -510,7 +520,7 @@ extension ImportFlowModel {
 
     /// Back to the step that produced the passwords, for "Try Again".
     func retryCredentials() {
-        guard let source else { return }
+        guard BrowserImportPolicy.legacy, let source else { return }
         credentialsStaged = false
         switch source.kind {
         case .safari, .bookmarksFile: go(.safariExport)
@@ -617,7 +627,7 @@ extension ImportFlowModel {
         importedSpaceID = result.spaceIDs.first
         importedProfiles = result.profiles
         // What was typed in the browser's profiles comes with their spaces, so ⌘T completes as it did there (#809).
-        if let source, source.kind.keepsTypedHistory {
+        if includeHistory, let source, source.kind.keepsTypedHistory {
             store.importTypedHistory(userData: source.dataDir, sources: result.historySources, kind: source.kind)
         }
         favicons.reset()
@@ -650,7 +660,7 @@ extension ImportFlowModel {
                 }
             }
             // After the extensions are in: a reload drops pins of extensions Cra doesn't have.
-            seedPinnedExtensions(profiles)
+            if !ViaBuild.enabled || importedExtensionCount > 0 { seedPinnedExtensions(profiles) }
             finished = true
         }
     }
@@ -716,7 +726,8 @@ extension ImportFlowModel {
     func loadPinCandidates() {
         guard !pinsLoaded else { return }
         pinsLoaded = true
-        let source = self.source?.kind.takesExportedFile == true || needsFullDiskAccess ? nil : self.source
+        // Via never suggests other profiles' top sites based on a space-scoped import.
+        let source = ViaBuild.enabled || self.source?.kind.takesExportedFile == true || needsFullDiskAccess ? nil : self.source
         let fromExport = exportTopSites
         let existing = Set(store.tabs(under: store.focusedSpace.favoritesContainerID).compactMap { $0.tab.flatMap { FaviconKey.key(for: $0.url) } })
         pinCandidates = Self.presetPins

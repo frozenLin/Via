@@ -193,9 +193,9 @@ struct ExportedFileStep: View {
     let c: ImportColors
     @State private var dropTargeted = false
 
-    private var isSafari: Bool { model.source?.kind == .safari }
+    private var isSafari: Bool { model.source?.kind == .safari && !model.usesBookmarksFile }
     /// A bookmarks .html file from any browser (#928).
-    private var isBookmarksFile: Bool { model.source?.kind == .bookmarksFile }
+    private var isBookmarksFile: Bool { model.usesBookmarksFile }
     private var browser: String { model.source?.name ?? "Firefox" }
     private var fileKind: DropWell.FileKind { isSafari ? .zip : isBookmarksFile ? .html : .csv }
 

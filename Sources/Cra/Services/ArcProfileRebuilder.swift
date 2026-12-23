@@ -8,10 +8,14 @@ import AppKit
 @MainActor
 enum ArcProfileRebuilder {
     /// Shown in Settings only while Arc's sidebar is on this Mac.
-    static var isAvailable: Bool { ArcImporter.isAvailable }
+    static var isAvailable: Bool { BrowserImportPolicy.legacy && ArcImporter.isAvailable }
 
     /// Asks, moves the spaces and restarts; says so when there is nothing to do or Arc can't be read.
     static func run(store: SidebarStore, relaunch: @escaping () -> Void) {
+        guard BrowserImportPolicy.legacy else {
+            alert("Via 不会重建其他浏览器的登录资料", "请通过导入菜单选择需要的空间、标签和书签。")
+            return
+        }
         guard let plan = try? ArcImporter.plan() else {
             alert(L10n.tr("Cra couldn't read Arc's spaces."), L10n.tr("Arc's sidebar file is missing or in a format this version doesn't know."))
             return

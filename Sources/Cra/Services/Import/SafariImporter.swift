@@ -28,6 +28,7 @@ enum SafariImporter {
 
     /// Reads an exported .zip (unpacked with ditto into a temporary folder) or folder.
     static func read(_ url: URL) throws -> SafariExport {
+        guard BrowserImportPolicy.legacy else { throw CredentialImportError.disabled }
         let fm = FileManager.default
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { throw SafariExportError.invalid }

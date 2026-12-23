@@ -101,7 +101,7 @@ enum FirefoxImporter {
     static func openTabs(profile: URL, skip: (ImportSkip) -> Void = { _ in }) -> [ImportedItem] {
         let candidates = ["sessionstore-backups/recovery.jsonlz4", "sessionstore.jsonlz4", "sessionstore-backups/previous.jsonlz4"]
             .map { profile.appendingPathComponent($0) }
-        guard let (file, data) = candidates.lazy.compactMap({ f in (try? Data(contentsOf: f)).map { (f, $0) } }).first else { return [] }
+        guard let (file, data) = candidates.lazy.compactMap({ f in (BrowserImportPolicy.read(f)).map { (f, $0) } }).first else { return [] }
         guard let json = mozLz4(data),
               let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any] else {
             skip(.unreadable("Open tabs", file: file.path))
@@ -193,6 +193,7 @@ enum FirefoxImporter {
 /// (Title, URL, Username, Password, Notes, OTPAuth). Columns are found by name.
 enum PasswordCSV {
     static func logins(in text: String) -> [ImportedLogin] {
+        guard BrowserImportPolicy.legacy else { return [] }
         var rows = parse(text)
         guard !rows.isEmpty else { return [] }
         let header = rows.removeFirst().map { $0.lowercased().trimmingCharacters(in: .whitespaces) }
