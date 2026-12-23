@@ -2,10 +2,13 @@
 
 Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS 本地浏览器。当前版本为个人开发构建。应用、资料和测试环境分开，内部保留 Cra 模块名及 P1 资源名。
 
-**使用前请读 [P3 实测与账号限制](docs/Via/P3.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
+**使用前请读 [P4 实测与账号限制](docs/Via/P4.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
 
 | 操作 | 入口 |
 |---|---|
+| 打开中央搜索框并选择搜索或本地 Chat | [⌘T](docs/Via/CHAT.md) |
+| 检查登录、密码与通行密钥 | [登录测试](docs/Via/LOGIN.md) · [Passkeys](docs/Via/PASSKEYS.md) |
+| 检查更新、验证签名、恢复资料 | [更新](docs/Via/UPDATES.md) · [发行](docs/Via/RELEASE.md) · [加密备份与恢复](docs/Via/RECOVERY.md) |
 | 查看 Chromium 来源、设置启动验证 | Via → 本地存储与安全… |
 | 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… |
 | 预览本机文档、工程文件和三维数据 | [⌘O 打开文件](docs/Via/FILES.md) |

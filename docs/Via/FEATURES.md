@@ -2,7 +2,7 @@
 
 [P2 实机验证与变化](P2.md)按下方编号记录。功能表保留开工时的状态，便于核对前后差异。
 
-[P3 实测](P3.md)补充 V01、V02 的启动校验、密码保存与更新测试，A54 的凭据导入限制，以及 D09 的新标签布局与私密窗口变化。V03 仍需授权测试账号另验。
+[P3 实测](P3.md)补充 V01、V02 的启动校验、密码保存与更新测试，A54 的凭据导入限制，以及 D09 的新标签布局与私密窗口变化。[P4 实测](P4.md)补充了 D10、V01–V03 的验证范围，真实第三方账号、系统通行密钥和公证仍有外部前置条件。
 
 这份清单记录 **2026 年 12 月 23 日进入 P2 时的基线**。参照 Arc 最后可用的桌面版和 Dia 1.63.0。代码基于 Cra `a300831b` 加 P0、P1 修改，Via 初始快照为 `02a4f34`。为便于后续取舍，保留了重复入口、已停用服务、依赖外部账号的项目及两个产品之间的差异。P2 新代码及其验收以该阶段的实测记录为准。
 
@@ -127,7 +127,7 @@
 | D07 | 侧栏和主页渐变、无痕配色、浅色透明度、选中对比、行高、边距和阴影 | 部分 | [1.57 视觉变更](https://www.diabrowser.com/changelog/mac/1-57-0)。P1 已比对局部深色和无痕。浅色、多屏、非默认配色和不同窗口宽度待测。 |
 | D08 | 页面色带、地址栏取色、左右窗格独立着色 | 部分 | [分窗格导航](https://www.diabrowser.com/changelog/mac/1-21-0)及[工具栏](../../Sources/Cra/UI/PaneToolbarView.swift)。需核对焦点、网站明暗变化和书签条。 |
 | D09 | 新标签搜索、主题和背景、快捷方式添加/移动/删除、Esc 关闭空页 | 部分 | [主页](../../Sources/Cra/UI/Home/)已有本地组件。[1.60](https://www.diabrowser.com/changelog/mac/1-60-0)、[1.63](https://www.diabrowser.com/changelog/mac/1-63-0)的编辑浮层即时反馈和键盘行为待验。 |
-| D10 | 搜索与 Chat 的命令栏路由、输入恢复、建议及快捷动作 | 部分 | 普通搜索和动作已有。[1.50](https://www.diabrowser.com/changelog/mac/1-50-0)的本机意图模型和 Chat 路由需独立实现。 |
+| D10 | 搜索与 Chat 的命令栏路由、输入恢复、建议及快捷动作 | 部分 | ⌘T 中央浮层提供显式搜索与[本地 Chat](CHAT.md)。支持键盘和鼠标，尚无 [1.50](https://www.diabrowser.com/changelog/mac/1-50-0) 的自动意图判断和对话恢复。 |
 | D11 | 统一设置、搜索设置、精简右键菜单、提示条堆叠及触感 | 部分 | [设置窗口](../../Sources/Cra/UI/Settings/SettingsWindowController.swift)、[提示条](../../Sources/Cra/UI/Windows/ShinyToast.swift)。控件位置和交互未逐项匹配。 |
 | D12 | 书签条、分组菜单、依次显现动画、在新页打开书签 | 部分 | [书签镜像](../../Sources/Cra/Services/SidebarBookmarksMirror.swift)已在 P1 场景覆盖，需补 [1.58 书签条交互](https://www.diabrowser.com/changelog/mac/1-58-0)。 |
 | D13 | 侧栏收放、拖放回弹、跨身份滑动、自动命名和分屏过渡动画 | 待实测 | [1.53](https://www.diabrowser.com/changelog/mac/1-53-0)及[1.21](https://www.diabrowser.com/changelog/mac/1-21-0)。分别记录开始/结束位置、时间、减速、可中断性和减少动态效果开关。 |
@@ -199,8 +199,8 @@
 | 编号 | 能力 | 基线 | 应能复现的检查 |
 |---|---|---|---|
 | V01 | 独立应用、资料目录、签名身份、钥匙串、升级和回滚 | 部分 | [P1 存储路径](../../Sources/Cra/Services/Persistence.swift)及[钥匙串入口](../../Sources/Cra/Services/SafeStorage.swift)。拒绝访问时不得回落到测试密钥，不读写其他浏览器密钥。 |
-| V02 | 密码保存、拒绝、永不、自动填充、更新、多账号、删除 | 部分 | [保存提示](../../Sources/Cra/Services/PasswordSavePrompts.swift)。P1 合成表单通过重启填充和跨身份隔离。真实密码与开发数据隔离，拒绝访问、更新和删除另验。 |
-| V03 | Passkeys、Touch ID、iCloud Passwords、第三方密码管理器与系统登录跳转 | 待实测 | 使用有相应权限的独立签名、授权测试账号及受控站点。不可用时清楚说明。 |
+| V02 | 密码保存、拒绝、永不、自动填充、更新、多账号、删除 | 部分 | [保存提示](../../Sources/Cra/Services/PasswordSavePrompts.swift)。[本机验收](LOGIN.md)覆盖重启、拒绝、改密、多账号和跨 Profile 隔离。需本人验证的单项删除另验。 |
+| V03 | Passkeys、Touch ID、iCloud Passwords、第三方密码管理器与系统登录跳转 | 部分 | [签名授权提示与虚拟认证器](PASSKEYS.md)已验，真实系统凭据和第三方登录待授权实测。 |
 | V04 | 私密窗口、文件引用、历史、归档、缓存、模型上下文、Agent 和日志隔离 | 部分 | P1 只验证私密文件无新增持久引用和顶层 JSON 未留测试标记。需检查索引、崩溃恢复、缓存、导出及撤权。 |
 | V05 | 本地 Agent 配对、限定身份和空间、撤销、记录访问 | 缺失 | 默认拒绝，未配对或撤销后连总数都不可见。同名空间与跨身份同网址不得混淆。 |
 | V06 | Agent 只读 Space、标签、历史、书签 | 缺失 | 已授权空间不得借历史或共享收藏看到同身份其他空间的隐私。不可归属的数据默认排除。无密码、Cookie、私密页、页面正文和原始文件路径。 |
