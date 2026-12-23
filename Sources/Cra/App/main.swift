@@ -21,17 +21,13 @@ final class CraBrowserApplication: CraApplication {
     }
 }
 
-if CommandLine.arguments.dropFirst().first == ChromiumFilterLists.origin { ChromiumFilterLists.watch() }
-ViaBuild.validateLaunch()
-// A web app's launcher that started this Cra names the data folder its app belongs to (#2072): a copy of Cra on a folder
-// of its own comes back on that folder, not on the default one, before anything reads the data folder.
-if let folder = WebAppLaunch.dataFolder(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment,
-                                        defaultFolder: AppPaths.defaultSupportDir.path) {
-    setenv("CRA_DATA_DIR", folder, 1)
-}
+let filterHelper = CommandLine.arguments.dropFirst().first == ChromiumFilterLists.origin
+let viaFolder = ViaBuild.validateLaunch(filter: filterHelper)
+if filterHelper { ChromiumFilterLists.watch() }
 // Chromium's DevTools pipe (extension buttons' popups) can only use descriptors 3 and 4: hold them before AppKit
 // or anything else opens a file, and let go just before Chromium starts (#752).
 let pipeDescriptorsAtLaunch = DevToolsPipeDescriptors.reserve()
+if ViaBuild.local { ViaLaunchAuthentication.verifyIfEnabled() }
 // Scenario launch-opens-files: a thread that opens and closes files until Chromium is up, as icons read in the
 // background do (crash-launch-pipe-race).
 if ProcessInfo.processInfo.environment["CRA_TEST_LAUNCH_FILES"] == "1" {
@@ -70,6 +66,21 @@ if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "--cli" {
 ContainerLinkOpen.handOverFromCommandLine(Array(CommandLine.arguments.dropFirst()))
 
 MainActor.assumeIsolated {
+    let me = ProcessInfo.processInfo.processIdentifier
+    func folderIsFree(_ chromium: URL) -> Bool {
+        let lockTarget = try? FileManager.default.destinationOfSymbolicLink(atPath: chromium.appendingPathComponent("SingletonLock").path)
+        var hostBytes = [CChar](repeating: 0, count: 256)
+        let host = gethostname(&hostBytes, hostBytes.count) == 0 ? String(cString: hostBytes) : ""
+        return DataFolderOwner.isFree(lockTarget: lockTarget, host: host, me: me) { kill($0, 0) == 0 || errno == EPERM }
+    }
+    // AppDelegate creates the store and loads the sidebar. No Via data may be loaded
+    // or migrated before the profile, lock and Keychain binding have been verified.
+    if let folder = viaFolder {
+        let ready = SafeStorage.prepareVia(folder: folder, testing: ViaBuild.testing) {
+            folderIsFree(folder.appendingPathComponent("Chromium"))
+        }
+        if !ready { ViaBuild.storageFailure() }
+    }
     // Start-up phases count from here, before AppDelegate decodes the data folder's files.
     AutoFillHeuristics.install()
     Perf.launch()
@@ -91,8 +102,10 @@ MainActor.assumeIsolated {
 
     // The newest copy of Cra runs: an older install opens a newer one, and an older
     // Cra holding the profile quits rather than receiving this launch (NewestCopy).
-    NewestCopy.openNewerInstalledCopy()
-    NewestCopy.replaceOlderRunningCopy()
+    if !ViaBuild.enabled {
+        NewestCopy.openNewerInstalledCopy()
+        NewestCopy.replaceOlderRunningCopy()
+    }
 
     // The icon picked in Settings, before the Dock first shows the running app.
     AppIconManager.shared.applyAtLaunch()
@@ -100,21 +113,15 @@ MainActor.assumeIsolated {
     // Passwords and cookies staged by the import go into the profile while no
     // Chromium has it open: before initializing, and only when no other Cra runs.
     // The run loop has not started, so the list can still hold a Cra that just quit.
-    let me = ProcessInfo.processInfo.processIdentifier
     // No other Cra runs at all: Cra's Keychain item and the performance recorder are the Mac's, not a folder's.
     let noOtherCra = !NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").contains(where: { $0.processIdentifier != me && kill($0.processIdentifier, 0) == 0 })
     // No other Cra has this data folder open (Chromium's profile lock in it): another Cra with a folder of its own,
     // such as a test copy while the installed Cra runs, leaves it to this one (DataFolderOwner, #299).
-    let lockTarget = try? FileManager.default.destinationOfSymbolicLink(atPath: AppPaths.chromiumCache.appendingPathComponent("SingletonLock").path)
-    var hostBytes = [CChar](repeating: 0, count: 256)
-    let host = gethostname(&hostBytes, hostBytes.count) == 0 ? String(cString: hostBytes) : ""
-    let profileIsFree = DataFolderOwner.isFree(lockTarget: lockTarget, host: host, me: me) { kill($0, 0) == 0 }
+    let profileIsFree = ViaBuild.enabled || folderIsFree(AppPaths.chromiumCache)
     CraLog.startSession(owner: profileIsFree)
     // Cookies and passwords move from the mock keychain to Cra's Keychain item first,
     // staged imports included, so everything below writes with the key Chromium reads.
-    if ViaBuild.enabled {
-        guard profileIsFree, SafeStorage.prepareVia() else { ViaBuild.storageFailure() }
-    } else {
+    if !ViaBuild.enabled {
         SafeStorage.prepare(profileIsFree: profileIsFree && noOtherCra)
     }
     if profileIsFree {

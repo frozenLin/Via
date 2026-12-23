@@ -45,6 +45,7 @@ enum SafeStorage {
     }
 
     private static let keyLock = NSLock()
+    private static var viaSession: ViaStorage?
     private static var prepared = false
     private static var loadedKey: Data?
     private static var keyLoaded = false
@@ -57,22 +58,15 @@ enum SafeStorage {
 
     /// Via uses Chromium's own Keychain provider. The separate importer stays unprepared.
     /// Never substitute a new key for a missing one on a previously initialized profile.
-    static func prepareVia() -> Bool {
+    static func prepareVia(folder: URL, testing: Bool, profileIsFree: () -> Bool) -> Bool {
         guard service != "Cra Safe Storage", isSignedByTeam, frameworkUsesCraItem else { return false }
-        let seal = AppPaths.supportDir.appendingPathComponent("via-storage-v1")
-        let fresh = !FileManager.default.fileExists(atPath:seal.path)
-        let testing = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
-        if fresh && !testing && FileManager.default.fileExists(atPath:AppPaths.chromiumCache.path) {
-            guard (try? FileManager.default.contentsOfDirectory(atPath:AppPaths.chromiumCache.path))?.isEmpty == true else {
-                return false
-            }
+        let session = ViaStorage.open(folder, testing: testing) { create in
+            guard profileIsFree(), let secret = keychainSecret(create: create),
+                  Data(base64Encoded: secret)?.count == 16 else { return nil }
+            return Data(SHA256.hash(data: Data((service + "\0" + secret).utf8)))
         }
-        guard let secret = keychainSecret(create:fresh), Data(base64Encoded:secret)?.count == 16 else { return false }
-        let binding = Data(SHA256.hash(data:Data((service + "\0" + secret).utf8)))
-        do {
-            if fresh { try binding.write(to:seal, options:.withoutOverwriting) }
-            guard try Data(contentsOf:seal) == binding else { return false }
-        } catch { return false }
+        guard let session, AppPaths.supportDir.path == folder.path else { return false }
+        viaSession = session
         usesKeychain = true
         return true
     }
@@ -145,7 +139,14 @@ enum SafeStorage {
               SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess
         else { return false }
-        return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] is String
+        guard let signing = info as? [String: Any],
+              let team = signing[kSecCodeInfoTeamIdentifier as String] as? String, !team.isEmpty else { return false }
+        guard service != "Cra Safe Storage" else { return true }
+        let flags = (signing[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
+        let entitlements = signing[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
+        let exceptions = ["get-task-allow", "cs.disable-library-validation", "cs.allow-dyld-environment-variables"]
+        return flags & SecCodeSignatureFlags.runtime.rawValue != 0 &&
+            !exceptions.contains { entitlements?["com.apple.security." + $0] as? Bool == true }
     }
 
     /// A framework that still looks for "Chromium Safe Storage" would make its own secret

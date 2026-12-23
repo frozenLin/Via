@@ -277,8 +277,11 @@ extension LittleWindowController {
     /// Chromium's "Save password?" for this window's page (#1513): Arc's sheet over this window, as over a main one.
     func browser(_ browser: CraBrowser, asksPasswordSave prompt: [String: Any],
                  completion: @escaping (Int) -> Void) -> (() -> Void)? {
-        guard let window else { return nil }
-        return app.askPasswordSave(prompt, over: window) { completion($0.rawValue) }
+        guard !isIncognito, !browser.isIncognito, !browser.isClosed, self.browser === browser, let window else {
+            completion(PasswordSavePrompt.Answer.dismissed.rawValue)
+            return {}
+        }
+        return app.askPasswordSave(browser.passwordRequest(prompt), over: window) { completion($0.rawValue) }
     }
 
     func browserDidReceiveFocus(_ browser: CraBrowser) {

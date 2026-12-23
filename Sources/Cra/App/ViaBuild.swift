@@ -9,34 +9,60 @@ enum ViaBuild {
     static let name = enabled ? "Via" : preview ? "Mia" : "Cra"
 
     // Do this before resolving a profile, starting a test harness or opening any browser databases.
-    static func validateLaunch() {
-        guard enabled else { return }
-        umask(0o077)
+    static func validateLaunch(filter: Bool) -> URL? {
         let env = ProcessInfo.processInfo.environment
-        let args = CommandLine.arguments.dropFirst()
+        guard let user = getpwuid(getuid()) else { refuse("找不到本机登录用户。") }
+        let home = URL(fileURLWithPath: String(cString: user.pointee.pw_dir), isDirectory: true)
+        let personal = home.appendingPathComponent("Library/Application Support/Via", isDirectory: true)
+        if !enabled {
+            // A dev shell or a web-app launcher can point the old build at a custom folder.
+            let launched = WebAppLaunch.dataFolder(arguments: CommandLine.arguments, environment: env,
+                                                  defaultFolder: AppPaths.defaultSupportDir.path)
+            let custom = launched ?? env["CRA_DATA_DIR"].flatMap { $0.isEmpty ? nil : $0 }
+            let url = custom.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? AppPaths.defaultSupportDir
+            guard !ViaLaunch.overlaps(url, personal: personal),
+                  !FileManager.default.fileExists(atPath: url.appendingPathComponent("via-storage-v1").path) else {
+                refuse("其他构建不能使用 Via 的资料目录。")
+            }
+            if let launched { setenv("CRA_DATA_DIR", launched, 1) }
+            return nil
+        }
+
+        umask(0o077)
+        guard getuid() == geteuid(), env["CFFIXED_USER_HOME"] == nil,
+              env["HOME"].map({ $0 == home.path }) ?? true,
+              FileManager.default.homeDirectoryForCurrentUser.path == home.path else {
+            refuse("主目录与登录用户不匹配。")
+        }
+        let args = Array(CommandLine.arguments.dropFirst())
+        let folder: URL
         if testing {
             guard let path = env["CRA_DATA_DIR"] else { refuse("测试版需要独立临时目录。") }
-            let dir = URL(fileURLWithPath:path).standardizedFileURL.resolvingSymlinksInPath().path + "/"
-            let temp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path + "/"
-            guard dir.hasPrefix(temp) || dir.contains("/p2/work/") || dir.contains("/build/scenarios/") else {
+            var bytes = [CChar](repeating: 0, count: Int(PATH_MAX))
+            let count = confstr(_CS_DARWIN_USER_TEMP_DIR, &bytes, bytes.count)
+            guard count > 1, count <= bytes.count,
+                  let candidate = ViaLaunch.testDirectory(path, build: Bundle.main.bundleURL.deletingLastPathComponent(),
+                                                          temporary: URL(fileURLWithPath: String(cString: bytes), isDirectory: true)),
+                  !ViaLaunch.overlaps(candidate, personal: personal) else {
                 refuse("测试版不能使用此目录。")
             }
+            folder = candidate
         } else {
-            guard !env.keys.contains(where: { $0.hasPrefix("CRA_") }), args.allSatisfy({ $0.hasPrefix("-psn_") }) else {
+            guard AppPaths.defaultSupportDir.path == personal.path,
+                  !env.keys.contains(where: { $0.hasPrefix("CRA_") && !(filter && $0 == "CRA_NETWORK_FILTER_DIR") }) else {
                 refuse("请直接打开 Via.app。个人资料模式不接受测试环境或命令行参数。")
             }
-            let home = FileManager.default.homeDirectoryForCurrentUser
-            guard let user = getpwuid(getuid()), home.path == String(cString:user.pointee.pw_dir) else {
-                refuse("主目录与登录用户不匹配。")
-            }
-            let folder = AppPaths.defaultSupportDir
-            for url in [folder, folder.appendingPathComponent("Chromium")] {
-                guard url.resolvingSymlinksInPath().path == url.path else { refuse("资料目录不能是符号链接。") }
-            }
-            do {
-                try FileManager.default.createDirectory(at:folder, withIntermediateDirectories:true)
-                try FileManager.default.setAttributes([.posixPermissions:0o700], ofItemAtPath:folder.path)
-            } catch { refuse("无法创建专用资料目录。") }
+            folder = personal
+        }
+        if filter {
+            let directory = folder.appendingPathComponent("NetworkFilters").path
+            guard env["CRA_NETWORK_FILTER_DIR"] == directory,
+                  args.count == 1 else { refuse("网络过滤助手参数不匹配。") }
+            let fd = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+            guard fd >= 0 else { refuse("无法访问专用网络过滤目录。") }
+            close(fd)
+        } else if !ViaLaunch.permits(args, testing: testing) || env["CHROME_USER_DATA_DIR"] != nil {
+            refuse("请直接打开 Via.app，当前启动参数不受支持。")
         }
         let id = testing ? "com.leyontech.via.test" : "com.leyontech.via"
         var app:SecCode?, requirement:SecRequirement?
@@ -46,6 +72,7 @@ enum ViaBuild {
               SecCodeCheckValidity(app, [], requirement) == errSecSuccess else {
             refuse("签名验证失败，已停止启动。")
         }
+        return folder
     }
 
     static func refuse(_ message:String) -> Never {

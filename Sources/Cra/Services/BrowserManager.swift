@@ -4,6 +4,15 @@ import CraEngine
 /// MCP stays attached to the live page when another window adopts it into a new TabRuntime.
 @MainActor
 extension CraBrowser {
+    // Forward the page itself to the sheet. A window may have several pages, even for the same site.
+    // The username is not displayed and need not be held for the lifetime of the prompt.
+    static let passwordSourceKey = "viaPasswordSource"
+    func passwordRequest(_ prompt: [String: Any]) -> [String: Any] {
+        var request: [String: Any] = [Self.passwordSourceKey: self]
+        request[PasswordSavePrompt.Key.host] = prompt[PasswordSavePrompt.Key.host]
+        return request
+    }
+
     private static let agentFocusByBrowser = NSMapTable<CraBrowser, MCPPageFocus>(
         keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
 
@@ -4000,8 +4009,11 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
     /// it to Chromium (nil). The engine reads the answer's raw value.
     func browser(_ browser: CraBrowser, asksPasswordSave prompt: [String: Any],
                  completion: @escaping (Int) -> Void) -> (() -> Void)? {
-        guard tabID(of: browser) != nil else { return nil }
-        return delegate?.browserManagerAsksPasswordSave(prompt) { completion($0.rawValue) }
+        guard !browser.isIncognito, !browser.isClosed, tabID(of: browser) != nil, let delegate else {
+            completion(PasswordSavePrompt.Answer.dismissed.rawValue)
+            return {}
+        }
+        return delegate.browserManagerAsksPasswordSave(browser.passwordRequest(prompt)) { completion($0.rawValue) }
     }
 
     /// Arc 1.174's prompt hanging from the address field's site controls (#943), or where they don't show, Arc's

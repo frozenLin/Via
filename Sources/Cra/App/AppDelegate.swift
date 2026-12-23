@@ -200,7 +200,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         store.hasPage = { [unowned self] in self.runtime(for: $0).map { !$0.discarded } ?? false }
         store.tabPinned = { [unowned self] in TidyTitlesService.shared.tabPinned($0, store: self.store) }
         // The commands of Open folders on cards and their keys only while cards are on (⌥⌘T goes to the page with them off).
-        bindings.offers = { [unowned self] in TabGroupEdits.offers(action: $0, cards: self.store.settings.folderCards) }
+        bindings.offers = { [unowned self] in
+            if ViaBuild.enabled && ["rebuildArcProfiles", "shareCra", "setDefaultBrowser", "checkForUpdates"].contains($0) { return false }
+            return TabGroupEdits.offers(action: $0, cards: self.store.settings.folderCards)
+        }
         bindings.textFieldHasKey = { [weak self] event in
             guard let self, let window = event.overlayOrWindow ?? NSApp.keyWindow else { return false }
             return window === self.main?.openCommandPanel || self.textFieldHasKey(in: window)
@@ -822,6 +825,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// one that is late, or held back by App Nap, left a full Mac alone for 24 minutes. The
     /// now-playing cards read their tabs' sound again.
     private func observeSystemWake() {
+        if ViaBuild.enabled {
+            for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+                         NSWorkspace.sessionDidResignActiveNotification] {
+                NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { ViaAgent.shared.stop() }
+                }
+            }
+        }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.systemWillSleep() }
         }
@@ -1923,6 +1934,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// the prompt to Chromium's bubble. cra.log says which, and later the answer.
     func askPasswordSave(_ prompt: [String: Any], over window: NSWindow,
                          answer: @escaping (PasswordSavePrompt.Answer) -> Void) -> (() -> Void)? {
+        if ViaBuild.enabled { return passwordSavePrompts.offerVia(prompt, over: window, answer: answer) }
         guard let ask = PasswordSavePrompt(bridge: prompt),
               let dialog = passwordSavePrompts.offer(ask, over: window, answer: { choice in
                   CraLog.note("password save \(ask.host) answered \(choice)")
@@ -3547,6 +3559,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case "clearCache": main.currentBrowser?.clearSiteDataAndReload(.cache)
         case "clearCookies": main.currentBrowser?.clearSiteDataAndReload(.cookies)
         case "openPasswords":
+            if ViaBuild.enabled && main.isIncognito { NSSound.beep(); return }
             // The space's profile's passwords, searched for the site in front; from an incognito window, Default's whole
             // list in a normal one (#905).
             let page = PasswordManagerPage.address(forPage: main.selectedTab?.tab?.url, incognito: main.isIncognito)
@@ -3682,7 +3695,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case "connectAgent":
             if ViaBuild.enabled { viaAgent() }
             else { showSettingsWindow(on: SettingsPlace(.agents)) }
-        case "rebuildArcProfiles": ArcProfileRebuilder.run(store: store) { [weak self] in self?.relaunch() }
+        case "rebuildArcProfiles":
+            guard !ViaBuild.enabled else { return }
+            ArcProfileRebuilder.run(store: store) { [weak self] in self?.relaunch() }
         case "setDefaultBrowser":
             if !ViaBuild.enabled { Task { await SystemIntegration.shared.makeDefaultBrowser() } }
         case "checkForUpdates": SoftwareUpdater.shared.checkForUpdates(nil)
@@ -3802,7 +3817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let actions = SettingsActions(
                 importData: { [weak self] in self?.main.showImport() },
                 rebuildArcProfiles: { [weak self] in
-                    guard let self else { return }
+                    guard let self, !ViaBuild.enabled else { return }
                     ArcProfileRebuilder.run(store: self.store) { [weak self] in self?.relaunch() }
                 },
                 openURL: { [weak self] url in
@@ -3900,10 +3915,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
     @objc private func viaStorage() {
+        let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
+        let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
+        let auth = ViaLaunchAuthentication.enabled
         let alert = NSAlert()
-        alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本机开发签名"
-        alert.informativeText = "Chromium 使用独立的本机钥匙串。未启用旧版 MCP、外部调试入口或密码导入。此版本尚未公证，不能保证所有网站和扩展均可安全使用。"
-        alert.runModal()
+        alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
+        var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
+                    "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
+                    "开发签名，尚未公证。自动更新已关闭。"]
+        alert.addButton(withTitle: "完成")
+        if ViaBuild.local {
+            rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")
+            alert.addButton(withTitle: auth ? "关闭启动验证…" : "开启启动验证…")
+        }
+        alert.informativeText = rows.joined(separator: "\n\n")
+        guard alert.runModal() == .alertSecondButtonReturn, ViaBuild.local else { return }
+        ViaLaunchAuthentication.change(to: !auth) { changed in
+            let result = NSAlert()
+            result.messageText = changed ? (auth ? "启动验证已关闭" : "下次启动 Via 时将验证身份") : "未更改启动验证"
+            result.runModal()
+        }
     }
 
     func buildMenus() {

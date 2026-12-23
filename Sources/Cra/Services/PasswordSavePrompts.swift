@@ -14,9 +14,10 @@ final class PasswordSavePrompts {
     /// when `window` already has a sheet up: the caller then lets Chromium show its own bubble.
     @discardableResult
     func offer(_ prompt: PasswordSavePrompt, over window: NSWindow,
+               message: String = PasswordSavePrompt.message,
                answer: @escaping (PasswordSavePrompt.Answer) -> Void) -> AppDialog? {
         guard window.attachedSheet == nil else { return nil }
-        let dialog = Self.sheet(for: prompt)
+        let dialog = Self.sheet(for: prompt, message: message)
         shown = (dialog, prompt)
         dialog.present(over: window) { [weak self] response in
             if self?.shown?.dialog === dialog { self?.shown = nil }
@@ -27,8 +28,8 @@ final class PasswordSavePrompts {
     }
 
     /// The sheet for `prompt`, not shown yet.
-    static func sheet(for prompt: PasswordSavePrompt) -> AppDialog {
-        AppDialog(title: prompt.title, message: PasswordSavePrompt.message, actions: PasswordSavePrompt.actions, icon: .passwordKey)
+    static func sheet(for prompt: PasswordSavePrompt, message: String = PasswordSavePrompt.message) -> AppDialog {
+        AppDialog(title: prompt.title, message: message, actions: PasswordSavePrompt.actions, icon: .passwordKey)
     }
 
     /// For `cra://debug?passwordSave=`: the title, the buttons and where the sheet is; "none" without one.

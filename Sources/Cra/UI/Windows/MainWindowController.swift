@@ -1254,7 +1254,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
     /// Chromium's "Save password?" for a page of this window (#1513): Arc's sheet over it.
     func browserManagerAsksPasswordSave(_ prompt: [String: Any],
                                         answer: @escaping (PasswordSavePrompt.Answer) -> Void) -> (() -> Void)? {
-        guard let window else { return nil }
+        guard let window else {
+            guard ViaBuild.enabled else { return nil }
+            answer(.dismissed)
+            return {}
+        }
         return app.askPasswordSave(prompt, over: window, answer: answer)
     }
 

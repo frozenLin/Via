@@ -389,7 +389,38 @@ enum BrowserManagerLifecycleTests {
     }
 
     @MainActor
+    private static func passwordSourceCase() {
+        let store = SidebarStore(), observer = Observer()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView())
+        let other = BrowserManager(store: store, favicons: FaviconCache(), container: NSView())
+        manager.delegate = observer
+        defer { manager.closeAll(); other.closeAll() }
+        let id = store.createTab(url: "https://example.test/sign-in").id
+        let page = manager.ensureRuntime(for: id)!.browser
+        let foreign = other.ensureRuntime(for: id)!.browser
+        let privateID = store.createTab(url: "https://example.test/private").id
+        store.incognitoItems.insert(privateID)
+        let offRecord = manager.ensureRuntime(for: privateID)!.browser
+        let request: [String: Any] = ["host": "example.test", "username": "fixture", CraBrowser.passwordSourceKey: foreign]
+        var answers: [Int] = []
+        _ = manager.browser(page, asksPasswordSave: request) { answers.append($0) }
+        expect(observer.passwordRequest[CraBrowser.passwordSourceKey] as? CraBrowser === page &&
+               observer.passwordRequest["host"] as? String == "example.test" && observer.passwordRequest.count == 2,
+               "the sheet gets only the sending page and Chromium's host, never a forwarded page or username")
+        expect(answers == [PasswordSavePrompt.Answer.notNow.rawValue], "the chosen answer reaches Chromium once")
+        observer.passwordRequest = [:]
+        manager.unload(id)
+        for rejected in [foreign, offRecord, page] {
+            answers.removeAll()
+            let withdraw = manager.browser(rejected, asksPasswordSave: request) { answers.append($0) }
+            expect(withdraw != nil && answers == [PasswordSavePrompt.Answer.dismissed.rawValue] && observer.passwordRequest.isEmpty,
+                   "other windows, private pages and unloaded tabs cannot show a sheet or fall back to a bubble")
+        }
+    }
+
+    @MainActor
     static func main() async {
+        passwordSourceCase()
         reuseExistingTabsCase()
         commandPeriodFromPageCase()
         mainDocumentLoadingCase()
@@ -7246,6 +7277,13 @@ enum BrowserManagerLifecycleTests {
 
 @MainActor
 private final class Observer: BrowserManagerDelegate {
+    var passwordRequest: [String: Any] = [:]
+    func browserManagerAsksPasswordSave(_ prompt: [String: Any],
+                                        answer: @escaping (PasswordSavePrompt.Answer) -> Void) -> (() -> Void)? {
+        passwordRequest = prompt
+        answer(.notNow)
+        return {}
+    }
     var closedTabs: [UUID] = []
     var activatedTabs: [UUID] = []
     var activatedByPage: [Bool] = []
