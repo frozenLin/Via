@@ -5,10 +5,8 @@ import Observation
 import FoundationModels
 #endif
 
-/// Tidy Tabs on the Mac's own Apple Intelligence model (FoundationModels, macOS 26): free, and
-/// nothing leaves the Mac. Arc sent the same "id: title" list to its server (Arc Max). Without
-/// Apple Intelligence (an older macOS, a Mac that can't run it, or it is off) the Tidy button
-/// doesn't show at all. What the answer does to the sidebar is TidyTabs (CraCore) and the store.
+/// Tidy Tabs uses the on-device model where available, then local topic rules. Other Max
+/// features still rely on the actual OS model availability reported by this service.
 @MainActor @Observable
 final class TidyTabsService {
     /// Read again when Cra comes to the front and while Settings shows it, so turning Apple
@@ -32,6 +30,7 @@ final class TidyTabsService {
     @ObservationIgnored private let generate: Generate
 
     @ObservationIgnored private let availability: (@MainActor () -> Bool)?
+    @ObservationIgnored private let localTopics: Bool
 
     @ObservationIgnored private var runs: [Key: Run] = [:]
 
@@ -40,6 +39,7 @@ final class TidyTabsService {
     init(generate: Generate? = nil, modelAvailable: (@MainActor () -> Bool)? = nil) {
         self.generate = generate ?? Self.ask
         self.availability = modelAvailable
+        self.localTopics = generate == nil && modelAvailable == nil && !Self.fakeModel
         refresh()
     }
 
@@ -83,6 +83,7 @@ extension TidyTabsService {
         weak var store: SidebarStore?
         let today: UUID
         let started: Date
+        let excluded: [UUID]
         var task: Task<Void, Never>?
         var delay: ScheduledWork?
     }
@@ -93,7 +94,10 @@ extension TidyTabsService {
     func refresh() {
         let now = Self.currentStatus()
         // Invalidate synchronously even if the unavailable status was already cached.
-        if now != .available { cancelAll(); downloadsUnavailable(); previewsUnavailable(); titlesUnavailable(); notifyMeUnavailable() }
+        if now != .available {
+            if !localTopics || status == .available { cancelAll() }
+            downloadsUnavailable(); previewsUnavailable(); titlesUnavailable(); notifyMeUnavailable()
+        }
         if now != status { status = now }
         else if now != .available {
             // A repeated unavailable refresh must invalidate work even when the UI cache did not change.
@@ -112,7 +116,7 @@ extension TidyTabsService {
         if let token = runs[key]?.token { finish(key, token: token) }
     }
 
-    private var eligibleModel: Bool { availability?() ?? currentModelAvailable }
+    private var eligibleProvider: Bool { localTopics || (availability?() ?? currentModelAvailable) }
 
     private static func currentStatus() -> Status {
         // A test copy can stand in a fixed model (CRA_TIDY_FAKE_MODEL=1) where Apple Intelligence is off,
@@ -166,7 +170,7 @@ extension TidyTabsService {
 
     /// Whether the divider may show Tidy for this space now.
     func offers(_ sid: UUID, store: SidebarStore) -> Bool {
-        modelAvailable && store.settings.tidyTabs && store.canTidy(sid)
+        (localTopics || modelAvailable) && store.settings.tidyTabs && store.canTidy(sid)
     }
 
     /// The retained provider task completes after its outcome has scheduled/applied the minimum
@@ -176,16 +180,25 @@ extension TidyTabsService {
     func tidy(_ sid: UUID, store: SidebarStore) -> Task<Void, Never>? {
         let key = Key(store: ObjectIdentifier(store), space: sid)
         if let old = runs[key], old.store !== store { finish(key, token: old.token) }
-        guard store.settings.tidyTabs, eligibleModel, store.canTidy(sid),
+        guard store.settings.tidyTabs, eligibleProvider, store.canTidy(sid),
               runs[key] == nil, !store.tidyingSpaces.contains(sid), let space = store.space(sid) else { return nil }
         let loose = store.tidyCandidates(sid).prefix(TidyTabs.maximumTabs)
-        let tabs = loose.map { item in
-            TidyTabs.Tab(id: item.id, title: item.displayTitle, host: item.tab.flatMap { URL(string: $0.url)?.host() } ?? "")
+        var excluded = [UUID]()
+        let tabs = loose.compactMap { item -> TidyTabs.Tab? in
+            if !localTopics {
+                return .init(id: item.id, title: item.displayTitle, host: item.tab.flatMap { URL(string: $0.url)?.host() } ?? "")
+            }
+            let candidate = Self.candidate(item)
+            if candidate == nil { excluded.append(item.id) }
+            return candidate
         }
         let groups = store.tabGroups(in: sid).map { TidyTabs.ExistingGroup(id: $0.id, name: $0.title ?? "") }
         guard let request = TidyTabs.request(tabs: tabs, existingGroups: groups,
-                                             maximumBytes: TidyTabsModel.promptByteLimit) else { return nil }
-        let run = Run(store: store, today: space.todayContainerID, started: store.clock.now)
+                                             maximumBytes: TidyTabsModel.promptByteLimit) else {
+            if !excluded.isEmpty { store.markTidied(sid, tabIDs: excluded) }
+            return nil
+        }
+        let run = Run(store: store, today: space.todayContainerID, started: store.clock.now, excluded: excluded)
         runs[key] = run
         store.setTidying(sid, true)
         let generate = self.generate, token = run.token
@@ -222,7 +235,7 @@ extension TidyTabsService {
     }
 
     private func eligible(_ key: Key, run: Run, store: SidebarStore) -> Bool {
-        store.settings.tidyTabs && eligibleModel && !store.isIncognito(space: key.space)
+        store.settings.tidyTabs && eligibleProvider && !store.isIncognito(space: key.space)
             && store.space(key.space)?.todayContainerID == run.today && store.item(run.today) != nil
     }
 
@@ -231,6 +244,16 @@ extension TidyTabsService {
         guard let store = run.store, eligible(key, run: run, store: store) else { finish(key, token: token); return }
         switch outcome {
         case .success(let answer):
+            if localTopics {
+                // Recheck the captured IDs before moving anything. A tab may now be a login page,
+                // in another space, or a different project than the one whose title we read.
+                let current = answer.request.tabIDs.compactMap { id -> TidyTabs.Tab? in
+                    guard let item = store.item(id), item.parentID == run.today else { return nil }
+                    return Self.candidate(item)
+                }
+                guard TidyTabs.request(tabs: current, existingGroups: [], maximumBytes: TidyTabsModel.promptByteLimit)?.tabs == answer.request.tabs
+                else { finish(key, token: token); return }
+            }
             // The adapter may have reduced this request: consume its actual fitted mapping only.
             let plan = answer.request.plan(answer.proposals)
             store.applyTidy(plan, tabIDs: answer.request.tabIDs, in: key.space)
@@ -241,6 +264,7 @@ extension TidyTabsService {
         case .failure(let request):
             store.markTidied(key.space, tabIDs: request.tabIDs)
         }
+        if !run.excluded.isEmpty { store.markTidied(key.space, tabIDs: run.excluded) }
         finish(key, token: token)
     }
 
@@ -252,9 +276,32 @@ extension TidyTabsService {
         run.task?.cancel()
     }
 
+    private static func candidate(_ item: SidebarItem) -> TidyTabs.Tab? {
+        ViaTabTopics.candidate(id: item.id, title: item.displayTitle, url: item.tab?.url ?? "")
+    }
+
     private static func ask(_ request: TidyTabs.Request) async throws -> TidyTabsModel.Answer {
         if fakeModel { return try await fakeAnswer(request) }
-        return try await TidyTabsModel.group(request)
+        if currentStatus() == .available {
+            do {
+                let answer = try await TidyTabsModel.group(request)
+                let plan = answer.request.plan(answer.proposals)
+                if answer.proposals.allSatisfy({ ViaTabTopics.isSafeLabel($0.name) }),
+                   !plan.joins.isEmpty || plan.newGroups.contains(where: { $0.tabs.count >= 2 }) {
+                    CraLog.note("Tidy Tabs: on-device model")
+                    return answer
+                }
+            } catch is CancellationError { throw CancellationError() }
+            catch { /* Model readiness, context and language errors fall back to local grouping. */ }
+        }
+        try Task.checkCancellation()
+        let proposals = await topics(request)
+        CraLog.note("Tidy Tabs: offline topics")
+        return .init(request: request, proposals: proposals)
+    }
+
+    private nonisolated static func topics(_ request: TidyTabs.Request) async -> [TidyTabs.Proposal] {
+        ViaTabTopics.proposals(request, chinese: L10n.language.hasPrefix("zh"))
     }
 
     // MARK: Test model

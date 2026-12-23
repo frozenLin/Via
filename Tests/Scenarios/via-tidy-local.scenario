@@ -1,0 +1,43 @@
+# Synthetic labels and local fixture pages, using the Mac's actual provider. No model override.
+budget rss=950 stalls50=30
+seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":false,"tidyTabs":true}
+seed windows.json {"sidebarWidth":350}
+cra://debug?windowSize=1200x800
+cra://open?url=${PAGE}?n=via0
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=ROS2%20Navigation
+expect-log renamed selected tab: ROS2 Navigation$
+cra://open?url=${PAGE}?n=via1
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=%E6%9C%BA%E5%99%A8%E4%BA%BA%E5%BB%BA%E5%9B%BE
+expect-log renamed selected tab: 机器人建图$
+cra://open?url=${PAGE}?n=via2
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=Linux%20systemd
+expect-log renamed selected tab: Linux systemd$
+cra://open?url=${PAGE}?n=via3
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=Debian%20%E8%BD%AF%E4%BB%B6%E5%8C%85
+expect-log renamed selected tab: Debian 软件包$
+cra://open?url=${PAGE}?n=via4
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=Figma%20components
+expect-log renamed selected tab: Figma components$
+cra://open?url=${PAGE}?n=via5
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=%E7%95%8C%E9%9D%A2%E8%AE%BE%E8%AE%A1
+expect-log renamed selected tab: 界面设计$
+cra://open?url=${PAGE}?n=via6
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=Sign%20in%20to%20Linux
+expect-log renamed selected tab: Sign in to Linux$
+until-log cra://debug?hover=DividerRowView cra://debug?snapshot=TidyButton&out=/dev/null snapshot: TidyButton at
+cra://debug?tidy=1
+expect-log Tidy Tabs: (offline topics|on-device model)$
+expect-log Tidy Tabs: completed 6 tabs, [0-9]+ proposed groups, [2-6] new, 0 joined$
+until-log cra://debug?snapshot=GroupHeaderRowView,1&out=/dev/null snapshot: GroupHeaderRowView,1 at
+cra://debug?undoTidy=1
+until-log cra://debug?snapshot=GroupHeaderRowView&out=/dev/null snapshot: no visible GroupHeaderRowView$
+until-log cra://debug?hover=DividerRowView cra://debug?snapshot=TidyButton&out=/dev/null snapshot: TidyButton at
+reject-log Tidy Tabs: (generation failed|model unavailable or context limit)
+cra://debug?checkStore=1

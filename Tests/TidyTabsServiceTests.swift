@@ -8,6 +8,11 @@ import Foundation
         defer { try? FileManager.default.removeItem(at: root) }
         setenv("CRA_DATA_DIR", root.path, 1)
         setenv("CRA_ARC_DIR", root.appendingPathComponent("NoArc").path, 1)
+        if CommandLine.arguments.contains("--via-live") {
+            unsetenv("CRA_TIDY_FAKE_MODEL")
+            await viaLive()
+            return
+        }
         setenv("CRA_TIDY_FAKE_MODEL", "off", 1)
         _ = TidyTabsService.fakeModel
         setenv("CRA_TIDY_FAKE_MODEL", "1", 1)
@@ -23,6 +28,47 @@ import Foundation
         await fittedConvergence()
         manualHeaders()
         print("Tidy Tabs lifecycle: \(checks) checks passed")
+    }
+
+    /// Uses the shipping provider, no fixture model. All URLs are inert synthetic labels in an isolated store.
+    private static func viaLive() async {
+        let clock = Clock(), service = TidyTabsService()
+        let store = SidebarStore(clock: clock)
+        wire(store, service: service)
+        store.settings.tidyTabs = true
+        let sid = store.createSpace(title: "Via", emoji: "🧹").id
+        let titles = ["ROS2 navigation", "机器人开发", "Linux kernel", "Debian 软件包",
+                      "界面设计", "Figma components", "Sign in to Linux", "ROS2 secret"]
+        let ids = titles.enumerated().map { n, title in
+            store.createTab(url: n == 7 ? "mia-preview://test" : "https://example\(n).test/",
+                            title: title, in: sid, select: false).id
+        }
+        let before = store.looseTodayTabs(sid).map(\.id)
+        let other = store.createSpace(title: "Other", emoji: "🌳").id
+        populate(store, sid: other, count: 6)
+        let privateID = store.addIncognitoWindow(frame: nil).focusedSpaceID!
+        populate(store, sid: privateID, count: 6)
+        expect(!service.offers(privateID, store: store) && service.tidy(privateID, store: store) == nil, "no private input")
+        print("System model available: \(service.modelAvailable)")
+        expect(service.offers(sid, store: store), "Today should offer Tidy on this Mac")
+        let task = service.tidy(sid, store: store)
+        expect(task != nil, "real provider starts")
+        await task?.value
+        service.refresh()
+        clock.advance(by: TidyTabs.minimumRun)
+        let groups = store.tabGroups(in: sid)
+        if !service.modelAvailable {
+            let actual = Set(groups.map { Set($0.children) })
+            let expected = Set([Set(ids[0...1]), Set(ids[2...3]), Set(ids[4...5])])
+            expect(actual == expected, "real offline topics pair robotics, Linux and design across languages")
+        }
+        let loose = Set(store.looseTodayTabs(sid).map(\.id))
+        expect(loose.isSuperset(of: ids.suffix(2)), "login and local documents remain loose")
+        expect(!service.offers(sid, store: store), "a completed run does not offer itself again")
+        expect(store.looseTodayTabs(other).count == 6 && store.looseTodayTabs(privateID).count == 6, "other spaces untouched")
+        expect(store.undoTidy() && store.looseTodayTabs(sid).map(\.id) == before, "undo restores exact order")
+        expect(store.integrityProblems().isEmpty, "tree integrity after undo")
+        print("Via live Tidy: \(groups.count) groups, \(loose.count) excluded or unmatched, \(checks) checks passed")
     }
 
     private static func entryGuards() async {

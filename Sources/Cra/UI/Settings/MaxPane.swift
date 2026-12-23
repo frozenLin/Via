@@ -81,8 +81,11 @@ struct MaxPane: View {
                         SettingsSwitchRow("Tidy Tabs",
                                   detail: Text(L10n.tr("Press the \(L10nSlots.at(0)) icon to let your Sidebar organize itself whenever you have six or more Today Tabs."),
                                                slots: [Text(Image(nsImage: BroomGlyph.image).renderingMode(.template))]),
-                                  isOn: $store.settings.tidyTabs, enabled: available) {
+                                  isOn: $store.settings.tidyTabs) {
                     TidyTabsPicture()
+                } below: {
+                    Text(verbatim: tidyMode(available))
+                        .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 SettingsCardDivider()
                 // Arc 1.172's order: Instant Links comes right after Tidy Tabs.
@@ -183,6 +186,14 @@ struct MaxPane: View {
             }
         }
     }
+}
+
+private func tidyMode(_ model: Bool) -> String {
+    if L10n.language.hasPrefix("zh") {
+        return model ? "优先使用设备端模型，必要时按标题和网站离线分组。⌘Z 可撤销。" : "按标题和网站离线分组，无需开启 Apple 智能。⌘Z 可撤销。"
+    }
+    return model ? "Uses the on-device model, with offline topics as a fallback. Undo with ⌘Z."
+                 : "Groups by title and site offline, even with Apple Intelligence off. Undo with ⌘Z."
 }
 
 /// Under the card, where Arc says Max sends data to its AI partners: what runs where. Why Max can't run, and the way to
