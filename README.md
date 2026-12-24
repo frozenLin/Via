@@ -6,7 +6,7 @@
 <p align="center"><strong>按项目整理网页，按账号隔离登录。</strong></p>
 <p align="center">简体中文 · <a href="README.en.md">English</a></p>
 <p align="center">
-  <a href="../../releases/latest"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/frozenLin/Via/releases/latest/download/Via-arm64.dmg"><strong>下载 Mac 版</strong></a> ·
   <a href="docs/Via/INSTALL.txt">安装指南</a> ·
   <a href="docs/Via/P6.md">从 Arc 迁移</a> ·
   <a href="docs/Via/P9.md">发行说明</a>
@@ -48,7 +48,7 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 
 ## 安装与迁移
 
-1. 从[私有发行页](../../releases/latest)下载 **Via-arm64.dmg**，或向分发者取得安装包。把 Via 拖入“应用程序”，推出映像后打开。
+1. 从[私有发行页](https://github.com/frozenLin/Via/releases/latest)下载 **Via-arm64.dmg**，或向分发者取得安装包。把 Via 拖入“应用程序”，推出映像后打开。
 2. 可以从空白空间开始。要从 Arc 迁移，请先保留原资料，在设置的「你的数据」里选择 Arc。核对空间、固定标签、收藏和归档，再按需选择历史和扩展。
 3. **保留原密码管理器。** Via 支持本机密码保存与填充，Arc 的密码、Cookie 和扩展登录状态不会迁入。部分分步登录页面可能需要手动输入密码。系统 Passkeys 暂未启用。
 

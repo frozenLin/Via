@@ -6,10 +6,10 @@
 <p align="center"><strong>Organize tabs by project. Keep sign-ins separate by account.</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · English</p>
 <p align="center">
-  <a href="../../releases/latest"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/frozenLin/Via/releases/latest/download/Via-arm64.dmg"><strong>Download for Mac</strong></a> ·
   <a href="docs/Via/INSTALL.txt">Installation</a> ·
   <a href="#moving-from-arc">Move from Arc</a> ·
-  <a href="../../releases">Release notes</a>
+  <a href="https://github.com/frozenLin/Via/releases">Release notes</a>
 </p>
 <p align="center">Apple silicon · macOS 14 or later · Developer ID signed · Notarized by Apple</p>
 
@@ -46,7 +46,7 @@ Ask an agent to find scattered documentation tabs and propose a group. Via chang
 
 ## Install Via
 
-Get **Via-arm64.dmg** from [private releases](../../releases/latest) or your distributor. Drag Via into Applications, eject the disk image and open Via. You can start with an empty space.
+Get **Via-arm64.dmg** from [private releases](https://github.com/frozenLin/Via/releases/latest) or your distributor. Drag Via into Applications, eject the disk image and open Via. You can start with an empty space.
 
 Browser data lives on your Mac. Websites, web searches and extensions can still use the network. Get disk image updates from your distributor. A configured source installation can automatically apply verified updates while Via is closed.
 
@@ -56,7 +56,7 @@ Browser data lives on your Mac. Websites, web searches and extensions can still 
 2. Check spaces, pins, favorites and archives before adding optional history or extensions. History is shared across spaces in the same profile.
 3. **Keep your password manager.** Via saves and fills local passwords. Arc passwords, cookies and extension sessions stay behind. Some split sign-in forms may require manual password entry. System passkeys are currently disabled.
 
-[Installation guide](docs/Via/INSTALL.txt) · [Releases](../../releases) · [Security](SECURITY.md)
+[Installation guide](docs/Via/INSTALL.txt) · [Releases](https://github.com/frozenLin/Via/releases) · [Security](SECURITY.md)
 
 Technical guides in Chinese include [file formats](docs/Via/FILES.md), [local models](docs/Via/CHAT.md), [recovery](docs/Via/RECOVERY.md), [source builds](docs/Via/P3.md) and [release verification](docs/Via/P9.md).
 
