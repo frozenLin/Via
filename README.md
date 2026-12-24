@@ -2,13 +2,13 @@
 
 Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS 本地浏览器。当前版本为个人开发构建。应用、资料和测试环境分开，内部保留 Cra 模块名及 P1 资源名。
 
-**使用前请读 [0.6.0 迁移与恢复](docs/Via/P6.md) 和 [账号限制](docs/Via/P5.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
+**使用前请读 [0.7.0 升级说明](docs/Via/P7.md) 和 [Arc 迁移与恢复](docs/Via/P6.md)**。当前构建尚未公证，未启用自动更新。请先用测试账号体验，保留现有密码管理器和浏览器资料。
 
 | 操作 | 入口 |
 |---|---|
 | 打开中央搜索框并选择搜索或本地 Chat | [⌘T](docs/Via/CHAT.md) |
 | 从 Arc 迁移、隔离演练和核对差异 | [迁移指南](docs/Via/P6.md) |
-| 检查登录、密码与通行密钥 | [登录测试](docs/Via/LOGIN.md) · [Passkeys](docs/Via/PASSKEYS.md) |
+| 检查登录、密码与隔离 | [登录测试](docs/Via/LOGIN.md) |
 | 检查更新、验证签名、恢复资料 | [更新](docs/Via/UPDATES.md) · [发行](docs/Via/RELEASE.md) · [加密备份与恢复](docs/Via/RECOVERY.md) |
 | 查看 Chromium 来源、设置启动验证 | Via → 本地存储与安全… |
 | 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… · [空间图标](docs/Via/ICONS.md) · [应用图标](docs/Via/APP-ICONS.md) |

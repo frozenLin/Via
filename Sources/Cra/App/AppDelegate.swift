@@ -95,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         guard !bootstrapped else { return }
         bootstrapped = true
         // An installed site's app opened on its own starts Cra with no Dock icon (#2334); main.swift set it so already.
-        inDock = MenuBarMode.showsInDockAtLaunch(startedByAppLauncher: WebAppLaunch.startedByLauncher(arguments: CommandLine.arguments))
+        inDock = !ViaBuild.quietTest && MenuBarMode.showsInDockAtLaunch(startedByAppLauncher: WebAppLaunch.startedByLauncher(arguments: CommandLine.arguments))
         NSApp.setActivationPolicy(inDock ? .regular : .accessory)
         // A crash on an Objective-C exception names it in the report: macOS 27 drops it from views that throw in
         // layout (crash-window-layout-exception).
@@ -3940,8 +3940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
         var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
                     "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
-                    viaDistribution ? "Developer ID 发行构建。自动更新已关闭。" : "开发签名，尚未公证。自动更新已关闭。",
-                    PasskeyAccessService.shared.viaStatus]
+                    viaDistribution ? "Developer ID 发行构建。自动更新已关闭。" : "开发签名，尚未公证。自动更新已关闭。"]
         alert.addButton(withTitle: "完成")
         if ViaBuild.local {
             rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")

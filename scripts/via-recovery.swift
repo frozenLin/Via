@@ -2,6 +2,7 @@ import AppleArchive
 import Darwin
 import Foundation
 import System
+import Security
 
 enum RecoveryFailure: String, Error {
     case busy = "请完全退出 Via 和其他恢复工具后重试。"
@@ -10,7 +11,8 @@ enum RecoveryFailure: String, Error {
     case foreign = "备份与当前资料的钥匙串绑定不同，已停止替换。"
     case io = "读写失败。请检查可用空间、权限和文件系统，保留已有快照。"
     case cancelled = "已取消。请在本机终端输入匹配的独立口令。"
-    case usage = "用法：via-recovery backup | list | verify ID | drill ID | restore ID | rollback ID | selftest"
+    case keychain = "未能保存并读回独立的本机钥匙串口令，已停止备份。"
+    case usage = "用法：via-recovery backup | backup-keychain | list | verify ID | drill ID | restore ID | rollback ID | selftest"
 }
 
 /// All opens use the directory descriptor. Never follow a link, including in an intermediate component.
@@ -254,9 +256,9 @@ final class ViaRecovery {
         try read(id, password: password)
     }
 
-    private func backup(_ dir: Handle, password: String) throws -> UUID {
+    private func backup(_ dir: Handle, password: String, id: UUID = UUID()) throws -> UUID {
         let seal = try dir.binding()
-        let id = UUID(), name = id.uuidString + ".partial"
+        let name = id.uuidString + ".partial"
         let file = try Handle(name, in: vault.fd, create: true)
         defer { unlinkat(vault.fd, name, 0) }
         try Snapshot.encode(dir, to: file, password: password)
@@ -274,6 +276,22 @@ final class ViaRecovery {
     func backup(password: String) throws -> UUID {
         guard let dir = try live() else { throw RecoveryFailure.unsafe }
         return try backup(dir, password: password)
+    }
+
+    /// Use an independent random password per snapshot. Confirm custody before
+    /// writing any archive and keep the profile locked until the drill completes.
+    func protect(store: (UUID, String) throws -> String) throws -> (id: UUID, stats: RecoveryStats) {
+        guard let dir = try live() else { throw RecoveryFailure.unsafe }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        defer { _ = bytes.withUnsafeMutableBytes { memset_s($0.baseAddress, $0.count, 0, $0.count) } }
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { throw RecoveryFailure.keychain }
+        let id = UUID(), secret = Data(bytes).base64EncodedString()
+        let saved = try store(id, secret)
+        guard secret == saved else { throw RecoveryFailure.keychain }
+        _ = try backup(dir, password: secret, id: id)
+        let checked = try verify(id, password: saved)
+        guard try recover(id, password: saved, drill: true) == checked else { throw RecoveryFailure.invalid }
+        return (id, checked)
     }
 
     /// An encrypted, read-verified rollback snapshot is required before exchanging an existing live directory.
@@ -316,6 +334,28 @@ final class ViaRecovery {
 
 #if !VIA_RECOVERY_TESTS
 @main enum ViaRecoveryCLI {
+    /// Only add new entries. Never replace an existing recovery password.
+    static func savePassword(id: UUID, password: String) throws -> String {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "Via Recovery",
+            kSecAttrAccount as String: id.uuidString,
+            kSecAttrSynchronizable as String: false
+        ]
+        var item = query
+        item[kSecAttrLabel as String] = "Via Recovery " + id.uuidString
+        item[kSecValueData as String] = Data(password.utf8)
+        guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw RecoveryFailure.keychain }
+        var request = query
+        request[kSecReturnData as String] = true
+        var value: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &value) == errSecSuccess,
+              let data = value as? Data, let text = String(data: data, encoding: .utf8) else {
+            throw RecoveryFailure.keychain
+        }
+        return text
+    }
+
     static func ask(_ message: String, echo: Bool = false) throws -> String {
         var bytes = [CChar](repeating: 0, count: 1024)
         defer { _ = bytes.withUnsafeMutableBytes { memset_s($0.baseAddress, $0.count, 0, $0.count) } }
@@ -330,13 +370,18 @@ final class ViaRecovery {
             let args = Array(CommandLine.arguments.dropFirst())
             let id = args.count == 2 ? UUID(uuidString: args[1]) : nil
             guard let action = args.first,
-                  (args.count == 1 && ["backup", "list"].contains(action)) ||
+                  (args.count == 1 && ["backup", "backup-keychain", "list"].contains(action)) ||
                   (id != nil && ["verify", "drill", "restore", "rollback"].contains(action)) else {
                 throw RecoveryFailure.usage
             }
             guard getuid() == geteuid(), geteuid() != 0, let user = getpwuid(getuid()) else { throw RecoveryFailure.unsafe }
             let home = URL(fileURLWithPath: String(cString: user.pointee.pw_dir), isDirectory: true)
             let recovery = try ViaRecovery(support: home.appendingPathComponent("Library/Application Support"))
+            if action == "backup-keychain" {
+                let result = try recovery.protect(store: savePassword)
+                print("已加密、校验并演练恢复", result.id, result.stats.files, result.stats.bytes)
+                return
+            }
             if action == "list" {
                 for row in try recovery.list() { print(row) }
                 return

@@ -56,8 +56,8 @@ extension PasswordSavePrompts {
         let container = store.container(containerID)
         guard container?.id == containerID, store.profile(profile)?.id == profile else { return nil }
         let path = container.map(store.containerPath) ?? store.profilePath(profile: profile)
-        return ViaPasswordScope(space: space, tab: tab, profile: profile, name: store.profileName(profile),
-                                container: container, incognito: page.isIncognito,
-                                expectedPath: path, actualPath: page.profilePath)
+        return ViaPasswordScope(space: space, tab: tab, profile: profile, defaultName: store.profileName(nil),
+                                profiles: store.profiles, containerID: containerID, containers: store.tabContainers,
+                                incognito: page.isIncognito, expectedPath: path, actualPath: page.profilePath)
     }
 }

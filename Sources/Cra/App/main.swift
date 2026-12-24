@@ -91,7 +91,7 @@ MainActor.assumeIsolated {
     let app = CraBrowserApplication.shared
     // An installed site's app opened on its own: Cra runs it with no Dock icon, as Safari's web apps run with no browser
     // in the Dock (#2334). Before AppKit finishes launching, so the icon never appears.
-    if !MenuBarMode.showsInDockAtLaunch(startedByAppLauncher: WebAppLaunch.startedByLauncher(arguments: CommandLine.arguments)) {
+    if ViaBuild.quietTest || !MenuBarMode.showsInDockAtLaunch(startedByAppLauncher: WebAppLaunch.startedByLauncher(arguments: CommandLine.arguments)) {
         app.setActivationPolicy(.accessory)
     }
     let delegate = AppDelegate()

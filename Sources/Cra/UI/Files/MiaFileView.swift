@@ -263,6 +263,9 @@ final class MiaFileView: NSView {
                 ' rosFields='+n('tr[data-field]')+' sheetRows='+n('.sheet tbody tr:not([hidden])')+
                 ' alerts='+n('.alert')+' folds='+n('.markdown details[open]')+
                 ' images='+Array.from(document.images).filter(i=>i.naturalWidth>0).length+' injected='+!!window.miaInjected+
+                ' math='+n('.katex')+' display='+n('.katex-display')+' diagrams='+n('img.via-diagram')+
+                ' mathFont='+Array.from(document.fonts).some(f=>f.family.includes('KaTeX') && f.status==='loaded')+
+                ' graphLinks='+n('a[href]:not([data-document]):not([href^="#"])')+
                 ' outline='+n('main :is(h1,h2,h3,h4,h5,h6)[id]')+' localLinks='+n('a[data-document]')})()
             """
             web.evaluateJavaScript(check) { value,_ in CraLog.note("mia verification " + (value as? String ?? "pending")) }

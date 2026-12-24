@@ -64,15 +64,19 @@ class Fixture(BaseHTTPRequestHandler):
             return self.reply(200 if user else 401, user or "", plain=True)
         if route == "start":
             return self.reply(200, "<p>Session check</p>")
+        if route == "identify":
+            return self.reply(200, """<form id=form method=post>
+            <input id=user name=user autocomplete=username><button>Continue</button></form>""")
         if route == "login":
             query = parse_qs(self.path.partition("?")[2])
             name = self.server.names.get(query.get("hint", [""])[0], "")
             return self.reply(200, self.form(name))
         self.reply(404)
 
-    def form(self, name=""):
+    def form(self, name="", hidden=False):
+        kind = "hidden" if hidden else "text"
         return f"""<form id=form action="{self.server.path}login" method=post>
-        <input id=user name=user autocomplete=username value="{html.escape(name)}">
+        <input id=user name=user type="{kind}" autocomplete=username value="{html.escape(name)}">
         <input id=password name=password type=password autocomplete=current-password>
         <button>Sign in</button></form>"""
 
@@ -80,13 +84,15 @@ class Fixture(BaseHTTPRequestHandler):
         route = self.route()
         if not route or self.headers.get("Origin") != self.server.origin:
             return self.reply(403)
-        if route == "login":
+        if route in ("identify", "login"):
             length = int(self.headers.get("Content-Length", 0))
             if not 0 < length <= 512:
                 return self.reply(400)
             fields = parse_qs(self.rfile.read(length).decode("ascii"), max_num_fields=2)
             user = fields.get("user", [""])[0]
             secret = self.server.accounts.get(user)
+            if route == "identify":
+                return self.reply(401) if secret is None else self.reply(200, self.form(user, hidden=True))
             if secret is None or fields.get("password") != [secret]:
                 retired = fields.get("password") == [self.server.retired.get(user)]
                 self.server.results.put((user, "retired" if retired else "invalid"))
@@ -151,17 +157,21 @@ def visit(app, http, space, label, *, hint="", filled=False, private=False):
     if filled:
         check(label + ".autofilled", evaluate(app, "password.matches(':-webkit-autofill')"))
     else:
-        check(label + ".empty", evaluate(app, "user.value === '' && password.value === ''"))
+        check(label + ".empty", evaluate(app, "user.value === '' && password.value === '' && !password.matches(':-webkit-autofill')"))
+
+
+def type_field(app, field, value):
+    if not evaluate(app, f"({field}.focus(), {field}.select(), document.activeElement === {field})"):
+        raise RuntimeError("Expected fixture input")
+    app.cdp("Input.insertText", text=value)
+    time.sleep(.25)
 
 
 def submit(app, http, label, who, *, type_in=False, valid=True):
     if type_in:
         name = http.names[who]
-        for field, value in (("user", name), ("password", http.accounts[name])):
-            if not evaluate(app, f"({field}.focus(), {field}.select(), document.activeElement === {field})"):
-                raise RuntimeError("Expected fixture input")
-            app.cdp("Input.insertText", text=value)
-            time.sleep(.25)
+        type_field(app, "user", name)
+        type_field(app, "password", http.accounts[name])
     start = len(app.log())
     app.cdp("Runtime.evaluate", expression="form.requestSubmit()", userGesture=True)
     result = http.results.get(timeout=8)
@@ -171,10 +181,14 @@ def submit(app, http, label, who, *, type_in=False, valid=True):
     return start
 
 
-def save(app, http, label, who):
-    app.wait(ASK, submit(app, http, label, who, type_in=True))
-    app.debug("password save 127.0.0.1 answered save", answerDialog="Save")
+def answer_save(app, start, button="Save", choice="save"):
+    app.wait(ASK, start)
+    app.debug("password save 127.0.0.1 answered " + choice, answerDialog=button)
     time.sleep(.7)
+
+
+def save(app, http, label, who):
+    answer_save(app, submit(app, http, label, who, type_in=True))
 
 
 def no_prompt(app, start, label):
@@ -277,19 +291,78 @@ def multiple(root, http, first, second):
         visit(app, http, second, "other")
 
 
+def choices(root, http, first, second):
+    with Browser(root) as app:
+        visit(app, http, first, "decline")
+        answer_save(app, submit(app, http, "decline", "a", type_in=True), "No", "notNow")
+        revoke(app, http, "decline")
+    with Browser(root) as app:
+        visit(app, http, first, "decline_restart")
+        answer_save(app, submit(app, http, "block", "a", type_in=True), "Never on this site", "never")
+        revoke(app, http, "block")
+    with Browser(root) as app:
+        visit(app, http, first, "block_restart")
+        no_prompt(app, submit(app, http, "blocked", "a", type_in=True), "blocked")
+        revoke(app, http, "blocked")
+        visit(app, http, second, "unaffected")
+        save(app, http, "unaffected", "b")
+    with Browser(root) as app:
+        visit(app, http, second, "allowed_restart", filled=True)
+        submit(app, http, "allowed_restart", "b")
+        visit(app, http, first, "still_blocked")
+        with site() as other:
+            visit(app, other, second, "different_port")
+
+
+def split_login(app, http, first, returning=False):
+    label = "two_step_restart" if returning else "two_step"
+    app.page(http.url + "identify", first)
+    type_field(app, "user", http.names["a"])
+    start = len(app.log())
+    app.cdp("Runtime.evaluate", expression="form.requestSubmit()", userGesture=True)
+    app.wait("HTTP 200", start)
+    time.sleep(1.3)
+    check(label + ".password_page", evaluate(app, "user.type === 'hidden' && password.type === 'password'"))
+    if returning:
+        check(label + ".autofilled", evaluate(app, "password.matches(':-webkit-autofill')"))
+    else:
+        type_field(app, "password", http.accounts[http.names["a"]])
+    start = submit(app, http, label, "a")
+    if not returning:
+        answer_save(app, start)
+    state(app, http, label + ".authenticated", "a")
+    revoke(app, http, label)
+
+
+def split_save(root, http, first, second):
+    # Confirm storage independently of the password-only page's autofill policy.
+    with Browser(root) as app:
+        split_login(app, http, first)
+    with Browser(root) as app:
+        visit(app, http, second, "split_other")
+        visit(app, http, first, "split_saved", hint="a", filled=True)
+        submit(app, http, "split_saved", "a")
+        state(app, http, "split_saved.authenticated", "a")
+
+
+def two_step(root, http, first, second):
+    for returning in (False, True):
+        with Browser(root) as app:
+            split_login(app, http, first, returning)
+
+
 def run(test):
     with workspace() as root, site() as http:
-        sidebar = root / "data/sidebar.json"
-        sidebar.write_bytes((REPO / "Tests/Fixtures/TwoProfiles/sidebar.json").read_bytes())
-        sidebar.chmod(0o600)
-        test(root, http, *json.loads(sidebar.read_text())["spaceOrder"])
+        test(root, http, *Browser(root).seed_two_profiles())
 
 
 if __name__ == "__main__":
-    tests = {t.__name__: t for t in (sessions, change, multiple)}
+    tests = {t.__name__: t for t in (sessions, change, multiple, choices, split_save)}
     chosen = sys.argv[1:] or list(tests)
+    # Strict diagnostic: Chromium may require a user choice on password-only forms.
+    tests["two_step"] = two_step
     if not set(chosen).issubset(tests):
-        sys.exit("Choose sessions, change or multiple")
+        sys.exit("Choose " + ", ".join(tests))
     failed = False
     for name in chosen:
         try:

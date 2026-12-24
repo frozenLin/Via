@@ -127,6 +127,21 @@ import Foundation
         let recovered = try Data(contentsOf: note)
         precondition(recovered == original)
         print("PASS atomic replacement, encrypted rollback, rebuilt missing profile and large nested files")
+        let count = try tool.list().count
+        rejects(.keychain) { try tool.protect { _, _ in throw RecoveryFailure.keychain } }
+        rejects(.keychain) { try tool.protect { _, _ in "incorrect" } }
+        let unchanged = try tool.list().count
+        precondition(unchanged == count)
+        var entry: (UUID, String)?
+        let snapshot = try tool.protect { id, secret in
+            entry = (id, secret)
+            return secret
+        }
+        guard let entry else { fatalError("password was not stored") }
+        precondition(entry.0 == snapshot.id && entry.1.count >= 40)
+        let checked = try tool.verify(snapshot.id, password: entry.1)
+        precondition(checked == snapshot.stats && checked == expected)
+        print("PASS independent password, matching snapshot ID, failed custody and recovery drill")
     }
 }
 #endif

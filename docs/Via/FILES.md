@@ -31,6 +31,12 @@ CSV 根据首行未加引号的分隔符自动识别逗号、分号、制表符�
 
 ## Markdown
 
+公式支持 `$…$`、`\(…\)`、`$$…$$`、`\[…\]`、常见独立公式环境和 `math`、`latex`、`tex` 围栏。行内代码、普通代码围栏和转义的美元符号保持原样。表格含竖线时请写成 `\vert`。公式在 [KaTeX](https://katex.org/docs/supported.html) 支持的范围内排版，单式最多 8,192 个字符，并限制全页输入、宏展开和输出。无法解析的公式保留原文。
+
+使用 `mermaid` 围栏绘制图表，也兼容 `mermeid`。点击图下的“查看源码”可展开原文。[Mermaid](https://mermaid.js.org/config/usage.html) 在本地 Worker 中逐张绘制，页面只接收图像。预览不执行图表链接或回调，不接受文档设置渲染器配置。单图限 32 Ki 字符、4 秒，全页限 32 张和 128 Ki 字符。配置指令、超限或错误的图会保留源码，其余图仍可继续绘制。
+
+首次构建 Via 时，[打包脚本](../../scripts/via-markdown-assets.py)下载固定版本的发布包并验证 SHA-512。以后可复用本地缓存。渲染器、字体和许可随应用打包。预览无需联网。
+
 右上角“大纲”列出前 256 个标题，支持六级缩进。点击文内锚点可跳转，同名标题依序追加 -1、-2 等后缀。代码块默认展开，点顶部语言名称可收起。引用首行单独写 `[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]` 或 `[!CAUTION]` 可显示提示块。继续支持代码高亮、表格、任务列表、相对路径插图和源码切换。
 
 点击相对文件链接时，Via 显示完整目标路径，确认后在当前 Space 打开新标签。确认时重新核对窗口、Space 和路径。仅支持当前文件目录及其子目录内的普通文件。隐藏文件、符号链接、别名、绝对路径、父目录穿越和网络地址不会作为相对链接打开。请用 ⌘O 单独选择其他文件。文档里的 HTML 和脚本不会执行。未实现跨文件锚点定位。
@@ -47,8 +53,11 @@ swiftc -swift-version 5 -parse-as-library \
     Sources/Cra/Services/{MiaDeveloperFile,MiaDocument,MiaLocalFormats,ViaGeometry,ViaDocumentLink}.swift \
     Tests/ViaFilePreviewTests.swift -o "$work/preview"
 "$work/preview" "$work/samples"
-npm install --prefix "$work" --ignore-scripts --no-fund --no-audit --no-save jsdom@26.1.0
+npm install --prefix "$work" --ignore-scripts --no-fund --no-audit --no-save jsdom@31.3.0 katex@0.19.1
 NODE_PATH="$work/node_modules" node Tests/ViaMarkdownTests.js
+NODE_PATH="$work/node_modules" node Tests/ViaMathTests.js
+# 使用已签名的独立 ViaTest 实测打包后的 WebKit 预览
+python3 -IBu scripts/via-markdown-tests.py
 ```
 
 独立测试覆盖 9 组几何格式、截断和异常输入、路径边界、频率估计、ELF 大小端、ROS 接口分段及回退、表格引号与边界、排序筛选、中文锚点、重复标题、提示块、代码折叠和外链过滤。生成的室内扫描读取了 15,503 个点，巡检小车读取了 208 个顶点和 376 个三角形。

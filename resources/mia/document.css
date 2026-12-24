@@ -58,3 +58,7 @@ tbody tr:hover{background:#61a3da12}
 .hljs-keyword,.hljs-tag,.hljs-selector-tag{color:light-dark(#ad2555,#ff98aa)}
 .hljs-number,.hljs-literal,.hljs-built_in{color:var(--accent)}
 .hljs-title,.hljs-type,.hljs-meta{color:light-dark(#7653b5,#ceb0ff)}
+.markdown .katex{overflow-wrap:normal;font-size:1.12em}
+.markdown .katex-display{overflow-x:auto;overflow-y:hidden;padding:.35em .05em}
+.markdown .via-diagram{display:block;margin:1.5em auto .75em}
+.markdown .via-diagram+details{margin-top:0}

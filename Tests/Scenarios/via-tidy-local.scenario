@@ -1,7 +1,7 @@
 # Synthetic labels and local fixture pages, using the Mac's actual provider. No model override.
 budget rss=950 stalls50=30
-seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":false,"tidyTabs":true}
-seed windows.json {"sidebarWidth":350}
+fresh
+env CRA_VIA_TEST_QUIET=1
 cra://debug?windowSize=1200x800
 cra://open?url=${PAGE}?n=via0
 expect-log loaded 127\.0\.0\.1 \(HTTP 200\)

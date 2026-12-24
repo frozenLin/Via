@@ -173,10 +173,11 @@ extension ExtensionStore {
             dropWebStoreCopies(profiles: profiles, settings: settings)
             dropUnpackedCopies(profiles: profiles, settings: settings)
         }
+        let scopes = loadProfiles()
         let names = ((try? fm.contentsOfDirectory(atPath: directory.path)) ?? []).sorted()
-            .filter { fm.fileExists(atPath: directory.appendingPathComponent($0).appendingPathComponent("manifest.json").path) }
+            .filter { scopes.folders[$0]?.isEmpty != true && fm.fileExists(atPath: directory.appendingPathComponent($0).appendingPathComponent("manifest.json").path) }
         return (names.map { loadFolder(directory.appendingPathComponent($0, isDirectory: true)).path },
-                loadProfiles().commandLineValue(forFolders: names, containers: containerFoldersForLoadList()))
+                scopes.commandLineValue(forFolders: names, containers: containerFoldersForLoadList()))
     }
 
     /// The folder Chromium loads for Extensions/<name>: an extension an app ships is a link to its folder in the app
@@ -221,7 +222,7 @@ extension ExtensionStore {
                                                   copyFile: (URL, URL) throws -> Void) throws {
         let fm = FileManager.default
         let dest = directory.appendingPathComponent(ext.id, isDirectory: true)
-        guard !profiles.isEmpty, profiles.allSatisfy({ $0 == "Default" || ($0.hasPrefix("Profile ") && !$0.contains(where: "|,/*".contains)) }),
+        guard !profiles.isEmpty, profiles.allSatisfy({ validScope($0) && !ChromiumProfileFolder.isContainer($0) }),
               WebStoreInstalls.isExtensionID(ext.id),
               ext.folder.resolvingSymlinksInPath().path == ext.folder.path,
               ext.folder.deletingLastPathComponent().lastPathComponent == ext.id,
@@ -246,8 +247,7 @@ extension ExtensionStore {
         guard let manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let key = manifest["key"] as? String, chromiumID(key: key, folder: staging) == ext.id,
               manifest["version"] as? String == ext.version else { throw CocoaError(.fileReadCorruptFile) }
-        var scopes = fm.fileExists(atPath: profilesFile.path)
-            ? try JSONDecoder().decode(ExtensionProfiles.self, from: Data(contentsOf: profilesFile)) : ExtensionProfiles()
+        var scopes = try readProfiles()
         let previous = scopes
         scopes.folders[ext.id] = profiles.sorted()
         try saveProfiles(scopes)
@@ -776,9 +776,38 @@ extension ExtensionStore {
         } catch { CraLog.note("extension store refusals: could not save (\(error.localizedDescription))") }
     }
 
+    // The engine uses ASCII, comma, pipe and wildcard syntax for this switch.
+    nonisolated private static func validScope(_ name: String) -> Bool {
+        (name == "Default" || name.hasPrefix("Profile ") || ChromiumProfileFolder.isContainer(name))
+            && name.utf8.allSatisfy { (32...126).contains($0) } && !name.contains(where: "|,/*".contains)
+    }
+
+    nonisolated private static func readProfiles() throws -> ExtensionProfiles {
+        let fd = open(profilesFile.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW)
+        if fd < 0, errno == ENOENT { return ExtensionProfiles() }
+        guard fd >= 0 else { throw CocoaError(.fileReadNoPermission) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+              info.st_nlink == 1, info.st_uid == geteuid(), let data = try handle.readToEnd()
+        else { throw CocoaError(.fileReadNoPermission) }
+        let scopes = try JSONDecoder().decode(ExtensionProfiles.self, from: data)
+        guard scopes.folders.values.allSatisfy({ $0.allSatisfy(validScope) }) else { throw CocoaError(.fileReadCorruptFile) }
+        return scopes
+    }
+
     nonisolated static func loadProfiles() -> ExtensionProfiles {
-        guard let data = try? Data(contentsOf: profilesFile) else { return ExtensionProfiles() }
-        return (try? JSONDecoder().decode(ExtensionProfiles.self, from: data)) ?? ExtensionProfiles()
+        guard var scopes = try? readProfiles() else {
+            // A missing entry normally means every profile. Corruption must never enable a copy.
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            return ExtensionProfiles(folders: Dictionary(uniqueKeysWithValues: names.map { ($0, []) }))
+        }
+        if AppPaths.usesViaStorage {
+            // Via imports store copies with an explicit scope, even for Default only.
+            for copy in webStoreCopies() where scopes.folders[copy.folder] == nil { scopes.folders[copy.folder] = [] }
+        }
+        return scopes
     }
 
     nonisolated private static func saveProfiles(_ profiles: ExtensionProfiles) throws {

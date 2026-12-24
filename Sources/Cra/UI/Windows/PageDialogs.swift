@@ -89,7 +89,13 @@ enum PageDialogs {
     /// Cra's windows on screen, panels included, in the window server's order, front first.
     private static func frontToBack() -> [NSWindow] {
         var seen = Set<ObjectIdentifier>()
-        return (NSWindow.windowNumbers(options: []) ?? []).compactMap { number in
+        var numbers = NSWindow.windowNumbers(options: []) ?? []
+        // WindowServer omits offscreen bubbles. In a quiet ViaTest include
+        // AppKit's ordered-in windows as well, keeping the same deduplication.
+        if ViaBuild.quietTest {
+            numbers += NSApp.windows.filter(\.isVisible).map { NSNumber(value: $0.windowNumber) }
+        }
+        return numbers.compactMap { number in
             guard let window = NSApp.window(withWindowNumber: number.intValue) else { return nil }
             // AppKit can list only the glass child of a sheet or app-modal alert.
             // The parent owns the controls and occupies that position in the window order.

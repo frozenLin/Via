@@ -1,6 +1,7 @@
 # ViaTest only. Exercise the app's sleep callbacks without suspending the user's Mac.
 budget rss=850 stalls50=36
-seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"sendAnonymousData":false,"showToolbar":false}
+fresh
+env CRA_VIA_TEST_QUIET=1
 pace 0.3
 cra://open?url=${PAGE}?n=first
 expect-log loaded 127\.0\.0\.1

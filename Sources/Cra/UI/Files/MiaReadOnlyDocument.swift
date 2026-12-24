@@ -9,6 +9,10 @@ enum MiaReadOnlyDocument {
         return (try? String(contentsOf:url, encoding:.utf8)) ?? ""
     }
     private static let dependencies = asset("markdown-it.min.js") + "\n;" + asset("highlight.min.js")
+    private static let math = asset("katex.min.js") + "\n;" + asset("math.js")
+    private static let fonts = asset("katex.min.css")
+    private static let diagrams = "window.viaDiagramWorker = function() {\n" + asset("mermaid.min.js")
+        + "\n};\n" + asset("diagrams.js")
     private static let script = asset("document.js")
     private static let css = asset("document.css")
 
@@ -29,15 +33,26 @@ enum MiaReadOnlyDocument {
         let payload = Payload(text: doc.text, language: doc.language, mode: source ? "code" : String(describing: doc.kind),
                               ros: source ? nil : ros)
         let encoded = (try? JSONEncoder().encode(payload)) ?? Data()
-        let js = dependencies + "\n;window.localDocument=" + String(decoding:encoded,as:UTF8.self) + ";\n" + script
-        config.userContentController.addUserScript(WKUserScript(source:js,injectionTime:.atDocumentEnd,forMainFrameOnly:true))
+        let markdown = !source && doc.kind == .markdown
+        func inject(_ code: String) {
+            config.userContentController.addUserScript(WKUserScript(source: code, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        inject(dependencies)
+        if markdown {
+            inject(math)
+            if doc.text.range(of: #"(?im)(?:\x60{3,}|~{3,})[ \t]*merm[ae]id\b"#, options: .regularExpression) != nil {
+                inject(diagrams)
+            }
+        }
+        let js = "\n;window.localDocument=" + String(decoding:encoded,as:UTF8.self) + ";\n" + script
+        inject(js)
         let web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate = images
         web.allowsLinkPreview = false
         web.loadHTMLString("""
         <!doctype html><meta charset="utf-8">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src mia-image:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-        <style>\(css)</style><body><main></main></body>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src mia-image: blob:; worker-src blob:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+        <style>\(markdown ? fonts : "")\n\(css)</style><body><main></main></body>
         """,baseURL:nil)
         return web
     }
@@ -71,7 +86,7 @@ private final class LocalImageProvider: NSObject, WKURLSchemeHandler, WKNavigati
         guard let outline else { return }
         let headings = """
         Array.from(document.querySelectorAll('main :is(h1,h2,h3,h4,h5,h6)')).slice(0,256)
-          .map(h=>[h.tagName[1],h.textContent.trim().slice(0,96)])
+          .map(h=>[h.tagName[1],(h.dataset.outline ?? h.textContent).trim().slice(0,96)])
         """
         webView.evaluateJavaScript(headings) { [weak webView] result, _ in
             if let webView, let rows = result as? [[String]] { outline(webView,rows) }

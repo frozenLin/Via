@@ -1,6 +1,7 @@
 # ViaTest. New Tab preferences must never move the current page on ⌘T.
 budget rss=700 stalls50=12
-seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":false,"searchSuggestions":true,"newTabOpens":"homePage"}
+fresh
+env CRA_VIA_TEST_QUIET=1
 cra://debug?windowSize=1280x800
 wait 1
 cra://open?url=${PAGE}?n=original

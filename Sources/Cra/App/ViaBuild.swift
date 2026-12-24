@@ -5,6 +5,17 @@ enum ViaBuild {
     static let local = Bundle.main.bundleIdentifier == "com.leyontech.via"
     static let testing = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
     static let enabled = local || testing
+    // Only the isolated, signed command harness can request a background run
+    // without visible windows. Screenshot and interactive tests stay unchanged.
+    static let quietTest: Bool = {
+        let env = ProcessInfo.processInfo.environment
+        return testing && env["CRA_VIA_TEST_QUIET"] == "1" && env["CRA_TEST_BACKGROUND"] == "1"
+            && env["CRA_COMMAND_FILE"] != nil
+    }()
+    @MainActor static func outsideDisplays(_ window: NSWindow) -> Bool {
+        !NSScreen.screens.contains { $0.frame.intersects(window.frame) }
+    }
+
     static let preview = Bundle.main.bundleIdentifier == "com.leyontech.mia.dev"
     static let name = enabled ? "Via" : preview ? "Mia" : "Cra"
 

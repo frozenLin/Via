@@ -334,6 +334,22 @@ extension AppDelegate {
             CraLog.note("home page background file: \(ok ? "copied" : "not a picture")")
             return true
         }
+        if ViaBuild.quietTest, dict["viaQAState"] != nil {
+            let s = store.settings
+            let spaces = store.orderedSpaces
+            let palette = !spaces.isEmpty && spaces.enumerated().allSatisfy { index, space in
+                ViaSpaceIcons.defaults.indices.contains(index) && space.theme == ViaPalette.preset(index)
+                    && space.displayedIcon == .symbol(ViaSpaceIcons.defaults[index])
+            }
+            let layout = main.shell.sidebarWidth == 190 && s.narrowSidebar && s.showToolbar
+                && s.pageMargin == 5 && s.tabTextSize == 13 && s.newTabOpens == .homePage
+            let home = !main.homeShown || main.homePage.view.searchFrame.height == RiseLayout.viaHeight
+            let current = layout && palette && home
+            let windows = mainWindows.compactMap(\.window)
+            let offscreen = !windows.isEmpty && windows.allSatisfy { $0.isVisible && ViaBuild.outsideDisplays($0) }
+            CraLog.note("Via QA offscreen=\(offscreen ? 1 : 0) appearance=\(current ? 1 : 0) layout=\(layout) palette=\(palette) home=\(home)")
+            return true
+        }
         // ViaTest only. Report layout and completion, never the model prompt or its answer.
         if ViaBuild.testing, let action = dict["viaPanel"] {
             let bar = main.commandBar

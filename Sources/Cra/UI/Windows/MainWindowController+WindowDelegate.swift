@@ -778,6 +778,7 @@ extension MainWindowController {
     }
 
     override func showWindow(_ sender: Any?) {
+        guard !ViaBuild.quietTest else { return }
         app.browserWindowWillShow(self)
         super.showWindow(sender)
         // A window that opens with no tab and its sidebar hidden (a relaunch) holds it open now that
@@ -789,6 +790,14 @@ extension MainWindowController {
     /// straight behind other apps without flashing in front, while keeping the same visibility and
     /// empty-sidebar hooks as `showWindow(_:)`.
     func showWindow(_ presentation: TestScreen.WindowPresentation) {
+        // Keep AppKit visibility and sheet eligibility intact for the signed QA
+        // executable. Never order a background probe over a connected display.
+        if ViaBuild.quietTest, let window {
+            guard let edge = NSScreen.screens.map({ $0.frame.maxX }).max() else { return }
+            window.setFrameOrigin(NSPoint(x: edge + 2048, y: window.frame.minY))
+            guard ViaBuild.outsideDisplays(window) else { return }
+            window.collectionBehavior = [.transient, .ignoresCycle]
+        }
         switch presentation {
         case .front:
             showWindow(nil)

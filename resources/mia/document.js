@@ -158,6 +158,7 @@
   }
   if (mode === "markdown") {
     const md = markdownit({ html:false, highlight, linkify:false });
+    window.viaMath?.(md);
     md.renderer.rules.image = (tokens,i) => {
       const t = tokens[i], path = t.attrGet("src") || "";
       const alt = md.utils.escapeHtml(t.content || "图片");
@@ -193,7 +194,8 @@
     });
     const occurrences = new Map();
     root.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach(h => {
-      const base = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu,"").replace(/\s+/g,"-") || "section";
+      const title = h.dataset.outline = window.viaMathHeading?.(h) ?? h.textContent;
+      const base = title.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu,"").replace(/\s+/g,"-") || "section";
       let suffix = occurrences.get(base) || 0;
       while (document.getElementById(suffix ? base+"-"+suffix : base)) suffix++;
       h.id = suffix ? base+"-"+suffix : base;
@@ -226,5 +228,7 @@
     root.append(pre);
   }
   root.className = mode;
-  document.body.dataset.ready = "1";
+  const ready = () => { document.body.dataset.ready = "1"; };
+  if (mode === "markdown" && window.viaDiagrams) window.viaDiagrams(root).then(ready,ready);
+  else ready();
 })();

@@ -1,6 +1,7 @@
 # ViaTest. Exercise the live AppKit hierarchy without reading page or profile data.
 budget rss=900 stalls50=20
-seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":true,"pageMargin":5,"searchSuggestions":false,"newTabOpens":"homePage"}
+fresh
+env CRA_VIA_TEST_QUIET=1
 cra://debug?windowSize=1400x880
 wait 2
 cra://debug?viaHome=normal

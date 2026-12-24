@@ -1,6 +1,7 @@
 import Foundation
 
 enum AppPaths {
+    static var usesViaStorage = false
     static var supportDir: URL = {
         guard let path = ProcessInfo.processInfo.environment["CRA_DATA_DIR"] else {
             fatalError("Extension store tests require CRA_DATA_DIR")
