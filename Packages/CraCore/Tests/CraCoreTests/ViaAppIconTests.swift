@@ -2,22 +2,30 @@ import Testing
 import CraCore
 
 struct ViaAppIconTests {
+    @Test func galleryUsesTheFourSelectedDesignsAndDefaultsToGlacier() {
+        #expect(ViaAppIcon.options.map(\.name) == ["瓷白", "拉丝银", "冰蓝缎银", "深海镜银"])
+        #expect(ViaAppIcon.options.allSatisfy { $0.artwork == .image })
+        #expect(ViaAppIcon.defaultID == "via-blue")
+        #expect(ViaAppIcon.option(ViaAppIcon.defaultID)?.name == "冰蓝缎银")
+    }
+
     @Test func uniquePresetsPreserveLegacyChoices() {
-        let ids = ViaAppIcon.options.map(\.id)
+        let ids = ViaAppIcon.all.map(\.id)
         #expect(Set(ids).count == ids.count)
         #expect(Set(ids).isDisjoint(with: AppIconComposition.ids))
-        #expect(ids.first == ViaAppIcon.defaultID)
-        #expect(ViaAppIcon.options.filter { $0.tint == nil }.map(\.id) == [ViaAppIcon.automaticID])
-        #expect(ViaAppIcon.options.allSatisfy { !$0.name.isEmpty })
+        #expect(ViaAppIcon.classic.map(\.id) == ["via-auto", "via-sand", "via-midnight", "via-jade",
+                                                "via-violet", "via-amber", "via-coral"])
+        #expect(ViaAppIcon.all.filter { $0.artwork == .automatic }.map(\.id) == [ViaAppIcon.automaticID])
+        #expect(ViaAppIcon.all.allSatisfy { !$0.name.isEmpty })
     }
 
     @Test func automaticUsesDifferentImagesWithoutChangingThePreference() {
         let halves = AppIconComposition.halves(of: ViaAppIcon.automaticID)
         #expect(halves?.light == "via-sand")
         #expect(halves?.dark == "via-midnight")
-        let pictures = ViaAppIcon.options.filter { $0.tint != nil }.map(\.id)
+        let pictures = ViaAppIcon.all.filter { $0.artwork != .automatic }.map(\.id)
         for dark in [false, true] {
-            for preset in ViaAppIcon.options {
+            for preset in ViaAppIcon.all {
                 let shown = AppIconComposition.shown(preset.id, systemIsDark: dark)
                 #expect(pictures.contains(shown))
                 let dock = AppIconBundle.plugInIcon(picked: preset.id, defaultID: ViaAppIcon.defaultID, systemIsDark: dark)

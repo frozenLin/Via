@@ -51,8 +51,8 @@ elif [ -n "${VIA_PASSKEYS_PROFILE:-}" ]; then
   exit 2
 fi
 if [ -n "${VIA_BUILD:-}" ]; then
-  VERSION=0.9.0
-  BUILD_NUMBER=10
+  VERSION=0.9.1
+  BUILD_NUMBER=11
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
   SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
   unset VIA_SIGN_IDENTITY

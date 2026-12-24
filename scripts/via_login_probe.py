@@ -55,6 +55,8 @@ def workspace():
 
 
 class Browser:
+    expected_layout = "Via QA offscreen=1 appearance=1"
+
     def __init__(self, root):
         if root not in _active or root.resolve() != root:
             raise RuntimeError("A temporary ViaTest workspace is required")
@@ -92,8 +94,15 @@ class Browser:
                                             env=env, stdout=log, stderr=log)
         try:
             self.wait("reads commands from CRA_COMMAND_FILE", 0, 25)
-            time.sleep(1)
-            self.debug("Via QA offscreen=1 appearance=1", viaQAState=1)
+            # Observe a settled window instead of sampling the first layout only.
+            deadline = time.monotonic() + 9
+            while True:
+                row = self.debug("Via QA offscreen=", viaQAState=1)
+                if self.expected_layout in row:
+                    break
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("ViaTest did not reach the expected offscreen layout")
+                time.sleep(.25)
             return self
         except BaseException:
             self.stop()

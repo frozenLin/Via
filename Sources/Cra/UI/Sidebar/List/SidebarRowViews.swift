@@ -4697,7 +4697,8 @@ final class DividerRowView: SidebarRowView {
         if showTidy, tidyButton == nil, let list {
             let b = TidyButton(colors: colors) { [weak list] in
                 guard let list else { return }
-                TidyTabsService.shared.tidy(list.spaceID, store: list.store)
+                if ViaBuild.enabled { list.actions.reviewTidy(list.spaceID) }
+                else { TidyTabsService.shared.tidy(list.spaceID, store: list.store) }
             }
             b.alphaValue = 0
             addSubview(b)

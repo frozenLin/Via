@@ -150,7 +150,7 @@ extension MainWindowController {
         dismissSpaceStyleEditor()
         withAnimation(.easeOut(duration: 0.1)) { sidebarUI.libraryPage = nil }
         shell.sidebarResizable = true
-        let width = CGFloat(store.prefs.sidebarWidth)
+        let width = preferredSidebarWidth
         shell.sidebarWidth = width
         if sidebarUI.libraryOpenedFromHidden {
             sidebarUI.libraryOpenedFromHidden = false
@@ -696,7 +696,7 @@ extension MainWindowController {
         sidebarUI.libraryRevealPage = page
         sidebarUI.libraryRevealWidth = libraryWidth(page)
         // A Library that brought out a hidden sidebar has no tab list beside it to slide back to.
-        sidebarUI.libraryRevealBase = sidebarUI.libraryOpenedFromHidden ? 0 : CGFloat(store.prefs.sidebarWidth)
+        sidebarUI.libraryRevealBase = sidebarUI.libraryOpenedFromHidden ? 0 : preferredSidebarWidth
         // A gesture that catches an existing slide keeps the fade it was already drawing.
         if sidebarUI.libraryReveal == nil { sidebarUI.libraryContentFade = fade }
     }
@@ -1006,7 +1006,7 @@ extension MainWindowController {
                 shell.sidebarResizable = true
                 currentBrowser?.setFocused(true)
             }
-            width = CGFloat(store.prefs.sidebarWidth)
+            width = preferredSidebarWidth
         }
         libraryPinStart = nil
         sidebarUI.libraryReveal = nil

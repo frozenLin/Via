@@ -252,11 +252,17 @@ def change(root, http, first, second):
         state(app, http, "old_password.rejected")
         visit(app, http, first, "new_password", filled=True)
         submit(app, http, "new_password", "a", type_in=True)
-        time.sleep(.8)
-        start = len(app.log())
-        app.debug("page dialogs update:", pageDialogs="update")
-        rows = re.findall(r"page dialog update: .*?buttons=(.*?) fields=", app.log()[start:])
-        buttons = [b for row in rows for b in row.split("|") if b in ("Update", "Update Password", "Update password")]
+        # The native update bubble can arrive after the form response under load.
+        # Inspect each poll independently so two matching buttons can never pass.
+        deadline = time.monotonic() + 6
+        while True:
+            start = len(app.log())
+            app.debug("page dialogs update:", pageDialogs="update")
+            rows = re.findall(r"page dialog update: .*?buttons=(.*?) fields=", app.log()[start:])
+            buttons = [b for row in rows for b in row.split("|") if b in ("Update", "Update Password", "Update password")]
+            if buttons or time.monotonic() >= deadline:
+                break
+            time.sleep(.2)
         check("new_password.prompt", len(buttons) == 1)
         app.debug("page dialogs confirm: pressed", pageDialogs="confirm", press=buttons[0])
         time.sleep(.8)

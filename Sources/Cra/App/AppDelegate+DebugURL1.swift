@@ -1407,6 +1407,10 @@ extension AppDelegate {
         }
         if let n = dict["askFindQuote"].flatMap(Int.init) { main.askOnPage.debugFindQuote(n); return true }
         // tidy: the divider's Tidy on the window's space, without hovering it; undoTidy: ⌘Z's.
+        if ViaBuild.quietTest, let fixture = dict["viaReview"], ["cancel", "partial", "apply", "qwen"].contains(fixture) {
+            main.viaTidy(qwen: fixture == "qwen", fixture: fixture)
+            return true
+        }
         if dict["tidy"] != nil { TidyTabsService.shared.tidy(store.focusedSpace(window: main.windowID).id, store: store); return true }
         if dict["undoTidy"] != nil { _ = store.undoTidy(); return true }
         // applescript=<source>: an AppleScript run inside Cra (raw «class …» codes address its own

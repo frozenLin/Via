@@ -9,6 +9,13 @@ enum TidyTabsModel {
     struct Answer {
         let request: TidyTabs.Request
         let proposals: [TidyTabs.Proposal]
+        let provider: String
+
+        init(request: TidyTabs.Request, proposals: [TidyTabs.Proposal], provider: String = "Apple 智能") {
+            self.request = request
+            self.proposals = proposals
+            self.provider = provider
+        }
     }
     enum Failure: Error {
         case unavailable

@@ -19,8 +19,31 @@ struct ViaTabTopicsTests {
 
     @Test func avoidsFalseMatchesAndSingles() throws {
         let r = try request(["Cross compilation", "Microscope", "Microsoft", "Get the Rusty bike",
-                             "Page 12", "python primer", "Docker manual", "New Tab"])
+                             "Page 12", "python primer", "Docker manual", "New Tab", "Windows驱动",
+                             "Microsoft文档", "ROS20指南", "ＲＯＳ２０設定", "Crossing", "Rusty手册"])
         #expect(ViaTabTopics.proposals(r, chinese: true).isEmpty)
+    }
+
+    @Test func adjacentScriptsPreserveWholeTechnicalTerms() throws {
+        let r = try request(["ROS2导航", "Ubuntu驱动", "ＲＯＳ２入門", "colcon编译", "rosdep安装",
+                             "rosidl生成", "ament_cmake", "Ｌｉｎｕｘ入門", "journalctl日志", "systemctl服务"])
+        #expect(ViaTabTopics.proposals(r, chinese: true) == [
+            .init(name: "机器人与 ROS", tabs: [0, 2, 3, 4, 5, 6]),
+            .init(name: "Linux", tabs: [1, 7, 8, 9])
+        ])
+    }
+
+    @Test func joinsOnlyUnambiguousExistingTopics() throws {
+        for title in ["ROS 2", "ｒｏｓ２", "机器人", "Robotics", "机器人与 ROS"] {
+            let r = try request(["rosdep安装"], groups: [title, "Linux"])
+            #expect(r.plan(ViaTabTopics.proposals(r, chinese: false)).joins == [r.existingGroups[0].id: [0]])
+        }
+        for names in [["ROS 2", "ros 2"], ["Robotics", "机器人与 ROS"], ["ROS2", "机器人"]] {
+            let r = try request(["rosdep", "colcon", "Linux指南"], groups: names + ["Linux"])
+            let result = r.plan(ViaTabTopics.proposals(r, chinese: true))
+            #expect(result.newGroups.isEmpty)
+            #expect(result.joins == [r.existingGroups[2].id: [2]])
+        }
     }
 
     @Test func siteFallbackExcludesSearchAndPrivateNames() throws {

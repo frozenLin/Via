@@ -923,6 +923,10 @@ final class SidebarTopBarView: NSView {
     private var narrow = false
     /// The sidebar is under 212 pt, whatever the header carries.
     private var narrowWidth = false
+    private var usesCompactHeader: Bool {
+        ViaBuild.enabled ? ViaSidebarLayout.compact(width: bounds.width, navigation: navRow || devNav)
+            : SidebarHeaderLayout.isNarrow(width: bounds.width)
+    }
     private var toggleShown = true
     private var morePanel: SidebarMorePanel?
     private var devNav = false
@@ -1054,6 +1058,16 @@ final class SidebarTopBarView: NSView {
 
     /// Scenarios (#648): the address row as it stands, "url=<the field's address> back=1 forward=0".
     var debugAddressRow: String {
+        if ViaBuild.quietTest {
+            layoutSubtreeIfNeeded()
+            let keys = narrow ? ["profiles", "nback", "nforward", "more"]
+                : navRow ? ["toggle", "profiles", "back", "forward", "reload"] : ["profiles", "search"]
+            let xs = keys.map { key -> String in
+                guard let button = buttons[key], !button.isHidden else { return "-" }
+                return String(Int(button.frame.midX))
+            }
+            return "header=\(Int(bounds.width)) centres=" + xs.joined(separator: ",")
+        }
         let back = buttons["back"] ?? buttons["nback"], forward = buttons["forward"] ?? buttons["nforward"]
         return "url=\(pill.isHidden ? "hidden" : pill.shownURL) back=\(back?.enabled == true ? 1 : 0) forward=\(forward?.enabled == true ? 1 : 0)"
     }
@@ -1062,6 +1076,11 @@ final class SidebarTopBarView: NSView {
     func debugPressAddressRow(_ key: String) -> Bool {
         if ViaBuild.testing, key.hasPrefix("viaProfile"), let position = Int(key.dropFirst(10)),
            let menu = viaProfileMenu(), let index = menu.items.firstIndex(where: { $0.tag == position && $0.isEnabled }) {
+            menu.performActionForItem(at: index)
+            return true
+        }
+        if ViaBuild.quietTest, key == "viaUnbind", let menu = viaProfileMenu(),
+           let index = menu.items.firstIndex(where: { $0.identifier?.rawValue == key }) {
             menu.performActionForItem(at: index)
             return true
         }
@@ -1190,7 +1209,7 @@ final class SidebarTopBarView: NSView {
         // Below 212 pt Arc's header goes narrow (#287): where it carries ← → ↻ (toolbar hidden, or
         // a Developer Mode page) the toggle goes and ← → ••• take its place, Reload and Toggle
         // Sidebar under the •••; with only the toggle, the toggle shrinks to 28 pt.
-        narrowWidth = SidebarHeaderLayout.isNarrow(width: Double(bounds.width))
+        narrowWidth = usesCompactHeader
         narrow = (navRow || devNav) && narrowWidth
         if !narrow, let p = morePanel {
             morePanel = nil
@@ -1221,7 +1240,7 @@ final class SidebarTopBarView: NSView {
             shown.append(button("forward", symbol: "arrow.right", help: L10n.tr("Go Forward (⌘])"), size: 32, height: 32, iconSize: navIconSize(narrow: false), weight: navWeight, active: active, enabled: canGoForward, history: .forward) { [weak self] in self?.actions.goForward() })
             shown.append(button("reload", symbol: reloadSymbol, help: L10n.tr("Refresh (⌘R)"), size: 32, height: 32, iconSize: reloadIconSize(refresh.glyph), weight: navWeight, active: active, animated: true) { [weak self] in self?.actions.reload() })
             if let spin = refresh.spin { buttons["reload"]?.spin(spin); debugRefreshSpins.append("\(spin)") }
-        } else if !compact {
+        } else if !compact || ViaBuild.enabled {
             // Dia puts profile and search beside the toggle when navigation is on the page.
             shown.append(profileButton(active: active))
             shown.append(button("search", symbol: "magnifyingglass", help: L10n.tr("Open Command Bar"),
@@ -1349,7 +1368,7 @@ final class SidebarTopBarView: NSView {
         super.layout()
         let w = bounds.width
         // A drag across 212 pt swaps the header's layout (#287).
-        if SidebarHeaderLayout.isNarrow(width: Double(w)) != narrowWidth { apply() }
+        if usesCompactHeader != narrowWidth { apply() }
         // Row 1: 71 pt for the traffic lights, then the toggle. In fullscreen the lights are gone and
         // Arc draws it from 20 pt in (glyph 20–38.5 pt), in the floating panel too (#315); a windowed
         // floating panel draws stand-in lights.
@@ -1396,7 +1415,18 @@ final class SidebarTopBarView: NSView {
             }
         }
         if let avatar = buttons["profiles"], buttons["search"] == nil, let first = nav.first {
-            let x = first.frame.minX - 27
+            if narrow {
+                let centres = ViaSidebarLayout.centres(width: w, fullscreen: fullscreen)
+                if centres.count == 4, nav.count == 3 {
+                    avatar.isHidden = false
+                    avatar.frame = NSRect(x: centres[0] - 13, y: CraMetrics.titleRowCenter - 13, width: 26, height: 26)
+                    for (button, centre) in zip(nav, centres.dropFirst()) {
+                        button.frame = NSRect(x: centre - 14, y: CraMetrics.titleRowCenter - 14, width: 28, height: 28)
+                    }
+                    return
+                }
+            }
+            let x = first.frame.minX - 31
             let left = toggleShown ? (sidebarToggleButton?.frame.maxX ?? 76) + 1 : (fullscreen ? 4 : 74)
             avatar.frame = NSRect(x: x, y: CraMetrics.titleRowCenter - 13, width: 26, height: 26)
             avatar.isHidden = x < left
@@ -1544,12 +1574,18 @@ private extension SidebarTopBarView {
                 if let photo = portrait.image(for: profile, directory: name, ring: control.tint ?? .labelColor) {
                     control.setGlyph(photo, help: label)
                 }
+                if let identity = portrait.identity {
+                    let hint = label + " · " + identity.label
+                    control.setHelp(hint)
+                    control.exposeAsButton(hint)
+                }
                 if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != profile {
                     let hint = "此页面 · " + store.profileName(store.profileID(item: tab)) + "，新标签 · " + store.profileName(profile)
                     control.exposeAsButton(hint)
                     control.setHelp(hint)
                 }
-                portrait.observe(ui.isLoading ? nil : actions.portraitPage(), folder: name) { [weak self] in self?.sync() }
+                portrait.observe(ui.isLoading ? nil : actions.portraitPage(), folder: name, current: actions.portraitPage,
+                                 refresh: { [weak self] in self?.sync() })
                 control.secondaryAction = { [weak self] view in
                     self?.viaProfileMenu()?.popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.maxY), in: view)
                 }
@@ -1560,7 +1596,7 @@ private extension SidebarTopBarView {
         return control
     }
 
-    func viaProfileMenu() -> NSMenu? {
+    func viaProfileMenu(includeAccounts: Bool = true) -> NSMenu? {
         guard canSwitchViaSpace else { return nil }
         let space = store.focusedSpace(window: ui.windowID)
         let current = space.profileID
@@ -1581,8 +1617,19 @@ private extension SidebarTopBarView {
             let item = MenuItems.add(menu, titles[index], enabled: id != current, on: id == current) { [weak self] in
                 guard let self, valid(self) else { return }
                 store.setProfile(id, forSpace: space.id)
+                actions.showToast("新标签使用「\(store.profileName(id))」，已打开的页面保留原登录")
             }
             item.tag = index + 1
+            if let photo = ViaProfilePortrait.menuPhoto(id) {
+                item.setVisibleImage(ViaProfilePortrait.badge(photo, ring: profileColor(id)))
+            }
+            if let account = ViaProfilePortrait.bound(id) {
+                item.title += " · " + account.label
+            }
+        }
+        if includeAccounts {
+            menu.addItem(.separator())
+            googleItems(menu, space: space.id, profile: current)
         }
         menu.addItem(.separator())
         MenuItems.add(menu, "新建独立 Profile…") { [weak self] in
@@ -1607,10 +1654,64 @@ private extension SidebarTopBarView {
         return menu
     }
 
+    func googleItems(_ menu: NSMenu, space: UUID, profile: UUID?) {
+        let name = store.profileName(profile)
+        func valid(_ bar: SidebarTopBarView) -> Bool {
+            bar.canSwitchViaSpace && bar.store.focusedSpaceID(window: bar.ui.windowID) == space
+                && bar.store.space(space)?.profileID == profile
+        }
+        let bound = ViaProfilePortrait.bound(profile)
+        if let bound { menu.addItem(.sectionHeader(title: "主账号标识 · " + bound.label)) }
+        MenuItems.add(menu, "登录或切换 Google 账号…") { [weak self] in
+            guard let self, valid(self) else { return }
+            actions.googleAccount()
+        }
+        let available = !ui.isLoading && ViaProfilePortrait.eligible(actions.portraitPage())
+        MenuItems.add(menu, bound == nil ? "使用当前 Google 账号…" : "更新当前 Google 标识与头像…", enabled: available) { [weak self] in
+            guard let self, valid(self), let rt = actions.portraitPage() else { return }
+            let navigation = rt.navigationRevision
+            portrait.observe(rt, folder: store.profileDirectoryName(space: space), current: actions.portraitPage,
+                             refresh: { [weak self] in self?.sync() }) { [weak self, weak rt] data, label in
+                guard let self, let rt else { return }
+                portrait.confirm(picture: data, label: label, for: profile, name: name) {
+                    valid(self) && self.actions.portraitPage() === rt && rt.navigationRevision == navigation
+                }
+                sync()
+            }
+        }
+        if ViaBuild.local {
+            let imports = NSMenu()
+            for source in ImportSource.allCases where ["arc", "dia", "chrome"].contains(source.id) {
+                MenuItems.add(imports, source.name) { [weak self] in
+                    guard let self, valid(self) else { return }
+                    portrait.importAccount(from: source, for: profile, name: name) { valid(self) }
+                    sync()
+                }
+            }
+            let item = NSMenuItem(title: "导入 Google 账号标识…", action: nil, keyEquivalent: "")
+            item.submenu = imports
+            menu.addItem(item)
+        }
+        if bound != nil {
+            let remove = MenuItems.add(menu, "解除主账号标识（不退出网站）") { [weak self] in
+                guard let self, valid(self), ViaProfilePortrait.bound(profile) == bound else { return }
+                guard unlink(AppPaths.viaGoogleIdentity(profile).path) == 0 else { NSSound.beep(); return }
+                portrait.invalidate()
+                sync()
+            }
+            remove.identifier = NSUserInterfaceItemIdentifier("viaUnbind")
+        }
+    }
+
     func viaSpaceMenu() -> NSMenu? {
         guard canSwitchViaSpace else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
+        let active = store.focusedSpace(window: ui.windowID).profileID
+        if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != active {
+            let label = "此页面 · " + store.profileName(store.profileID(item: tab)) + "   新标签 · " + store.profileName(active)
+            menu.addItem(.sectionHeader(title: label))
+        }
         let groups = ViaSpaceMenu.groups(spaces: store.orderedSpaces, profiles: store.profiles)
         let titles = groups.map { SpaceMenuTitle.plain(store.profileName($0.profile)).title }
         for (group, title) in zip(groups, ViaSpaceMenu.labels(titles)) {
@@ -1619,6 +1720,10 @@ private extension SidebarTopBarView {
             let ink = NSImage.SymbolConfiguration(paletteColors: [profileColor(group.profile)])
             header.setVisibleImage(NSImage(systemSymbolName: "person.crop.circle.fill", accessibilityDescription: nil)?
                 .withSymbolConfiguration(ink))
+            if let account = ViaProfilePortrait.bound(group.profile) { header.title += " · " + account.label }
+            if let photo = ViaProfilePortrait.menuPhoto(group.profile) {
+                header.setVisibleImage(ViaProfilePortrait.badge(photo, ring: profileColor(group.profile)))
+            }
             menu.addItem(header)
             let titles = group.rows.map { SpaceMenuTitle.plain(store.space($0.spaceID)?.title ?? "").title }
             for (row, label) in zip(group.rows, ViaSpaceMenu.labels(titles)) {
@@ -1635,7 +1740,10 @@ private extension SidebarTopBarView {
             }
         }
         menu.addItem(.separator())
-        if let profiles = viaProfileMenu() {
+        googleItems(menu, space: store.focusedSpaceID(window: ui.windowID),
+                    profile: store.focusedSpace(window: ui.windowID).profileID)
+        menu.addItem(.separator())
+        if let profiles = viaProfileMenu(includeAccounts: false) {
             let title = "当前空间使用的 Profile"
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.submenu = profiles

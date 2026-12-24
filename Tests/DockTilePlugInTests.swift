@@ -36,7 +36,7 @@ enum DockTilePlugInTests {
     }
 
     private static func viaPicksSurviveQuit(pictures: Set<String>) {
-        for picked in AppIconComposition.ids + ViaAppIcon.options.map(\.id) {
+        for picked in AppIconComposition.ids + ViaAppIcon.all.map(\.id) {
             for dark in [false, true] {
                 let shown = CraDockTilePlugIn.picture(picked, systemIsDark: dark, via: true)
                 let decided = AppIconBundle.plugInIcon(picked: picked, defaultID: ViaAppIcon.defaultID, systemIsDark: dark)

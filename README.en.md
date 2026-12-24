@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/via.svg" width="100" height="100" alt="Via">
+  <img src="brand/via-icons/via-blue.png" width="100" height="100" alt="Via">
 </p>
 
 <h1 align="center">Via</h1>
@@ -22,9 +22,9 @@ Say you’re building a robot. Keep sensor specs, code reviews and lab notes in 
 | To do this | In Via |
 |---|---|
 | Switch projects | Pick a space at the bottom of the sidebar. Each space has its own pins, folders, colors and icon. |
-| Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Via shows a local Google avatar when it can identify one. |
-| Change accounts mid-task | Right-click the avatar and change the space’s default profile. After confirmation, new tabs use that profile. Loaded regular tabs keep their original session. |
-| Sort a busy sidebar | With at least six eligible tabs in Today, use Tidy to group them on your Mac. |
+| Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Choose a [primary Google badge](docs/Via/GOOGLE.md) for each profile and see it across its spaces. |
+| Change accounts mid-task | Right-click the avatar and change the space’s default profile. New tabs use that profile. Loaded regular tabs keep their original session. |
+| Sort a busy sidebar | With six or more tabs in Today, [review suggested groups](docs/Via/TIDY.md) on your Mac and select which to apply. |
 
 ## Two shortcuts that keep your place
 

@@ -21,6 +21,10 @@ struct IconPane: View {
             custom(current)
             if ViaBuild.enabled {
                 DisclosureGroup("经典图标") {
+                    SettingsCard {
+                        IconTileRow { viaTiles(ViaAppIcon.classic, current: current) }
+                    }
+                    .padding(.vertical, 10)
                     classic(current)
                 }
                 .padding(.top, 16)
@@ -47,13 +51,18 @@ struct IconPane: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             SettingsCardDivider()
-            IconTileRow {
-                ForEach(ViaAppIcon.options) { option in
-                    IconTile(name: option.name, label: "Via \(option.name)图标", image: icons.picture(for: option.id),
-                             selected: current == option.id) { icons.select(option.id) }
-                }
+            HStack(spacing: 0) {
+                viaTiles(ViaAppIcon.options, current: current, featured: true)
             }
-            .padding(.top, 6)
+            .padding(12)
+        }
+    }
+
+    private func viaTiles(_ options: [ViaAppIcon], current: String, featured: Bool = false) -> some View {
+        ForEach(options) { option in
+            let name = option.id == ViaAppIcon.defaultID ? "\(option.name)（默认）" : option.name
+            IconTile(name: name, label: "Via \(name)图标", image: icons.picture(for: option.id),
+                     selected: current == option.id, featured: featured) { icons.select(option.id) }
         }
     }
 
@@ -273,10 +282,11 @@ enum AppIconPickerLayout {
 private struct PickableIconArt: View {
     let image: NSImage?
     let selected: Bool
+    var canvas: CGFloat = tileCanvas
 
     var body: some View {
-        let tile = tileCanvas * AppIconManager.gridBody
-        IconArt(image: image, canvas: tileCanvas)
+        let tile = canvas * AppIconManager.gridBody
+        IconArt(image: image, canvas: canvas)
             .overlay {
                 RoundedRectangle(cornerRadius: tile * 14.3 / 64 + 4, style: .continuous)
                     .strokeBorder(Color.settingsAccent, lineWidth: 2.5)
@@ -292,21 +302,23 @@ private struct IconTile: View {
     let label: String
     let image: NSImage?
     let selected: Bool
+    var featured = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                PickableIconArt(image: image, selected: selected)
+                PickableIconArt(image: image, selected: selected, canvas: featured ? 88 : tileCanvas)
                 Text(name)
-                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                    .font(.system(size: featured ? 12 : 11, weight: selected ? .semibold : .regular))
                     .foregroundStyle(selected ? Color.settingsAccent : Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     // "Fluted Glass" is a tile wide: a gap keeps it off its neighbour's name.
-                    .frame(width: tileWidth - 8)
+                    .frame(width: featured ? nil : tileWidth - 8)
             }
-            .frame(width: tileWidth)
+            .frame(width: featured ? nil : tileWidth)
+            .frame(maxWidth: featured ? .infinity : nil)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

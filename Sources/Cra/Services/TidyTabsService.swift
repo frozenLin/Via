@@ -76,6 +76,12 @@ extension TidyTabsService {
 
     typealias Generate = @MainActor (TidyTabs.Request) async throws -> TidyTabsModel.Answer
 
+    struct Review {
+        let current: @MainActor () -> Bool
+        let choose: @MainActor (TidyTabsModel.Answer, TidyTabs.Plan, Int) async -> TidyTabs.Plan?
+        let notify: @MainActor (String) -> Void
+    }
+
     private struct Key: Hashable { let store: ObjectIdentifier; let space: UUID }
 
     private struct Run {
@@ -84,6 +90,7 @@ extension TidyTabsService {
         let today: UUID
         let started: Date
         let excluded: [UUID]
+        let review: Review?
         var task: Task<Void, Never>?
         var delay: ScheduledWork?
     }
@@ -177,7 +184,8 @@ extension TidyTabsService {
     /// animation. The service also owns any remaining delay; settings and lifecycle cancellation
     /// invalidate both without waiting for an uncooperative provider.
     @discardableResult
-    func tidy(_ sid: UUID, store: SidebarStore) -> Task<Void, Never>? {
+    func tidy(_ sid: UUID, store: SidebarStore, review: Review? = nil,
+              preferred: Generate? = nil) -> Task<Void, Never>? {
         let key = Key(store: ObjectIdentifier(store), space: sid)
         if let old = runs[key], old.store !== store { finish(key, token: old.token) }
         guard store.settings.tidyTabs, eligibleProvider, store.canTidy(sid),
@@ -198,7 +206,7 @@ extension TidyTabsService {
             if !excluded.isEmpty { store.markTidied(sid, tabIDs: excluded) }
             return nil
         }
-        let run = Run(store: store, today: space.todayContainerID, started: store.clock.now, excluded: excluded)
+        let run = Run(store: store, today: space.todayContainerID, started: store.clock.now, excluded: excluded, review: review)
         runs[key] = run
         store.setTidying(sid, true)
         let generate = self.generate, token = run.token
@@ -206,7 +214,12 @@ extension TidyTabsService {
             await withTaskCancellationHandler {
                 do {
                     try Task.checkCancellation()
-                    let answer = try await generate(request)
+                    let answer: TidyTabsModel.Answer
+                    if let preferred, let local = try? await preferred(request) { answer = local }
+                    else {
+                        try Task.checkCancellation()
+                        answer = try await generate(request)
+                    }
                     try Task.checkCancellation()
                     self?.generated(.success(answer), key: key, token: token)
                 } catch is CancellationError {
@@ -244,18 +257,38 @@ extension TidyTabsService {
         guard let store = run.store, eligible(key, run: run, store: store) else { finish(key, token: token); return }
         switch outcome {
         case .success(let answer):
-            if localTopics {
-                // Recheck the captured IDs before moving anything. A tab may now be a login page,
-                // in another space, or a different project than the one whose title we read.
-                let current = answer.request.tabIDs.compactMap { id -> TidyTabs.Tab? in
-                    guard let item = store.item(id), item.parentID == run.today else { return nil }
-                    return Self.candidate(item)
-                }
-                guard TidyTabs.request(tabs: current, existingGroups: [], maximumBytes: TidyTabsModel.promptByteLimit)?.tabs == answer.request.tabs
-                else { finish(key, token: token); return }
-            }
-            // The adapter may have reduced this request: consume its actual fitted mapping only.
             let plan = answer.request.plan(answer.proposals)
+            if let review = run.review {
+                guard review.current(), unchanged(answer.request, in: store, space: key.space, today: run.today) else {
+                    finish(key, token: token)
+                    return
+                }
+                guard !plan.isEmpty else {
+                    review.notify("没有找到合适的分组，标签保持原位")
+                    finish(key, token: token)
+                    return
+                }
+                runs[key]?.task = Task { @MainActor [weak self] in
+                    let selected = await review.choose(answer, plan, run.excluded.count)
+                    guard let self, self.runs[key]?.token == token else { return }
+                    defer { self.finish(key, token: token) }
+                    guard let selected, !selected.isEmpty, review.current(), self.eligible(key, run: run, store: store) else { return }
+                    guard self.unchanged(answer.request, in: store, space: key.space, today: run.today) else {
+                        review.notify("标签或分组已改变，请重新整理")
+                        return
+                    }
+                    let moved = (selected.newGroups.flatMap(\.tabs) + selected.joins.values.flatMap { $0 }).count
+                    store.applyTidy(selected, tabIDs: answer.request.tabIDs, in: key.space, partial: selected != plan)
+                    store.markTidied(key.space, tabIDs: run.excluded)
+                    review.notify("已整理 \(moved) 个标签，按 ⌘Z 撤销")
+                    CraLog.note("Tidy Tabs: reviewed \(moved) tabs")
+                }
+                return
+            }
+            if localTopics && !unchanged(answer.request, in: store, space: key.space, today: run.today) {
+                finish(key, token: token)
+                return
+            }
             store.applyTidy(plan, tabIDs: answer.request.tabIDs, in: key.space)
             // What the run did: proposals are one per tab since the per-tab answer, so their count said nothing (#594).
             let names = TidyTabs.distinctNames(answer.proposals)
@@ -266,6 +299,16 @@ extension TidyTabsService {
         }
         if !run.excluded.isEmpty { store.markTidied(key.space, tabIDs: run.excluded) }
         finish(key, token: token)
+    }
+
+    /// A sheet can outlive a page load, a group rename or an operation in another window.
+    private func unchanged(_ request: TidyTabs.Request, in store: SidebarStore, space: UUID, today: UUID) -> Bool {
+        let current = request.tabIDs.compactMap { id -> TidyTabs.Tab? in
+            guard let item = store.item(id), item.parentID == today else { return nil }
+            return Self.candidate(item)
+        }
+        let groups = store.tabGroups(in: space).map { TidyTabs.ExistingGroup(id: $0.id, name: $0.title ?? "") }
+        return TidyTabs.request(tabs: current, existingGroups: groups, maximumBytes: TidyTabsModel.promptByteLimit) == request
     }
 
     private func finish(_ key: Key, token: UUID) {
@@ -297,7 +340,7 @@ extension TidyTabsService {
         try Task.checkCancellation()
         let proposals = await topics(request)
         CraLog.note("Tidy Tabs: offline topics")
-        return .init(request: request, proposals: proposals)
+        return .init(request: request, proposals: proposals, provider: "本机主题规则")
     }
 
     private nonisolated static func topics(_ request: TidyTabs.Request) async -> [TidyTabs.Proposal] {

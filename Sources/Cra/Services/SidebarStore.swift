@@ -4431,7 +4431,7 @@ extension SidebarStore {
     /// Sorts `tabIDs` (the loose tabs the model saw, in prompt order) as the plan says: new groups
     /// under the loose tabs left over, tabs joining groups Today already had. A plan that changes
     /// nothing still counts as a run, as Arc's did.
-    func applyTidy(_ plan: TidyTabs.Plan, tabIDs: [UUID], in sid: UUID) {
+    func applyTidy(_ plan: TidyTabs.Plan, tabIDs: [UUID], in sid: UUID, partial: Bool = false) {
         guard let space = spaces[sid] else { return }
         let today = space.todayContainerID
         if plan.newGroups.isEmpty && plan.joins.isEmpty { markTidied(sid, tabIDs: tabIDs); return }
@@ -4475,7 +4475,7 @@ extension SidebarStore {
         }
         lastTidy = moved.isEmpty ? nil : (sid, before, moved)
         if !moved.isEmpty { lastMadeGroup = nil }
-        markTidied(sid, tabIDs: tabIDs)
+        markTidied(sid, tabIDs: partial ? moved : tabIDs)
         touch()
     }
 
@@ -5112,7 +5112,10 @@ extension SidebarStore {
             try? FileManager.default.removeItem(at: rankingFile.url.appendingPathExtension("bak"))
         }
         profiles.removeAll { $0.id == id }
-        if ViaAppearancePreferences.enabled { _ = unlink(AppPaths.viaPortrait(id).path) }
+        if ViaAppearancePreferences.enabled {
+            _ = unlink(AppPaths.viaPortrait(id).path)
+            _ = unlink(AppPaths.viaGoogleIdentity(id).path)
+        }
         if settings.viaAppearance != nil { settings.viaAppearance?.remove(id) }
         // Its favorites go with it.
         for l in profileFavorites where l.profileID == id {

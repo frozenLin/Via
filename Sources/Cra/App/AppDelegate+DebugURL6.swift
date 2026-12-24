@@ -13,7 +13,7 @@ extension AppDelegate {
         if let points = dict["sidebarWidth"].flatMap(Double.init) {
             let w = debugWindow(dict)
             let width = CGFloat(SidebarWidth.clamped(points))
-            w.shell.sidebarWidth = width
+            w.shell.sidebarWidth = ViaBuild.enabled ? ViaSidebarLayout.width(width, toolbar: store.settings.showToolbar) : width
             w.shell.layoutSubtreeIfNeeded()
             store.prefs.sidebarWidth = Double(width)
             CraLog.note("sidebar width: \(Int(width)) pt")

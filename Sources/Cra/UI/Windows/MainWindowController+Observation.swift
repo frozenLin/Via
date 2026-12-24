@@ -278,8 +278,8 @@ extension MainWindowController {
             floatingSidebar?.sidebarVisibilityChanged()
         }
         holdSidebarOpenIfEmpty()
-        if CGFloat(store.prefs.sidebarWidth) != lastSidebarWidth {
-            lastSidebarWidth = CGFloat(store.prefs.sidebarWidth)
+        if preferredSidebarWidth != lastSidebarWidth {
+            lastSidebarWidth = preferredSidebarWidth
             shell.sidebarWidth = sidebarUI.libraryPage.map { libraryWidth($0) } ?? lastSidebarWidth
         }
     }

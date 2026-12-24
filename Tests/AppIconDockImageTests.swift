@@ -36,11 +36,11 @@ enum AppIconDockImageTests {
         for saved in [nil, "", "unknown", "custom"] {
             expect(AppIconManager.restoredID(saved, hasCustom: false) == base, "missing selection did not reset")
         }
-        for id in ["custom", "segments", "segments-auto", "midnight", "neon"] + ViaAppIcon.options.map(\.id) {
+        for id in ["custom", "segments", "segments-auto", "midnight", "neon"] + ViaAppIcon.all.map(\.id) {
             expect(AppIconManager.restoredID(id, hasCustom: true) == id, "lost an existing selection")
         }
         var images = Set<Data>()
-        for option in ViaAppIcon.options where option.tint != nil {
+        for option in ViaAppIcon.all where option.artwork != .automatic {
             let file = resources.appendingPathComponent("app-icons/\(option.id).png")
             guard let data = try? Data(contentsOf: file), let rep = NSBitmapImageRep(data: data) else {
                 fail("could not read \(option.id)")

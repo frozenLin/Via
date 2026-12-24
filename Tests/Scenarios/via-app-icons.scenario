@@ -1,0 +1,23 @@
+# ViaTest only. The debug picker uses the same Dock path without saving to the user's defaults.
+budget rss=950 stalls50=20
+fresh
+env CRA_VIA_TEST_QUIET=1
+cra://debug?settingsPane=design/appIcon
+wait 1
+cra://debug?settingsIconTiles=gallery
+expect-log settings icon tiles gallery: marks=0 backgrounds=0 ready-made=0 via=4 outside=0$
+cra://debug?appIcon=via-porcelain
+cra://debug?dockTile=porcelain
+expect-log dock tile porcelain: .* given=via-porcelain$
+cra://debug?appIcon=via-aluminium
+cra://debug?dockTile=aluminium
+expect-log dock tile aluminium: .* given=via-aluminium$
+cra://debug?appIcon=via-mirror
+cra://debug?dockTile=mirror
+expect-log dock tile mirror: .* given=via-mirror$
+cra://debug?appIcon=via-blue
+cra://debug?appIconSelected=reset
+expect-log app icon reset: via-blue$
+cra://debug?dockTileArt=reset
+expect-log dock tile art reset: none$
+cra://debug?windowPicture=${DATA}/via-icons.png&target=settings

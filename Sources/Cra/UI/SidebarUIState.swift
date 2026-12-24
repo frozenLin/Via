@@ -405,6 +405,8 @@ final class SidebarActions {
     var editSpaceThemeBeside: (Space, NSView, NSView) -> Void = { _, _, _ in }
     var pageEngine: (UUID) -> (current: PageEngine, choose: (PageEngine) -> Void)? = { _ in nil }
     var newProfile: (UUID) -> Void = { _ in }
+    var googleAccount: () -> Void = {}
+    var reviewTidy: (UUID) -> Void = { _ in }
     var portraitPage: () -> TabRuntime? = { nil }
     var manageSpaces: () -> Void = {}
     var deleteSpace: (Space) -> Void = { _ in }

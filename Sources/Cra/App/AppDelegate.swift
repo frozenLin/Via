@@ -3916,18 +3916,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private static let servicesMenu = NSMenu(title: AppMenu.servicesTitle)
 
     @objc private func viaAppearance() { main?.showViaAppearance() }
+    @objc private func viaAppIcons() { showSettingsWindow(on: SettingsPlace(.appIcon)) }
     @objc private func viaAgent() { ViaAgent.shared.manage(main) }
     @objc private func viaBrief() { main?.showViaBrief() }
     @objc private func viaNotes() { main?.showViaNotes() }
-    @objc private func viaTidy() {
-        guard let main, !main.isIncognito else { NSSound.beep(); return }
-        if TidyTabsService.shared.tidy(main.focusedSpaceID, store:store) == nil {
-            let alert = NSAlert()
-            alert.messageText = "当前空间没有可整理的标签"
-            alert.informativeText = "请开启 Tidy Tabs，并在 Today 中打开至少 6 个可整理的网页。"
-            if let window = main.window { alert.beginSheetModal(for:window) }
-        }
-    }
+    @objc private func viaTidy() { main?.viaTidy() }
+    @objc private func viaTidyModel() { main?.viaTidy(qwen: true) }
     @objc private func viaStorage() {
         let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
         let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
@@ -3961,12 +3955,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if ViaBuild.enabled {
             for (label, selector, symbol) in [
                 ("外观与图标…", #selector(viaAppearance), "paintpalette"),
-                ("智能整理当前空间", #selector(viaTidy), "square.grid.2x2"),
+                ("应用图标…", #selector(viaAppIcons), "app.dashed"),
+                ("智能整理当前空间…", #selector(viaTidy), "square.grid.2x2"),
+                ("用本机 Qwen 整理…", #selector(viaTidyModel), "sparkles"),
                 ("今日回顾…", #selector(viaBrief), "chart.bar"),
                 ("空间与分屏笔记…", #selector(viaNotes), "square.and.pencil"),
                 ("本地 Agent · 配对或撤销…", #selector(viaAgent), "link"),
                 ("本地存储与安全…", #selector(viaStorage), "lock.shield")
             ] {
+                if selector == #selector(viaTidyModel), !ViaLocalChat.installed(.qwen4), !ViaLocalChat.installed(.qwen8) { continue }
                 let item = appMenu.addItem(withTitle: label, action: selector, keyEquivalent: "")
                 item.target = self
                 item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)

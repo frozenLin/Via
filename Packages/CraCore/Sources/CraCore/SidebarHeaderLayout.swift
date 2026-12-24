@@ -173,3 +173,23 @@ public enum SidebarMoreMenu {
         RGB(min(max(c.r, 0), 1), min(max(c.g, 0), 1), min(max(c.b, 0), 1))
     }
 }
+
+/// Via reserves room for an account button in addition to the navigation controls.
+public enum ViaSidebarLayout {
+    public static func width(_ preference: Double, toolbar: Bool) -> Double {
+        toolbar ? preference : max(222, preference)
+    }
+
+    public static func compact(width: Double, navigation: Bool) -> Bool {
+        navigation ? width < 262 : SidebarHeaderLayout.isNarrow(width: width)
+    }
+
+    /// Even centre spacing. Keep a separate hit target clear of the traffic lights.
+    public static func centres(width: Double, fullscreen: Bool) -> [Double] {
+        let start = fullscreen ? 4.0 : 74.0
+        let pitch = min(38, (width - 4 - start) / 4)
+        guard pitch >= 28 else { return [] }
+        let end = width - 4 - pitch / 2
+        return (0..<4).map { (end - Double(3 - $0) * pitch).rounded() }
+    }
+}

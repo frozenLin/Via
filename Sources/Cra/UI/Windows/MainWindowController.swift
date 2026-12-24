@@ -118,6 +118,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
     /// Settings ▸ General ▸ "Floating sidebar outline" as the panel last drew it (#1277).
     var shownFloatingSidebarOutline: Bool?
     var lastSidebarWidth: CGFloat = 0
+    var preferredSidebarWidth: CGFloat { sidebarWidth(for: store.prefs.sidebarWidth) }
+    private func sidebarWidth(for width: Double) -> CGFloat {
+        ViaBuild.enabled ? ViaSidebarLayout.width(width, toolbar: store.settings.showToolbar) : width
+    }
     var commandBarOpenedAt = Date.distantPast
     /// What the window shows under the open command bar, as last looked at (closeCommandBarOverAnotherTab).
     var shownUnderCommandBar: CommandBarClosing.Shown?
@@ -317,7 +321,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             return self.app.store.settings.littleWindowOnOptionCommandClick && !self.isIncognito
         }
         shell.isIncognito = isIncognito
-        shell.sidebarWidth = CGFloat(store.prefs.sidebarWidth)
+        shell.sidebarWidth = preferredSidebarWidth
         shell.sidebarVisible = sidebarVisible
         shell.showToolbar = store.settings.showsBar(above: selectedTabID.flatMap { store.item($0)?.tab?.url })
         shell.autoHideToolbar = store.settings.hidesToolbar(above: selectedTabID.flatMap { store.item($0)?.tab?.url })
@@ -328,7 +332,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         shell.sidebarSide = store.settings.sidebarSide
         lastSidebarVisible = sidebarVisible
         window.trafficLightsHidden = !sidebarVisible
-        lastSidebarWidth = CGFloat(store.prefs.sidebarWidth)
+        lastSidebarWidth = preferredSidebarWidth
         window.contentView = shell
         // Tab (with Full Keyboard Access) goes through the views there are now: toolbars come and go with
         // the cards, and their buttons with the page (ToolbarKeyboard).
@@ -483,7 +487,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             case .hidden:
                 shell.sidebarWidth = CGFloat(SidebarWidth.minimum)
             case .width(let w):
-                shell.sidebarWidth = CGFloat(w)
+                shell.sidebarWidth = sidebarWidth(for: w)
                 if hiddenByResize {
                     hiddenByResize = false
                     store.chooseSidebar(visible: true, window: windowID)
@@ -549,7 +553,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         // Only an embedded page is cut off by the window; one in its own window would show past it.
         shell.pageBesideLibrary = { [weak self] in
             guard let self, EmbeddedPages.isEnabled, sidebarUI.libraryPage != nil || sidebarUI.libraryReveal != nil else { return nil }
-            let width = CGFloat(store.prefs.sidebarWidth), swiping = sidebarUI.libraryReveal != nil
+            let width = preferredSidebarWidth, swiping = sidebarUI.libraryReveal != nil
             if let pin = libraryPinStart {
                 let progress = 1 - pin.remaining(at: sidebarUI.libraryReveal ?? pin.reveal)
                 let inset = shell.cardInset
@@ -977,6 +981,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             })
         }
         sidebarActions.newProfile = { [weak self] id in self?.showNewProfileDialog(forSpace: id) }
+        sidebarActions.googleAccount = { [weak self] in
+            guard let self, ViaBuild.enabled, !isIncognito, !isStandalone else { return }
+            openTab("https://myaccount.google.com/")
+        }
+        sidebarActions.reviewTidy = { [weak self] id in
+            guard let self, self.focusedSpaceID == id else { return }
+            self.viaTidy()
+        }
         sidebarActions.portraitPage = { [weak self] in
             guard ViaBuild.enabled, let self, !isIncognito, !isStandalone, let id = selectedTabID,
                   let rt = browsers.runtimes[id], rt.pageWindow === window, !rt.browser.isIncognito,

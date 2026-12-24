@@ -79,6 +79,9 @@ enum AppPaths {
         return DataFolderPath.resolved(base)
     }()
     static var chromiumCache: URL { supportDir.appendingPathComponent("Chromium", isDirectory: true) }
+    static func viaGoogleIdentity(_ id: UUID?) -> URL {
+        supportDir.appendingPathComponent("ViaGoogle-" + (id?.uuidString ?? "Default") + ".json")
+    }
     static func viaPortrait(_ id: UUID?) -> URL {
         supportDir.appendingPathComponent("ViaAvatar-" + (id?.uuidString ?? "Default") + ".png")
     }

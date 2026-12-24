@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Review staged files, commit messages and outgoing history without echoing private data."""
+import hashlib
 import os
 import re
 import shutil
@@ -16,9 +17,16 @@ def git(*args):
 NOREPLY = re.compile(r"[a-z0-9+-]+@users\.noreply\.github\.com", re.I)
 EMAIL = re.compile(r"[\w.+%-]{1,64}@([\w.-]{1,250}\.[A-Za-z]{2,63})\b", re.ASCII)
 SAMPLE = re.compile(r"(?:.*\.)?(?:example\.(?:com|net|org)|example|invalid|test|localhost)", re.I)
+# Reviewed icon artwork only. Pin both the tracked path and its exact unmodified PNG bytes.
+REVIEWED_ICONS = {
+    "brand/via-icons/via-aluminium.png": "5a7e27ea1066158aa5a13d12423067d1246e631bc03f9c5b14e52de95bba5849",
+    "brand/via-icons/via-blue.png": "481914cd228b3c8e909fa2a99a96b0aa7dc5b2cf26a2cb2031c17b30182bc4a0",
+    "brand/via-icons/via-mirror.png": "0e43e85c003db1417ada85bede9a36fad91e7fcbefd7462e06ef93a15eb2352c",
+    "brand/via-icons/via-porcelain.png": "8a94bedf0e2276a491193f11218edd860b86e276031879c9ab43e52fd9479126",
+}
 BLOCKED = re.compile(
     r"(^|/)(?:\.?build|vendor|node_modules|DerivedData|xcuserdata|screenshots?|evidence|"
-    r"LocalPreviews|User Data|\.ssh|\.aws|\.gnupg|\.env(?:\..*)?|\.envrc|\.netrc|\.DS_Store|"
+    r"ViaGoogle-[^/]*|ViaAvatar-[^/]*|LocalPreviews|User Data|\.ssh|\.aws|\.gnupg|\.env(?:\..*)?|\.envrc|\.netrc|\.DS_Store|"
     r"Login Data|Cookies|Local State|Web Data|History(?:-(?:journal|wal|shm))?|id_rsa|id_ed25519|"
     r"(?:Preferences|Secure Preferences)|extension-profiles\.json|Storable[^/]*\.json|company\.thebrowser\.Browser\.plist|\.via-arc-snapshot\.json|"
     r"\.arc-import-(?:rollback|staging)|arc-origins\.json|History Import|"
@@ -73,7 +81,7 @@ def changed(parent=None, head=None):
         path = raw.decode()
         tag = f"outgoing file {index}" if head else f"staged file {index}"
         yield from inspect(path, tag)
-        if BLOCKED.search(path) or not path.isprintable():
+        if (BLOCKED.search(path) and path not in REVIEWED_ICONS) or not path.isprintable():
             yield f"{tag} · private data, media or build output"
             continue
         spec = ":(literal)" + path
@@ -86,6 +94,10 @@ def changed(parent=None, head=None):
             yield f"{tag} · oversized file"
             continue
         data = git("cat-file", "blob", oid)
+        if path in REVIEWED_ICONS:
+            if not record.startswith(b"100644 ") or hashlib.sha256(data).hexdigest() != REVIEWED_ICONS[path]:
+                yield f"{tag} · unreviewed icon artwork"
+            continue
         try:
             data.decode()
         except UnicodeDecodeError:

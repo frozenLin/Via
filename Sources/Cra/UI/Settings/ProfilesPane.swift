@@ -78,8 +78,13 @@ struct ProfilesPane: View {
         return Button { selected = id } label: {
             HStack {
                 if ViaAppearancePreferences.enabled {
-                    Circle().fill(LinearGradient(colors: store.viaProfileTheme(id).palette.gradientColors,
-                                                 startPoint: .top, endPoint: .bottom)).frame(width: 13, height: 13)
+                    if let photo = ViaProfilePortrait.menuPhoto(id) {
+                        Image(nsImage: photo).resizable().scaledToFill().frame(width: 19, height: 19)
+                            .clipShape(Circle()).accessibilityHidden(true)
+                    } else {
+                        Circle().fill(LinearGradient(colors: store.viaProfileTheme(id).palette.gradientColors,
+                                                     startPoint: .top, endPoint: .bottom)).frame(width: 13, height: 13)
+                    }
                 }
                 Text(name).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 8)
@@ -121,6 +126,13 @@ struct ProfilesPane: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsCard {
                 if ViaAppearancePreferences.enabled {
+                    SettingsCardRow { Text("主 Google 账号") } trailing: {
+                        let label = ViaProfilePortrait.bound(profileID)?.label
+                        Text(label ?? "未绑定").foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                            .help(label ?? "在这个 Profile 的空间中点击左上角头像，选择要使用的 Google 账号")
+                    }
+                    SettingsCardDivider()
                     SettingsCardRow { Text("Profile 颜色") } trailing: {
                         Button("调整颜色与纹理…") { showingPalette = true }
                             .sheet(isPresented: $showingPalette) {

@@ -5,12 +5,13 @@ import Foundation
 public enum ViaTabTopics {
     private struct Topic {
         let en, zh: String
-        let words: Set<String>
+        let words, names: Set<String>
         let phrases, sites: [String]
 
-        init(_ en: String, _ zh: String, _ words: String, _ phrases: String, _ sites: String = "") {
+        init(_ en: String, _ zh: String, _ words: String, _ phrases: String, _ sites: String = "", aliases: [String] = []) {
             self.en = en
             self.zh = zh
+            self.names = Set(([en, zh] + aliases).map(TidyTabs.key))
             self.words = Set(words.components(separatedBy: " "))
             self.phrases = phrases.split(separator: "|").map(String.init)
             self.sites = sites.split(separator: " ").map(String.init)
@@ -19,9 +20,10 @@ public enum ViaTabTopics {
 
     // More specific topics win ties. E.g. "ROS2 in Ubuntu" belongs with the robot project.
     private static let topics = [
-        Topic("Robotics", "机器人与 ROS", "ros ros2 rosbag rosbag2 rclcpp rclpy robotics robot slam lidar nav2 rviz rviz2 gazebo urdf xacro tf2 mcap moveit",
-              "机器人|機器人|点云|建图|激光雷达|雷射雷達|ロボット", "ros.org ros2.org robotics.stackexchange.com"),
-        Topic("Linux", "Linux", "linux ubuntu debian archlinux fedora centos systemd wayland bash zsh posix grub kernel apt pacman",
+        Topic("Robotics", "机器人与 ROS", "ros ros2 rosbag rosbag2 rclcpp rclpy robotics robot slam lidar nav2 rviz rviz2 gazebo urdf xacro tf2 mcap moveit colcon rosdep rosidl ament roslaunch ros2cli",
+              "机器人|機器人|点云|建图|激光雷达|雷射雷達|ロボット", "ros.org ros2.org robotics.stackexchange.com",
+              aliases: ["ROS", "ROS2", "ROS 2", "机器人", "機器人"]),
+        Topic("Linux", "Linux", "linux ubuntu debian archlinux fedora centos systemd wayland bash zsh posix grub kernel apt pacman systemctl journalctl dmesg modprobe udev",
               "内核|内核模块|软件包|命令行|伺服器管理", "kernel.org debian.org ubuntu.com archlinux.org"),
         Topic("AI & ML", "人工智能", "llm gpt chatgpt openai claude gemini huggingface pytorch tensorflow llama mlx transformers",
               "machine learning|deep learning|人工智能|大模型|机器学习|深度学习|機械学習", "huggingface.co openai.com pytorch.org"),
@@ -66,30 +68,33 @@ public enum ViaTabTopics {
     }
 
     public static func proposals(_ request: TidyTabs.Request, chinese: Bool) -> [TidyTabs.Proposal] {
-        let existing = Set(request.existingGroups.map { $0.name.lowercased() })
+        let existing = Dictionary(grouping: request.existingGroups) { TidyTabs.key($0.name) }
         var buckets: [String: [Int]] = [:]
-        var byHost: [String: [Int]] = [:]
         for (index, tab) in request.tabs.enumerated() {
             let host = tab.host.lowercased()
             let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
             if let topic = classify(tab.title, host: site) {
-                let name = [topic.en, topic.zh].first { existing.contains($0.lowercased()) } ?? (chinese ? topic.zh : topic.en)
+                // A duplicate label or two aliases could identify different projects. Leave those tabs loose.
+                let matches = topic.names.flatMap { existing[$0] ?? [] }
+                guard matches.count <= 1 else { continue }
+                let name = matches.first?.name ?? (chinese ? topic.zh : topic.en)
                 buckets[name, default: []].append(index)
-            } else if useful(site) {
-                byHost[site, default: []].append(index)
+            } else if useful(site), (existing[TidyTabs.key(site)]?.count ?? 0) <= 1 {
+                buckets[site, default: []].append(index)
             }
         }
         // Leave singletons alone unless a suitable group already exists. Use the same matching
         // policy as the store, including its unambiguous existing-group match.
-        let all = buckets.merging(byHost, uniquingKeysWith: +).map { TidyTabs.Proposal(name: $0.key, tabs: $0.value) }
+        let all = buckets.map { TidyTabs.Proposal(name: $0.key, tabs: $0.value) }
         let joins = Set(request.plan(all).joins.values.flatMap { $0 })
         return all.filter { $0.tabs.count >= 2 || joins.contains($0.tabs[0]) }
             .sorted { $0.tabs[0] < $1.tabs[0] }
     }
 
     private static func classify(_ title: String, host: String) -> Topic? {
-        let text = title.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-        let tokens = Set(text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+        let text = TidyTabs.key(title)
+        // Separate ASCII terms from adjacent CJK text. Keep digits so ROS2导航 matches ROS2 but ROS20 does not.
+        let tokens = Set(text.split(whereSeparator: { !$0.isASCII || (!$0.isLetter && !$0.isNumber) }).map(String.init))
         var best: Topic?, score = 0
         for topic in topics {
             let term = topic.words.intersection(tokens).count + (topic.phrases.contains(where: text.contains) ? 1 : 0)

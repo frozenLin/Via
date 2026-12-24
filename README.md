@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/via.svg" width="100" height="100" alt="Via">
+  <img src="brand/via-icons/via-blue.png" width="100" height="100" alt="Via">
 </p>
 
 <h1 align="center">Via</h1>
@@ -22,9 +22,9 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 | 想做的事 | 在 Via 里怎么做 |
 |---|---|
 | 切换项目 | 点侧栏底部的 Space。每个空间有自己的固定标签、文件夹、颜色和图标 |
-| 按账号找项目 | 点左上角头像，按 Profile 查看所属空间。能辨认账号时显示本机 Google 头像 |
-| 临时换账号 | 右键头像，更改当前空间的默认 Profile。确认后，新标签使用新账号，已加载的普通标签保留原会话 |
-| 收拾一排临时标签 | 在 Today 有至少 6 个可整理标签时，用 [智能整理](docs/Via/TIDY.md) 在本机分组 |
+| 按账号找项目 | 点左上角头像，按 Profile 查看所属空间。[确认主 Google 账号](docs/Via/GOOGLE.md)后，共用它的空间显示同一头像 |
+| 临时换账号 | 右键头像，更改当前空间的默认 Profile。切换后，新标签使用新账号，已加载的普通标签保留原会话 |
+| 收拾一排临时标签 | Today 有至少 6 个标签时，[预览本机整理建议](docs/Via/TIDY.md)，勾选要移动的组。支持本机 Qwen |
 
 [空间与账号](docs/Via/P8.md) · [外观和图标](docs/Via/APP-ICONS.md) · [空间与分屏笔记](docs/Via/NOTES.md)
 
