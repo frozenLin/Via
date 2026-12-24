@@ -24,6 +24,12 @@ enum BrowserImportPolicy {
         return handle
     }
 
+    static func read(_ file: URL, limit: Int) -> Data? {
+        guard let handle = try? input(file) else { return nil }
+        defer { try? handle.close() }
+        return try? handle.read(upToCount: limit + 1)
+    }
+
     static func read(_ file: URL) -> Data? {
         if legacy { return try? Data(contentsOf: file) }
         return try? input(file).readToEnd()
@@ -62,7 +68,8 @@ struct ImportSource: Identifiable, Hashable {
         case bookmarksFile
 
         /// Read from a file the person picks, not from the browser's folder.
-        var takesExportedFile: Bool { self == .safari || self == .bookmarksFile }
+        var usesDiaExport: Bool { self == .dia && !BrowserImportPolicy.legacy }
+        var takesExportedFile: Bool { self == .safari || self == .bookmarksFile || usesDiaExport }
 
         /// Its profiles keep a Chromium History under `dataDir`, whose typed addresses an import brings (#809).
         var keepsChromiumHistory: Bool { [.arc, .dia, .yab, .ardia, .phi, .crest, .chromium].contains(self) }
@@ -195,7 +202,7 @@ struct ImportSource: Identifiable, Hashable {
     func plan() throws -> ImportPlan {
         switch kind {
         case .arc: return try ArcImporter.plan(favicons: dataDir)
-        case .dia: return try DiaImporter.plan()
+        case .dia: return kind.usesDiaExport ? ImportPlan(source: name) : try DiaImporter.plan()
         case .yab: return try YabImporter.plan()
         case .ardia: return try ArdiaImporter.plan()
         case .phi: return try PhiImporter.plan()
@@ -245,6 +252,7 @@ struct ImportSource: Identifiable, Hashable {
     }
 
     func extensions() -> [ImportableExtension] {
+        guard !kind.usesDiaExport else { return [] }
         switch kind {
         case .arc, .dia, .yab, .ardia, .phi, .crest, .chromium: return ExtensionImporter.extensions(inUserData: dataDir)
         case .firefox, .zen, .safari, .bookmarksFile: return []

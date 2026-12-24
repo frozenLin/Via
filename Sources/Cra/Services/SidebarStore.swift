@@ -1912,7 +1912,7 @@ extension SidebarStore {
 
     /// All changes run synchronously. A failed batch restores the pre-import state before
     /// observers or delayed JSON saves get a turn. Private windows never enter the journal.
-    func applyingArcImport(_ apply: (inout ArcOrigins) -> ImportResult) -> ImportResult {
+    func applyingWorkspaceImport(arc: Bool, _ apply: (inout ArcOrigins) -> ImportResult) -> ImportResult {
         flushSaves()
         waitForPersistenceWrites()
         let oldSpaces = spaces, oldOrder = spaceOrder, oldProfiles = profiles, oldFavorites = profileFavorites
@@ -1925,9 +1925,10 @@ extension SidebarStore {
             isLoadingInitialState = true
             do {
                 guard !ArcImportBatch.needsRecovery else { throw POSIXError(.EBUSY) }
-                var origins = try ArcOrigins.load()
+                var origins = arc ? try ArcOrigins.load() : ArcOrigins()
                 result = apply(&origins)
-                try ArcImportBatch.commit(self, origins: origins, archiveChanged: archive != oldArchive)
+                guard !result.failed else { throw POSIXError(.EINVAL) }
+                try ArcImportBatch.commit(self, origins: arc ? origins : nil, archiveChanged: archive != oldArchive)
                 let committed = settings
                 settings = oldSettings
                 isLoadingInitialState = false
@@ -1948,9 +1949,8 @@ extension SidebarStore {
                 isLoadingInitialState = false
                 changeHeld = wasHeld
                 ranking = oldRanking
-                result = ImportResult()
-                result.failed = true
-                CraLog.fault("Arc import not committed: \(error.localizedDescription)")
+                result = ImportResult(failed: true, loginConflict: result.loginConflict)
+                CraLog.fault("Workspace import not committed: \(error.localizedDescription)")
             }
         }
         return result
@@ -4807,7 +4807,7 @@ extension SidebarStore {
         let favorites = shared ? [] : [space.favoritesContainerID]
         archiveTabs((favorites + [space.pinnedContainerID, space.todayContainerID]).flatMap { tabs(under: $0) }.map(\.id),
                     reason: .spaceDeleted)
-        for c in (favorites + [space.pinnedContainerID]).flatMap({ children(of: $0) }) where c.isFolder { deleteFolder(c.id) }
+        for c in (favorites + [space.pinnedContainerID, space.todayContainerID]).flatMap({ children(of: $0) }) where c.isFolder { deleteFolder(c.id) }
         for c in favorites { items[c] = nil }
         items[space.pinnedContainerID] = nil
         items[space.todayContainerID] = nil

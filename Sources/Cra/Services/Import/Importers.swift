@@ -144,6 +144,8 @@ struct ImportPlan {
     /// (#809), it comes with the import, and the log says how many.
     var commandBarPicks: [ImportedCommandBarPicks.Pick] = []
     var loginBindings: [String: ViaImportLogin]?
+    /// Dia's Markdown export is an ordered snapshot. Every import adds its own spaces.
+    var diaExport = false
 
     var tabCount: Int {
         if source == "Arc", !BrowserImportPolicy.legacy {
@@ -160,6 +162,7 @@ struct ImportPlan {
 
     /// The plan restricted to what the user picked.
     func selecting(spaces: Set<Int>, favorites: Bool) -> ImportPlan {
+        if diaExport { return self }
         var p = self
         p.spaces = spaces.sorted().compactMap { self.spaces.indices.contains($0) ? self.spaces[$0] : nil }
         if source == "Arc", !BrowserImportPolicy.legacy, p.spaces.count != self.spaces.count {
@@ -200,7 +203,36 @@ struct ImportPlan {
         }
         let skips = spaces.indices.flatMap { i in spaces[i].skipped.map { (list: $0.favoritesList.map { "list " + $0 } ?? lists[i], skip: $0) } }
             + (skipped + (includeArchive ? archiveSkipped : [])).map { (list: "", skip: $0) }
-        return ImportReports(tabs: spaces.reduce(0) { $0 + $1.itemCount }, favorites: favorites, archive: includeArchive ? archive.count : 0, skipped: skips)
+        var reports = ImportReports(tabs: spaces.reduce(0) { $0 + $1.itemCount }, favorites: favorites,
+                                    archive: includeArchive ? archive.count : 0, skipped: skips)
+        if diaExport { reports[.favorites].copied = favorites.count }
+        return reports
+    }
+
+    /// Export files carry only workspace content. Never let a source name select a local login.
+    fileprivate func diaWorkspace() -> ImportPlan? {
+        guard source == "Dia", !spaces.isEmpty, favorites.isEmpty, Set(spaces.map(\.historySource)).count == spaces.count else { return nil }
+        let bindings = loginBindings ?? Dictionary(uniqueKeysWithValues: spaces.map { ($0.historySource, ViaImportLogin.fresh) })
+        var plan = ImportPlan(source: source, spaces: spaces, skipped: skipped, loginBindings: bindings, diaExport: true)
+        func valid(_ entries: [ImportedItem], depth: Int = 0) -> Bool {
+            guard depth <= 64 else { return false }
+            return entries.allSatisfy { item in
+                guard item.arcID == nil, item.split == nil, item.liveFolder == nil, item.faviconPath == nil else { return false }
+                if item.isFolder { return item.url == nil && valid(item.children, depth: depth + 1) }
+                return item.children.isEmpty && item.url?.isEmpty == false
+            }
+        }
+        for (index, space) in spaces.enumerated() {
+            guard space.arcID == nil, !space.historySource.isEmpty, let target = bindings[space.historySource],
+                  valid(space.favorites), valid(space.pinned), valid(space.today) else { return nil }
+            // The favorites grid only draws tabs. Never merge into a user's existing shared grid.
+            if !space.favorites.isEmpty && (target != .fresh || space.favorites.contains(where: \.isFolder)) {
+                let folder = ImportedItem(pageTitle: "Favorites", isFolder: true, children: space.favorites)
+                plan.spaces[index].pinned.insert(folder, at: 0)
+                plan.spaces[index].favorites = []
+            }
+        }
+        return plan
     }
 }
 
@@ -737,13 +769,61 @@ extension SidebarStore {
     /// including when the user renamed the imported space after the first run.
     @discardableResult
     func apply(_ plan: ImportPlan, includeArchive: Bool, includeSettings: Bool, replacing: [UUID] = []) -> ImportResult {
+        if plan.diaExport {
+            guard let snapshot = plan.diaWorkspace() else { return ImportResult(failed: true) }
+            return applyingWorkspaceImport(arc: false) { unused in
+                let before = spaceOrder
+                let result = applyPlan(snapshot, includeArchive: false, includeSettings: false, replacing: [], origins: &unused)
+                guard !result.failed else { return result }
+                guard spaceOrder == before + result.spaceIDs, matchesDiaWorkspace(snapshot, result: result) else {
+                    return ImportResult(failed: true)
+                }
+                return result
+            }
+        }
         if plan.source == "Arc" {
-            return applyingArcImport { origins in
+            return applyingWorkspaceImport(arc: true) { origins in
                 applyPlan(plan, includeArchive: includeArchive, includeSettings: includeSettings, replacing: replacing, origins: &origins)
             }
         }
         var unused = ArcOrigins()
         return applyPlan(plan, includeArchive: includeArchive, includeSettings: includeSettings, replacing: replacing, origins: &unused)
+    }
+
+    /// Compare each destination row before committing. A count alone can't detect a moved
+    /// subtree, two same-name groups folded into one, or a URL copied to another profile.
+    private func matchesDiaWorkspace(_ plan: ImportPlan, result: ImportResult) -> Bool {
+        guard result.spaceIDs.count == plan.spaces.count, result.tabs == plan.tabCount,
+              result.folders == plan.folderCount else { return false }
+        var seen = Set<UUID>()
+        func matches(_ entries: [ImportedItem], in parent: UUID) -> Bool {
+            guard let ids = items[parent]?.children, ids.count == entries.count else { return false }
+            for (entry, id) in zip(entries, ids) {
+                guard seen.insert(id).inserted, let row = items[id], row.parentID == parent else { return false }
+                if entry.isFolder {
+                    guard row.isFolder, row.title == (entry.customTitle ?? entry.pageTitle),
+                          matches(entry.children, in: id) else { return false }
+                } else {
+                    guard let tab = row.tab, tab.url == entry.url, tab.savedTitle == entry.pageTitle,
+                          row.title == entry.customTitle else { return false }
+                }
+            }
+            return true
+        }
+        var fresh = Set<UUID>()
+        for (source, id) in zip(plan.spaces, result.spaceIDs) {
+            guard let space = spaces[id], let binding = plan.loginBindings?[source.historySource],
+                  matches(source.pinned, in: space.pinnedContainerID), matches(source.today, in: space.todayContainerID)
+            else { return false }
+            switch binding {
+            case .existing(let target):
+                guard space.profileID == target else { return false }
+            case .fresh:
+                guard let profile = space.profileID, fresh.insert(profile).inserted,
+                      matches(source.favorites, in: space.favoritesContainerID) else { return false }
+            }
+        }
+        return true
     }
 
     private func applyPlan(_ plan: ImportPlan, includeArchive: Bool, includeSettings: Bool, replacing: [UUID],
@@ -868,7 +948,7 @@ extension SidebarStore {
                     let folder: SidebarItem
                     if let match {
                         folder = match
-                    } else if key == nil, let existing = children(of: parent).first(where: { $0.isFolder && ($0.title ?? "") == name }) {
+                    } else if !plan.diaExport, key == nil, let existing = children(of: parent).first(where: { $0.isFolder && ($0.title ?? "") == name }) {
                         folder = existing
                     } else {
                         folder = createFolder(named: name, in: parent, open: false)
@@ -882,7 +962,7 @@ extension SidebarStore {
                         self.items[folder.id]?.folderIconPick = pick
                     }
                     insert(it.children, into: folder.id, skip: existingURLs(under: folder.id), pinned: pinned)
-                } else if let url = it.url, key != nil || !skip.contains(url) {
+                } else if let url = it.url, plan.diaExport || key != nil || !skip.contains(url) {
                     skip.insert(url)
                     let id = insertTab(it, into: parent, pinned: pinned)
                     if let key { mapped[key] = id }

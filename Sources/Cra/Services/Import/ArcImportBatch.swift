@@ -69,7 +69,7 @@ enum ArcImportBatch {
         if try exists(staging, directory: true) { try fm.removeItem(at: staging) }
     }
 
-    @MainActor static func commit(_ store: SidebarStore, origins: ArcOrigins, archiveChanged: Bool) throws {
+    @MainActor static func commit(_ store: SidebarStore, origins: ArcOrigins?, archiveChanged: Bool) throws {
         try fm.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? fm.removeItem(at: staging) }
         func stage<T: Codable>(_ name: String, _ value: T) throws {
@@ -82,9 +82,11 @@ enum ArcImportBatch {
         try stage("settings.json", store.settings)
         try stage("windows.json", store.prefs.withoutIncognito)
         try stage("commandbar.json", store.ranking)
-        try stage("arc-origins.json", origins)
+        if let origins { try stage("arc-origins.json", origins) }
 
-        let files = names.filter { archiveChanged || !$0.hasPrefix("archive") }
+        let files = names.filter {
+            (archiveChanged || !$0.hasPrefix("archive")) && (origins != nil || $0 != "arc-origins.json")
+        }
         for name in files {
             let current = AppPaths.file(name)
             if try exists(current) {

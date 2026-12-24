@@ -197,16 +197,20 @@ struct ExportedFileStep: View {
     /// A bookmarks .html file from any browser (#928).
     private var isBookmarksFile: Bool { model.usesBookmarksFile }
     private var browser: String { model.source?.name ?? "Firefox" }
-    private var fileKind: DropWell.FileKind { isSafari ? .zip : isBookmarksFile ? .html : .csv }
+    private var fileKind: DropWell.FileKind { model.viaDia ? .md : isSafari ? .zip : isBookmarksFile ? .html : .csv }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            BackLink(c: c) { model.go(.source) }
-            StepHeader(title: isSafari ? L10n.tr("Import from Safari") : isBookmarksFile ? L10n.tr("Import a bookmarks file") : L10n.tr("Import \(browser) passwords"),
-                       subtitle: isSafari ? L10n.tr("Open Safari and follow these steps to import your passwords, history, and bookmarks.")
+            BackLink(c: c) { model.clearExport(); model.go(.source) }
+            StepHeader(title: model.viaDia ? "导入 Dia 工作区" : isSafari ? L10n.tr("Import from Safari") : isBookmarksFile ? L10n.tr("Import a bookmarks file") : L10n.tr("Import \(browser) passwords"),
+                       subtitle: model.viaDia ? "在 Dia 中导出工作区，然后选择或拖入 Markdown 文件。\n只读取空间、分组、标签与收藏。" : isSafari ? L10n.tr("Open Safari and follow these steps to import your passwords, history, and bookmarks.")
                            : isBookmarksFile ? L10n.tr("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
                            : L10n.tr("In \(browser), open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here."), c: c)
             VStack(alignment: .leading, spacing: 10) {
+                if model.viaDia {
+                    InstructionRow(n: 1, text: "打开 Dia → Settings → Advanced。", c: c)
+                    InstructionRow(n: 2, text: "点 Export Data，保存 Dia Data Export.md。", c: c)
+                }
                 if isSafari {
                     InstructionRow(n: 1, text: L10n.tr("Open the Safari app."), c: c)
                     InstructionRow(n: 2, text: L10n.tr("Open File ▸ Export Browsing Data to File."), c: c)
@@ -222,6 +226,9 @@ struct ExportedFileStep: View {
                         if let url { Task { @MainActor in model.readExport(url) } }
                     }
                     return true
+                }
+                if model.viaDia, let summary = model.diaSummary {
+                    Text(summary).font(.system(size: 13, weight: .medium)).foregroundStyle(c.body)
                 }
                 if let err = model.exportError {
                     Text(err).font(.system(size: 12)).foregroundStyle(.red.opacity(0.85))
@@ -243,7 +250,11 @@ struct ExportedFileStep: View {
         panel.canChooseDirectories = isSafari
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = isSafari ? [.zip, .folder] : isBookmarksFile ? [.html] : [.commaSeparatedText]
+        if model.viaDia {
+            panel.allowedContentTypes = ["md", "markdown"].compactMap { UTType(filenameExtension: $0) }
+        } else {
+            panel.allowedContentTypes = isSafari ? [.zip, .folder] : isBookmarksFile ? [.html] : [.commaSeparatedText]
+        }
         panel.prompt = L10n.tr("Choose .\(fileKind.rawValue) file")
         if panel.runModal() == .OK, let url = panel.url { model.readExport(url) }
     }
@@ -268,7 +279,7 @@ private struct DropWell: View {
     let fileName: String?
     let targeted: Bool
     let reading: Bool
-    enum FileKind: String { case zip, html, csv }
+    enum FileKind: String { case zip, html, csv, md }
     let kind: FileKind
     let c: ImportColors
     let choose: () -> Void

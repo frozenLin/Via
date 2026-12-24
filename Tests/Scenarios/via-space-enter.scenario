@@ -1,0 +1,56 @@
+# ViaTest. Rename and open through the actual card without escaping the field or the Library.
+budget rss=1000 stalls50=35
+fresh
+env CRA_VIA_TEST_QUIET=1
+pace 0.35
+cra://debug?windowSize=1280x800
+cra://action/newSpace
+expect-log space creation opens
+cra://debug?spaceCreation=type:Research
+cra://debug?spaceCreation=independent
+cra://debug?spaceCreation=create
+expect-log space creation made "Research" on a profile
+wait 1
+cra://action/manageSpaces
+wait 2
+cra://debug?spacesCard=edit&click=name
+expect-log spaces card click: rename
+cra://debug?key=Q,12,0
+cra://debug?key=x,7,0
+cra://debug?clickAt=230,73
+cra://debug?spacesCard=editing
+expect-log spaces card editing: field=1 dash=[01]$
+# The second click lands on the field editor. Save the edit and enter its space.
+cra://debug?clickAt=230,73&clicks=2&gap=120
+wait 1.5
+cra://debug?libraryShown=entered
+expect-log library shown entered: closed
+cra://debug?currentSpace=renamed
+expect-log current space renamed: Qx profile=Default
+
+# Commit the first card while entering a different card with an immediate double-click.
+cra://action/manageSpaces
+wait 2
+cra://debug?clickAt=230,73
+cra://debug?spacesCard=secondEdit
+expect-log spaces card secondEdit: field=1 dash=[01]$
+cra://debug?key=T,17,0
+cra://debug?key=x,7,0
+cra://debug?clickAt=494,73&clicks=2&gap=120
+wait 1.5
+cra://debug?libraryShown=switched
+expect-log library shown switched: closed
+cra://debug?currentSpace=other
+expect-log current space other: Research profile=Research
+
+# The empty area normally creates a tab in a regular sidebar. Here it opens the space.
+cra://action/manageSpaces
+wait 2
+cra://debug?clickAt=230,400&clicks=2&gap=120
+wait 1.5
+cra://debug?libraryShown=blank
+expect-log library shown blank: closed
+cra://debug?currentSpace=back
+expect-log current space back: Tx profile=Default
+reject-log sidebar empty space double-click: new tab
+cra://debug?checkStore=1

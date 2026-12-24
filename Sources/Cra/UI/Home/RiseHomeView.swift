@@ -21,14 +21,9 @@ final class RiseHomeView: HomeDesignView {
         } else if referenceBlue, (host as? HomePageView)?.currentBackground() == nil {
             NSGradient(starting: NSColor(hex: "#1E2931"), ending: NSColor(hex: "#253541"))?.draw(in: bounds, angle: 90)
         }
-        guard bar.frame.minY > 105 else { return }
-        let path = NSBezierPath()
-        let x = bar.frame.midX, y = bar.frame.minY - 66
-        path.move(to:.init(x:x-31,y:y+24))
-        path.curve(to:.init(x:x,y:y-38), controlPoint1:.init(x:x-51,y:y-4),controlPoint2:.init(x:x-30,y:y-38))
-        path.curve(to:.init(x:x+31,y:y+24), controlPoint1:.init(x:x+30,y:y-38),controlPoint2:.init(x:x+51,y:y-4))
-        path.curve(to:.init(x:x-31,y:y+24),controlPoint1:.init(x:x+26,y:y+28),controlPoint2:.init(x:x,y:y+9))
-        path.close()
+        guard let ring = RiseLayout.viaRing(above: bar.frame) else { return }
+        let path = NSBezierPath(cgPath: ring)
+        path.windingRule = .evenOdd
         NSColor.black.withAlphaComponent(light ? 0.11 : 0.25).setFill()
         path.fill()
         NSColor.white.withAlphaComponent(0.09).setStroke()

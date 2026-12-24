@@ -83,6 +83,14 @@ final class ImportFlowModel {
     var includeSettings = true
 
     var includeHistory = false
+    var viaDia: Bool { source?.kind.usesDiaExport == true }
+    var diaSummary: String? {
+        guard let plan, plan.diaExport else { return nil }
+        let favorites = plan.spaces.reduce(0) { $0 + $1.favorites.count }
+        let skipped = plan.spaces.reduce(0) { $0 + $1.skipped.count }
+        let counts = "\(plan.spaces.count) 个空间 · \(plan.folderCount) 个分组 · \(plan.tabCount - favorites) 个标签 · \(favorites) 个收藏"
+        return skipped == 0 ? counts : counts + " · 跳过 \(skipped) 个内部或本地链接"
+    }
     var viaArc: Bool { ViaBuild.enabled && source?.kind == .arc }
     var includeArcExtensions = false
     private(set) var arcSpaceDetails: [String] = []
@@ -114,7 +122,7 @@ final class ImportFlowModel {
     }
 
     var offersHistory: Bool {
-        ViaBuild.enabled && !selectedSpaces.isEmpty && source?.kind.keepsTypedHistory == true
+        ViaBuild.enabled && !viaDia && !selectedSpaces.isEmpty && source?.kind.keepsTypedHistory == true
     }
     var usesBookmarksFile: Bool {
         source?.kind == .bookmarksFile || (!BrowserImportPolicy.legacy && source?.kind == .safari)
@@ -181,6 +189,7 @@ final class ImportFlowModel {
     private(set) var exportError: String?
 
     private(set) var readingExport = false
+    private var exportGeneration = 0
 
     private var exportTopSites: [TopSite] = []
 
@@ -357,8 +366,7 @@ extension ImportFlowModel {
         credentialError = nil
         unlockError = nil
         credentialsAttempted = false
-        exportFileName = nil
-        exportError = nil
+        clearExport()
         exportTopSites = []
         plan = nil
         usesLoginChoices = false
@@ -412,6 +420,7 @@ extension ImportFlowModel {
 
     func continueFromSource() {
         guard canContinueFromSource, let source else { return }
+        if viaDia { go(.safariExport); return }
         switch source.kind {
         case .safari, .bookmarksFile: go(.safariExport)
         case .firefox, .zen: BrowserImportPolicy.legacy ? go(.passwordsFile) : goToSpaces()
@@ -425,6 +434,7 @@ extension ImportFlowModel {
     }
 
     func toggleSpace(_ i: Int) {
+        if viaDia { previewSpace = i; return }
         if selectedSpaces.contains(i) { selectedSpaces.remove(i) } else { selectedSpaces.insert(i) }
         if ViaBuild.enabled {
             includeHistory = false
@@ -549,16 +559,20 @@ extension ImportFlowModel {
     /// Firefox's (or Zen's) exported passwords CSV.
     func readExport(_ url: URL) {
         guard let source, !readingExport else { return }
-        if !BrowserImportPolicy.legacy && !usesBookmarksFile {
+        if !BrowserImportPolicy.legacy && !usesBookmarksFile && !viaDia {
             exportError = "Via 暂不读取可能包含密码的浏览器导出文件。请使用单独导出的 HTML 书签。"
             return
         }
+        clearExport()
+        let generation = exportGeneration
         readingExport = true
-        exportError = nil
         let kind = usesBookmarksFile ? ImportSource.Kind.bookmarksFile : source.kind
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) { () -> Result<SafariExport, Error> in
                 Result {
+                    if kind.usesDiaExport {
+                        return SafariExport(plan: try ViaDiaExport.read(url), logins: [], topSites: [])
+                    }
                     if kind == .safari { return try SafariImporter.read(url) }
                     if kind == .bookmarksFile { return try BookmarksFileImporter.read(url) }
                     guard url.pathExtension.lowercased() == "csv", let text = try? String(contentsOf: url, encoding: .utf8) else {
@@ -569,6 +583,7 @@ extension ImportFlowModel {
                     return SafariExport(plan: ImportPlan(source: source.name), logins: logins, topSites: [])
                 }
             }.value
+            guard generation == exportGeneration else { return }
             readingExport = false
             switch result {
             case .success(let export):
@@ -585,6 +600,11 @@ extension ImportFlowModel {
     }
 
     func clearExport() {
+        exportGeneration &+= 1
+        readingExport = false
+        openPreviewFolders.removeAll()
+        loginChoices.removeAll()
+        usesLoginChoices = false
         exportFileName = nil
         exportError = nil
         credentials = ImportedCredentials()
@@ -592,7 +612,7 @@ extension ImportFlowModel {
         if source?.kind.takesExportedFile == true { plan = nil }
     }
 
-    func continueFromExport() { goToSpaces() }
+    func continueFromExport() { if !readingExport, exportFileName != nil { goToSpaces() } }
 
     func skipExport() {
         clearExport()
@@ -633,12 +653,12 @@ extension ImportFlowModel {
     }
 
     func previewRows(_ items: [ImportedItem], _ list: PreviewList) -> [ImportPreviewRow<ImportedItem>] {
-        if usesLoginChoices, !viaArc, list == .pinned { return [] }
+        if usesLoginChoices, !viaArc, !viaDia, list == .pinned { return [] }
         return ImportPreviewRows.rows(items, list: list.rawValue, open: openPreviewFolders, children: Self.previewChildren)
     }
 
     func previewFavorites(of space: ImportedSpace) -> [ImportedItem] {
-        usesLoginChoices ? [] : (space.favorites + (includeFavorites ? plan?.favorites ?? [] : [])).filter { !$0.isFolder }
+        usesLoginChoices && !viaDia ? [] : (space.favorites + (includeFavorites ? plan?.favorites ?? [] : [])).filter { !$0.isFolder }
     }
 
     func togglePreviewFolder(_ id: [Int]) {
@@ -695,7 +715,7 @@ extension ImportFlowModel {
         finished = false
         go(.progress)
         // A fresh install starts with one empty space; once real spaces arrive it only gets in the way.
-        let emptyBefore = firstRun && !selection.spaces.isEmpty
+        let emptyBefore = firstRun && !selection.diaExport && !selection.spaces.isEmpty
             ? store.orderedSpaces.filter { store.tabs(under: $0.pinnedContainerID).isEmpty && store.tabs(under: $0.todayContainerID).isEmpty }
             : []
         let priorSpaces = viaArc ? Set(store.orderedSpaces.map(\.id)) : []
@@ -706,13 +726,13 @@ extension ImportFlowModel {
             if result.loginConflict {
                 failures.append("登录环境发生变化，或已导入的空间使用其他 Profile。请核对原空间的 Profile 再重试。")
             } else {
-                failures.append(viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
+                failures.append(viaDia ? "未能完整保存 Dia 工作区，本次导入已取消。请检查文件及磁盘空间。" : viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
             }
             finished = true
             return
         }
         // Only a successful import may link native messaging manifests (#757).
-        if let source { NativeMessagingHosts.recordImport(from: source, into: AppPaths.chromiumCache) }
+        if !viaDia, let source { NativeMessagingHosts.recordImport(from: source, into: AppPaths.chromiumCache) }
         importedSpaceID = result.spaceIDs.first
         importedProfiles = result.profiles
         if let bindings = selection.loginBindings {
@@ -904,6 +924,11 @@ extension ImportFlowModel {
 final class ImportWindowController: NSWindowController, NSWindowDelegate {
     static let size = NSSize(width: 928, height: 544)
     private let model: ImportFlowModel
+    func beginDiaExport() {
+        model.select(.dia)
+        model.continueFromSource()
+    }
+
     /// For scenarios (#1917): the browser step's cards in order, after going to that step as Get Started does.
     func debugShowSources() -> String {
         model.step = .source
@@ -913,6 +938,19 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
     /// pinned folder's row, "bottom" scrolls to the end and "read" only reports: the rows, and how tall they are against
     /// the room the preview's scroll view has.
     func debugPreview(_ action: String) -> String {
+        #if DEBUG
+        if ViaBuild.quietTest, action.hasPrefix("dia-") {
+            switch action {
+            case "dia-load":
+                beginDiaExport()
+                model.readExport(DiaImporter.supportDir.appendingPathComponent("Workspace.md"))
+            case "dia-review": model.continueFromExport()
+            case "dia-apply" where model.step == .spaces && model.hasAnythingSelected: model.continueFromSpaces()
+            default: break
+            }
+            return "step=\(model.step) spaces=\(model.plan?.spaces.count ?? 0) groups=\(model.plan?.folderCount ?? 0) tabs=\(model.plan?.tabCount ?? 0) finished=\(model.finished) failed=\(model.exportError != nil || !model.failures.isEmpty)"
+        }
+        #endif
         switch action {
         case "pick": model.step = .source; model.select(.arc)
         case "show": model.goToSpaces()

@@ -2269,12 +2269,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
 
     /// Dia-style import window (UI/Onboarding): browser, spaces, extensions, progress.
     /// `firstRun` makes it the onboarding: shown instead of this window, not closable.
-    func showImport(firstRun: Bool = false) {
+    func showImport(firstRun: Bool = false, dia: Bool = false) {
         if let existing = importWindow { existing.window?.makeKeyAndOrderFront(nil); return }
         let controller = ImportWindowController(store: store, favicons: app.favicons, firstRun: firstRun,
                                                 onFinish: { [weak self] outcome in self?.app.importFinished(outcome, firstRun: firstRun) },
                                                 onClosed: { [weak self] in self?.importWindow = nil })
         importWindow = controller
+        if dia { controller.beginDiaExport() }
         controller.show(over: firstRun ? nil : window)
     }
 

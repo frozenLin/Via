@@ -3924,6 +3924,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func viaBrief() { main?.showViaBrief() }
     @objc private func viaNotes() { main?.showViaNotes() }
     @objc private func viaTidy() { main?.viaTidy() }
+    @objc func viaImportDia() { main?.showImport(dia: true) }
     @objc func viaAISettings() { showSettingsWindow(on: SettingsPlace(.max)) }
     @objc func viaWelcome() {
         main?.showViaWelcome { [weak self] in self?.viaAISettings() }
@@ -3979,6 +3980,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if ViaBuild.enabled {
             for (label, selector, symbol) in [
                 ("Via 快速入门…", #selector(viaWelcome), "hand.wave"),
+                ("导入 Dia 工作区…", #selector(viaImportDia), "square.and.arrow.down"),
                 ("AI 与聊天设置…", #selector(viaAISettings), "slider.horizontal.3"),
                 ("外观与图标…", #selector(viaAppearance), "paintpalette"),
                 ("应用图标…", #selector(viaAppIcons), "app.dashed"),

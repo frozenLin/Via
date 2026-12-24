@@ -116,6 +116,16 @@ public enum RiseLayout {
         return CGRect(x: (size.width - width) / 2, y: top, width: width, height: viaHeight)
     }
 
+    /// The Via home mark uses an even-odd fill so the page shows through its centre.
+    public static func viaRing(above bar: CGRect) -> CGPath? {
+        let outer = CGRect(x: bar.midX - 38, y: bar.minY - 104, width: 76, height: 76)
+        guard outer.minY > 1 else { return nil }
+        let ring = CGMutablePath()
+        ring.addEllipse(in: outer)
+        ring.addEllipse(in: outer.insetBy(dx: 14, dy: 14))
+        return ring
+    }
+
     /// The sites visited most: small cards in one row under the bar, as many as fit.
     public static let siteSize = CGSize(width: 84, height: 86)
     public static let siteGap: CGFloat = 8

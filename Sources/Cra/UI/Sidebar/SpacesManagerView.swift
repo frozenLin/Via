@@ -29,6 +29,8 @@ final class SpacesManagerView: NSView, NSDraggingSource {
     private let favicons: FaviconCache
     private let scroll = SpacesStripScrollView()
     private let document = FlippedView()
+    private let hint = NSTextField.sidebarLabel(size: 11, weight: .medium)
+    private var doubleClickMonitor: Any?
     private var cards: [UUID: SpaceManagerCard] = [:]
     private var order: [UUID] = []
     private lazy var plus = SpaceManagerAddButton(target: self, action: #selector(newSpace))
@@ -37,7 +39,10 @@ final class SpacesManagerView: NSView, NSDraggingSource {
     /// in an olive space; the blue one measured 1 Nov was a blue space's).
     var accent: (fill: NSColor, ink: NSColor) {
         get { plus.colors }
-        set { plus.colors = newValue }
+        set {
+            plus.colors = newValue
+            hint.textColor = newValue.ink.withAlphaComponent(0.78)
+        }
     }
 
     init(store: SidebarStore, ui: SidebarUIState, actions: SidebarActions, favicons: FaviconCache) {
@@ -58,6 +63,12 @@ final class SpacesManagerView: NSView, NSDraggingSource {
         scroll.verticalScrollElasticity = .none
         scroll.documentView = document
         addSubview(scroll)
+        if ViaBuild.enabled {
+            hint.stringValue = L10n.language.hasPrefix("zh")
+                ? "单击名称改名  ·  双击卡片进入  ·  Esc 取消编辑或返回"
+                : "Click a name to edit  ·  Double-click to open  ·  Esc to cancel or go back"
+            addSubview(hint)
+        }
         document.addSubview(plus)
         sync()
     }
@@ -65,6 +76,26 @@ final class SpacesManagerView: NSView, NSDraggingSource {
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
+
+    // The first press on a name installs AppKit's field editor. It can own the
+    // next press without hit-testing the card again, so inspect the event first.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let doubleClickMonitor { NSEvent.removeMonitor(doubleClickMonitor) }
+        doubleClickMonitor = nil
+        guard ViaBuild.enabled, window != nil else { return }
+        doubleClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard event.clickCount == 2, let self, event.window === self.window, !self.isHiddenOrHasHiddenAncestor,
+                  self.ui.libraryPage == .spaces, self.ui.libraryReveal == nil, self.dragging == nil else { return event }
+            let p = self.document.convert(event.locationInWindow, from: nil)
+            guard self.document.visibleRect.contains(p),
+                  let card = self.cards.values.first(where: { !$0.isHidden && $0.frame.contains(p) }),
+                  card.canEnter(at: p) else { return event }
+            if ViaBuild.testing { CraLog.note("spaces card double-click: enter") }
+            card.openSpace()
+            return nil
+        }
+    }
 
     private func sync() {
         let ids = withObservationTracking { store.orderedSpaces.filter { !store.isIncognito(space: $0.id) }.map(\.id) } onChange: { [weak self] in
@@ -189,6 +220,8 @@ final class SpacesManagerView: NSView, NSDraggingSource {
         super.layout()
         typealias M = SpacesManagerMetrics
         scroll.frame = bounds
+        let hintHeight = hint.intrinsicContentSize.height
+        hint.frame = NSRect(x: M.lead, y: (M.inset - hintHeight) / 2, width: max(0, bounds.width - 2 * M.lead), height: hintHeight)
         let h = bounds.height
         let cardH = max(0, h - 2 * M.inset)
         var x = M.lead
@@ -225,6 +258,11 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
     /// Dragging it carries the card along the row; where it is let go is the space's new place.
     private let move = SpaceMoveHandle()
     var onMove: ((NSEvent) -> Void)?
+    private var openLabel: String { L10n.language.hasPrefix("zh") ? "进入空间" : "Open Space" }
+    private lazy var enter = SidebarGlyphButton(
+        symbol: "arrow.right.circle", size: 30, height: 30, iconSize: 15, help: openLabel, colors: colors) { [weak self] in
+        self?.openSpace()
+    }
     private lazy var more = SidebarGlyphButton(
         symbol: "ellipsis", size: 30, height: 30, iconSize: 14, help: "", colors: colors) { [weak self] in
         self?.showMenu()
@@ -262,6 +300,10 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
         header.onHover = { [weak self] inside in self?.iconBox.showDash(inside) }
         for button in [brush, more] { button.hoverFillFrame = NSRect(x: 1, y: 1, width: 28, height: 28) }
         for v in [background, header, iconBox, emoji, symbol, title, list, brush, move, more] as [NSView] { addSubview(v) }
+        if ViaBuild.enabled {
+            enter.exposeAsButton(openLabel)
+            addSubview(enter)
+        }
         sync()
     }
 
@@ -291,6 +333,10 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
         brush.hoverTint = ink.withAlphaComponent(0.82)
         more.colors = colors
         more.tint = colors.glyph
+        if ViaBuild.enabled {
+            enter.colors = colors
+            enter.tint = colors.glyph
+        }
         move.tint = colors.glyph
         move.fill = colors.hoverFill
         needsLayout = true
@@ -343,6 +389,7 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
         list.frame = NSRect(x: 0, y: 40.5, width: w, height: max(0, h - 40.5 - 42))
         move.frame = NSRect(x: 8, y: h - 36, width: 28, height: 28)
         more.frame = NSRect(origin: NSPoint(x: w - 37, y: h - 37), size: more.size)
+        if ViaBuild.enabled { enter.frame = NSRect(x: (w - 30) / 2, y: h - 37, width: 30, height: 30) }
     }
 
     override func resetCursorRects() {
@@ -354,6 +401,21 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
     private func target(of event: NSEvent) -> SpaceCardClick? {
         let p = convert(event.locationInWindow, from: nil)
         return SpaceCardClick.action(inIconBox: iconBox.frame.contains(p), onName: renameField == nil && title.frame.contains(p))
+    }
+
+    func canEnter(at point: NSPoint) -> Bool {
+        let p = convert(point, from: superview)
+        if header.frame.contains(p) { return !iconBox.frame.contains(p) && !brush.frame.contains(p) }
+        let hit = hitTest(point)
+        return hit is SpaceListDocument || hit === background || hit === self
+    }
+
+    func openSpace() {
+        guard ui.libraryPage == .spaces, ui.libraryReveal == nil,
+              store.space(spaceID) != nil, !store.isStandalone(space: spaceID), !store.isStandalone(window: ui.windowID) else { return }
+        commitRename()
+        store.focusSpace(spaceID, window: ui.windowID)
+        actions.closeLibrary()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -424,7 +486,7 @@ private final class SpaceManagerCard: NSView, NSTextFieldDelegate {
 
     private func commitRename() {
         guard let f = renameField, var space = store.space(spaceID) else { return }
-        let name = f.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = (f.currentEditor()?.string ?? f.stringValue).trimmingCharacters(in: .whitespacesAndNewlines)
         endRename()
         guard !name.isEmpty, name != space.title else { return }
         space.rename(to: name)

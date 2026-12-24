@@ -205,7 +205,7 @@ private struct ImportLogins: View {
             Toggle("选择 Via 登录环境", isOn: $model.usesLoginChoices)
                 .toggleStyle(.switch).controlSize(.small)
             if model.usesLoginChoices, let plan = model.selectedPlan {
-                Text("仅导入空间和标签。同一来源 Profile 的空间共用登录。跳过收藏、历史、归档、设置和扩展。")
+                Text(model.viaDia ? "沿用已有登录时，收藏放在新空间的 Favorites 文件夹中，不改原收藏栏。" : "仅导入空间和标签。同一来源 Profile 的空间共用登录。跳过收藏、历史、归档、设置和扩展。")
                     .font(.system(size: 12)).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
                 let targets = model.localLogins
                 let sources = plan.loginSources
@@ -243,6 +243,7 @@ private struct SpacesStep: View {
     let c: ImportColors
 
     private var subtitle: String {
+        if model.viaDia { return "每次都新增全部空间，同名空间会自动编号。\n默认使用独立 Profile，不迁移登录。可稍后删除重复空间。" }
         if model.usesLoginChoices { return "已有 Profile 能沿用其当前登录。新 Profile 需自行登录。\n不会从其他浏览器复制网站登录、密码或 Cookie。" }
         if model.viaArc { return "只读本机 Arc。请先备份 Via。密码和 Cookie 不导入。\n设置、历史与扩展默认关闭。历史与扩展无法自动撤销。" }
         if model.usesBookmarksFile { return L10n.tr("Your bookmarks come over as one space, with their folders.") }
@@ -256,8 +257,14 @@ private struct SpacesStep: View {
         let archiveCount = selection?.archive.count ?? plan?.archive.count ?? 0
         let offersArchive = archiveCount > 0 || (selection?.archiveSkipped.isEmpty == false)
         ZStack(alignment: .topLeading) {
-            BackLink(c: c) { model.go(.source) }
-            StepHeader(title: model.viaArc ? "选择要导入的 Arc 空间" : L10n.tr("Select spaces to import"), subtitle: subtitle, c: c)
+            BackLink(c: c) { model.go(model.viaDia ? .safariExport : .source) }
+            StepHeader(title: model.viaDia ? "确认导入全部 Dia 空间" : model.viaArc ? "选择要导入的 Arc 空间" : L10n.tr("Select spaces to import"), subtitle: subtitle, c: c)
+            if let summary = model.diaSummary {
+                Text(summary).font(.system(size: 12, weight: .medium)).foregroundStyle(c.body)
+                    .lineLimit(1).minimumScaleFactor(0.78)
+                    .frame(width: ImportMetrics.columnWidth, alignment: .leading)
+                    .offset(y: ImportMetrics.listTop - 20)
+            }
             if let selection {
                 let counts = selection.report(includeArchive: model.includeArchive)
                 Text("已选 \(selection.spaces.count) 空间 · \(counts[.tabs].copied) 标签 · \(counts[.favorites].copied) 收藏 · \(counts[.archive].copied) 归档 · \(counts.skippedCount) 跳过")
@@ -274,7 +281,7 @@ private struct SpacesStep: View {
                             .font(.system(size: 12)).foregroundStyle(c.caption)
                     }
                     ForEach(Array((plan?.spaces ?? []).enumerated()), id: \.offset) { i, sp in
-                        SelectableRow(c: c, checked: model.selectedSpaces.contains(i),
+                        SelectableRow(c: c, checked: model.selectedSpaces.contains(i), disabled: model.viaDia,
                                       onHover: { if $0 { model.previewSpace = i } },
                                       toggle: { model.toggleSpace(i) }) {
                             // An Icon-tab glyph (Arc, Ardia, Yab) shows as its symbol, else the emoji.
@@ -284,7 +291,7 @@ private struct SpacesStep: View {
                             }
                             .frame(width: 24)
                             let caption = model.arcSpaceDetails.indices.contains(i) ? model.arcSpaceDetails[i] : L10n.plural("%lld tabs", sp.itemCount)
-                            RowTitle(title: sp.title, caption: model.usesLoginChoices ? sp.profile?.name ?? sp.historySource : caption, c: c)
+                            RowTitle(title: sp.title, caption: model.usesLoginChoices && !model.viaDia ? sp.profile?.name ?? sp.historySource : caption, c: c)
                         }
                     }
                     if !model.usesLoginChoices, let plan = selection ?? plan, !plan.favorites.isEmpty || offersArchive || !plan.settings.isEmpty || model.offersHistory {
@@ -328,7 +335,7 @@ private struct SpacesStep: View {
                 }
             }
             let next = model.viaArc ? (model.includeArcExtensions ? "下一步，选择扩展" : "导入所选内容") : L10n.tr("Continue")
-            PrimaryButton(title: model.usesLoginChoices ? "仅导入空间和标签" : next, c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
+            PrimaryButton(title: model.viaDia ? "导入全部空间" : model.usesLoginChoices ? "仅导入空间和标签" : next, c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
                 .offset(x: -1, y: ImportMetrics.buttonTop)
         }
     }
@@ -387,6 +394,10 @@ private struct ProgressStep: View {
     let c: ImportColors
 
     private var title: String {
+        if model.viaDia {
+            if !model.finished { return "正在导入 Dia 工作区" }
+            return model.failures.isEmpty ? "Dia 工作区已导入" : "Dia 导入未完成"
+        }
         if model.viaArc {
             if !model.finished { return "正在从 Arc 导入" }
             return model.arcOutcome == nil ? "Arc 导入失败" : "Arc 导入报告"
@@ -396,6 +407,7 @@ private struct ProgressStep: View {
     }
 
     private var subtitle: String {
+        if model.viaDia, model.finished, model.failures.isEmpty, let summary = model.diaSummary { return summary }
         if model.viaArc {
             return model.finished ? model.arcOutcome ?? "未能保存此次导入。" : "正在处理所选本机数据…"
         }

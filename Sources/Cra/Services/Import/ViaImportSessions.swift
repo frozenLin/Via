@@ -18,6 +18,11 @@ extension ImportPlan {
     /// Construct the narrow plan from scratch. In particular, Chromium's pinned rows
     /// and legacy Dia's pinned rows are reconstructed from bookmarks.
     func forLogins(_ bindings: [String: ViaImportLogin]) -> Self {
+        if diaExport {
+            var snapshot = self
+            snapshot.loginBindings = bindings
+            return snapshot
+        }
         func plain(_ item: ImportedItem) -> ImportedItem {
             var copy = item
             copy.liveFolder = nil

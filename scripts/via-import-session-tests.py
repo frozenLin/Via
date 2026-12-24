@@ -1,13 +1,15 @@
-"""Use only disposable ViaTest profiles and a loopback fixture. Never contact Google."""
+"""Use only disposable ViaTest profiles and local fixtures. Never contact Google."""
+import json
 from pathlib import Path
 import runpy
+import time
 
 fixture = runpy.run_path(str(Path(__file__).with_name("via-login-tests.py")))
 Browser = fixture["Browser"]
 
 
 class AfterImport(Browser):
-    # Three imported spaces no longer match the fresh install palette, but layout must be current.
+    # Imported spaces no longer match the fresh install palette, but layout must be current.
     expected_layout = "Via QA offscreen=1 appearance=0 layout=true palette=false home=true"
 
 
@@ -37,5 +39,47 @@ def check(root, http, first, second):
     print("PASS import login mapping, conflict rejection, separate sessions and restart")
 
 
+def check_dia(root):
+    source = root / "home/Dia/Workspace.md"
+    source.parent.mkdir(mode=0o700)
+    browser = Browser(root)
+    before = browser.seed_two_profiles()
+
+    def preview(action):
+        return app.debug("import preview dia-" + action + ":", importPreview="dia-" + action)
+
+    def wait_for(state):
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if state in preview("status"):
+                return
+            time.sleep(.1)
+        raise AssertionError("Dia import did not reach " + state)
+
+    with browser as app:
+        app.send("action/importData")
+        wait_for("step=")
+        source.write_text("# Partial")
+        preview("load")
+        wait_for("failed=true")
+        source.write_text("# One\n## Tabs\n### Docs\n#### Guides\n- https://example.test/\n# Two\n## Tabs")
+        for _ in range(2):
+            preview("load")
+            wait_for("spaces=2 groups=2 tabs=1")
+            assert "step=spaces" in preview("review")
+            assert "step=progress" in preview("apply")
+            wait_for("finished=true failed=false")
+    with AfterImport(root) as app:
+        doc = json.loads((app.data / "sidebar.json").read_bytes())
+        assert doc["spaceOrder"][:len(before)] == before
+        by_id = {s["id"]: s for s in doc["spaces"]}
+        new = [by_id[i] for i in doc["spaceOrder"][len(before):]]
+        assert [s["title"] for s in new] == ["One", "Two", "One 2", "Two 2"]
+        assert len({s["profileID"] for s in new}) == 4
+    print("PASS Dia invalid file retry, full append twice and restart")
+
+
 if __name__ == "__main__":
     fixture["run"](check)
+    with fixture["workspace"]() as root:
+        check_dia(root)
