@@ -977,6 +977,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             })
         }
         sidebarActions.newProfile = { [weak self] id in self?.showNewProfileDialog(forSpace: id) }
+        sidebarActions.portraitPage = { [weak self] in
+            guard ViaBuild.enabled, let self, !isIncognito, !isStandalone, let id = selectedTabID,
+                  let rt = browsers.runtimes[id], rt.pageWindow === window, !rt.browser.isIncognito,
+                  rt.browser.profilePath == store.profilePath(space: focusedSpaceID) else { return nil }
+            return rt
+        }
         sidebarActions.manageSpaces = { [weak self] in self?.showManageSpaces() }
         sidebarActions.deleteSpace = { [weak self] s in self?.app.confirmDeleteSpace(s, in: self?.window) }
         sidebarActions.toggleSidebar = { [weak self] in self?.toggleSidebar() }

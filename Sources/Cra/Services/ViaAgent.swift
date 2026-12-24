@@ -291,6 +291,7 @@ final class ViaAgent {
         for root in [scope.today, scope.pins] {
             for item in store.tabs(under:root) {
                 guard let tab = item.tab, tab.containerID == nil, store.spaceID(ofItem:item.id) == scope.space,
+                      store.profileID(item:item.id) == scope.profile,
                       let site = Policy.origin(tab.url), query.isEmpty || site.localizedCaseInsensitiveContains(query) else { continue }
                 entries.append(.init(id:item.id, url:tab.url, title:item.displayTitle, loose:item.parentID == scope.today))
                 if entries.count == 120 { return entries }

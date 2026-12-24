@@ -46,7 +46,7 @@ python3 -I scripts/via-release.py notarize "$APP" --dry-run
 python3 -I scripts/via-release.py notarize "$APP" --submit-to-apple
 ```
 
-按 [Apple 自定义公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，工具等待服务返回 Accepted 后把票据附到应用，使用 stapler 和 syspolicy_check 验证，再将带票据的应用重新打包为同一暂存目录下的 `Via-notarized.zip`。失败时不生成最终压缩包，不自动安装、发布或覆盖同名文件。重新检查解压后的发行包可使用以下命令，系统可能连接 Apple 服务。
+按 [Apple 自定义公证流程](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)，工具等待服务返回 Accepted 后把票据附到应用，使用 stapler 和 syspolicy_check 验证，再将带票据的应用重新打包为同一暂存目录下的 `Via-notarized.zip`。送审和发行压缩包均排除本机扩展属性、资源分支和 ACL。签名证书中的开发者信息依然可见。失败时不生成最终压缩包，不自动安装、发布或覆盖同名文件。重新检查解压后的发行包可使用以下命令，系统可能连接 Apple 服务。
 
 ```sh
 python3 -I scripts/via-release.py verify "$APP"

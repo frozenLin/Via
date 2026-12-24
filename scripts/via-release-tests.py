@@ -122,6 +122,7 @@ class DistributionTests(unittest.TestCase):
 
             def process(*args, **kwargs):
                 if args[0] == "/usr/bin/ditto":
+                    self.assertTrue({"--norsrc", "--noextattr", "--noacl", "--keepParent"} <= set(args))
                     args[-1].write_bytes(b"stapled" if "staple" in checks else b"first")
                 elif "submit" in args:
                     self.assertIn("--wait", args)

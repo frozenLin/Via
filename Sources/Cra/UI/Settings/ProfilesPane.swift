@@ -59,7 +59,7 @@ struct ProfilesPane: View {
                 barButton("minus", help: current == nil ? L10n.tr("The default Profile cannot be deleted.") : L10n.tr("Delete “\(name)”…")) {
                     if let p = store.profile(current) { delete(p) }
                 }
-                .disabled(current == nil || !store.spaces(usingProfile: current).isEmpty)
+                .disabled(current == nil || !store.spaces(usingProfile: current).isEmpty || store.hasRetainedTabs(current))
                 barDivider
                 // Arc renames every profile, its default one too (#666).
                 barButton("rectangle.and.pencil.and.ellipsis", help: L10n.tr("Rename “\(name)”…")) { rename(current) }

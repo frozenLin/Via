@@ -88,6 +88,21 @@ public struct TabData: Codable, Equatable {
     /// The tab container its pages load in (TabContainer, #1535); nil loads them in the space's profile.
     public var containerID: UUID?
 
+    /// Changing a Space's default account must not reload its open pages into another session.
+    /// Keep the owner IDs so a copied tab or a tab moved elsewhere cannot inherit this exception.
+    public struct RetainedProfile: Codable, Equatable {
+        public let tab: UUID
+        public let space: UUID
+        public let profile: UUID?
+
+        public init(tab: UUID, space: UUID, profile: UUID?) {
+            self.tab = tab
+            self.space = space
+            self.profile = profile
+        }
+    }
+    public var retainedProfile: RetainedProfile?
+
     public var iconKey: String? { customIconKey ?? faviconKey }
 
     /// A title the page reported. On a pinned tab's own page it is also the home's name.

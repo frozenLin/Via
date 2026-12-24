@@ -79,6 +79,9 @@ enum AppPaths {
         return DataFolderPath.resolved(base)
     }()
     static var chromiumCache: URL { supportDir.appendingPathComponent("Chromium", isDirectory: true) }
+    static func viaPortrait(_ id: UUID?) -> URL {
+        supportDir.appendingPathComponent("ViaAvatar-" + (id?.uuidString ?? "Default") + ".png")
+    }
     static let favicons: URL = {
         let u = supportDir.appendingPathComponent("Favicons", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)

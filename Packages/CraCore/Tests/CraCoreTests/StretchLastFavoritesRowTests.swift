@@ -10,6 +10,23 @@ import Testing
 struct StretchLastFavoritesRowTests {
     static let stretched = TabSize(stretchLastFavoritesRow: true)
 
+    @Test func viaSingleRowFillsAtEachWidthAndDragTargetsFollow() {
+        for width: CGFloat in [174, 215, 331] {
+            let size = TabSize(narrow: true)
+            for n in 1...5 {
+                let grid = FavoritesLayout(count: n, width: width, size: size, fillSingleRow: true)
+                let baseline = FavoritesLayout(count: n, width: width, size: size)
+                #expect(grid.gridHeight == baseline.gridHeight)
+                for i in 0..<n {
+                    let tile = grid.frame(at: i)
+                    #expect(grid.slot(at: CGPoint(x: tile.midX, y: tile.midY)) == i)
+                    if n > 4 { #expect(tile == baseline.frame(at: i)) }
+                }
+                if n <= 4 { #expect(abs(grid.frame(at: n - 1).maxX - width) <= 0.25) }
+            }
+        }
+    }
+
     /// Fourteen favorites four to a row end 4 + 4 + 4 + 2: the last two take half the row each.
     @Test(.bug("https://github.com/crabrowser/cra/issues/1456"))
     func aShortLastRowFillsTheWidth() {

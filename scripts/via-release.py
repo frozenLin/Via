@@ -187,7 +187,8 @@ def notarize(app, submit):
         return
     with tempfile.TemporaryDirectory(dir=app.parent) as tmp:
         archive = Path(tmp) / "Via.zip"
-        zip_app = ("/usr/bin/ditto", "-c", "-k", "--keepParent", app, archive)
+        # Publish only sealed files and the stapled ticket, without machine-local metadata.
+        zip_app = ("/usr/bin/ditto", "-c", "-k", "--norsrc", "--noextattr", "--noacl", "--keepParent", app, archive)
         tool(*zip_app)
         status = json.loads(tool("/usr/bin/xcrun", "notarytool", "submit", archive, "--keychain-profile", profile,
                                  "--wait", "--output-format", "json"))

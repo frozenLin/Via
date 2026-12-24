@@ -911,6 +911,7 @@ final class FlippedView: NSView {
 /// Pins that would crowd the address out move to a grid over the favorites instead, as in Arc
 /// 1.171 (PinnedExtensionGrid.fitsInURLField, FavoritesGridView; 4 Nov).
 final class SidebarTopBarView: NSView {
+    private let portrait = ViaProfilePortrait()
     private let store: SidebarStore
     private let ui: SidebarUIState
     private let actions: SidebarActions
@@ -1059,6 +1060,14 @@ final class SidebarTopBarView: NSView {
 
     /// Scenarios (#648): a press on the row's "back", "forward" or "reload", as a click on it does.
     func debugPressAddressRow(_ key: String) -> Bool {
+        if ViaBuild.testing, key.hasPrefix("viaProfile"), let position = Int(key.dropFirst(10)),
+           let menu = viaProfileMenu(), let index = menu.items.firstIndex(where: { $0.tag == position && $0.isEnabled }) {
+            menu.performActionForItem(at: index)
+            return true
+        }
+        if ViaBuild.testing, key == "viaPortrait" {
+            return canSwitchViaSpace && buttons["profiles"]?.debugGlyphHeight == 22
+        }
         if ViaBuild.testing, key.hasPrefix("viaSpace"), let position = Int(key.dropFirst(8)), position > 0 {
             guard let button = buttons["profiles"], !button.isHiddenOrHasHiddenAncestor,
                   let menu = viaSpaceMenu(), let index = menu.items.firstIndex(where: { $0.tag == position }) else { return false }
@@ -1220,6 +1229,9 @@ final class SidebarTopBarView: NSView {
                 self?.actions.openCommandBar(.newTab)
             })
         }
+        if ViaBuild.enabled && (narrow || devNav || navRow) {
+            shown.append(profileButton(active: active))
+        }
         for (k, b) in buttons where !shown.contains(where: { $0 === b }) {
             b.removeFromSuperview()
             buttons[k] = nil
@@ -1343,7 +1355,7 @@ final class SidebarTopBarView: NSView {
         // floating panel draws stand-in lights.
         // It moves left to stay 2 pt clear of ← when the sidebar is just wide enough for both.
         // Every glyph in the row is centred on the lights, as in Arc (#876: Cra drew them 1 pt higher).
-        let nav = toggleShown ? Array(rowButtons.dropFirst()) : rowButtons
+        let nav = rowButtons.dropFirst(toggleShown ? 1 : 0).filter { $0 !== buttons["profiles"] }
         if let t = sidebarToggleButton, t.superview === self { t.frame = sidebarToggleFrame(t) }
         if let profiles = buttons["profiles"], let search = buttons["search"], let toggle = sidebarToggleButton {
             let y = CraMetrics.titleRowCenter - 13
@@ -1382,6 +1394,12 @@ final class SidebarTopBarView: NSView {
                 c.frame = NSRect(x: CGFloat(box.x), y: y, width: CGFloat(box.width), height: h)
                 c.glyphDrop = drop
             }
+        }
+        if let avatar = buttons["profiles"], buttons["search"] == nil, let first = nav.first {
+            let x = first.frame.minX - 27
+            let left = toggleShown ? (sidebarToggleButton?.frame.maxX ?? 76) + 1 : (fullscreen ? 4 : 74)
+            avatar.frame = NSRect(x: x, y: CraMetrics.titleRowCenter - 13, width: 26, height: 26)
+            avatar.isHidden = x < left
         }
     }
 
@@ -1507,7 +1525,7 @@ private extension SidebarTopBarView {
     func profileButton(active: Bool) -> SidebarGlyphButton {
         let available = canSwitchViaSpace
         let profile = available ? store.focusedSpace(window: ui.windowID).profileID : nil
-        let label = available ? "切换空间 · " + store.profileName(profile) : L10n.tr("Manage Spaces")
+        let label = available ? "切换空间 · " + store.profileName(profile) + "（右键切换 Profile）" : L10n.tr("Manage Spaces")
         let symbol = available ? "person.crop.circle.fill" : (ui.isIncognito ? "eye.slash" : "person.fill")
         let control = button("profiles", symbol: symbol, help: label, size: 26, height: 26,
                              iconSize: available ? 17 : (ui.isIncognito ? 14 : 12), active: active,
@@ -1521,8 +1539,72 @@ private extension SidebarTopBarView {
             control.exposeAsButton(available ? label : "当前窗口不可切换空间")
             control.tint = available ? profileColor(profile).blended(withFraction: colors.isDark ? 0.48 : 0.25,
                                                                      of: colors.isDark ? .white : .black) : nil
+            if available {
+                let name = store.profileDirectoryName(space: store.focusedSpaceID(window: ui.windowID))
+                if let photo = portrait.image(for: profile, directory: name, ring: control.tint ?? .labelColor) {
+                    control.setGlyph(photo, help: label)
+                }
+                if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != profile {
+                    let hint = "此页面 · " + store.profileName(store.profileID(item: tab)) + "，新标签 · " + store.profileName(profile)
+                    control.exposeAsButton(hint)
+                    control.setHelp(hint)
+                }
+                portrait.observe(ui.isLoading ? nil : actions.portraitPage(), folder: name) { [weak self] in self?.sync() }
+                control.secondaryAction = { [weak self] view in
+                    self?.viaProfileMenu()?.popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.maxY), in: view)
+                }
+            } else {
+                portrait.stop()
+            }
         }
         return control
+    }
+
+    func viaProfileMenu() -> NSMenu? {
+        guard canSwitchViaSpace else { return nil }
+        let space = store.focusedSpace(window: ui.windowID)
+        let current = space.profileID
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != current {
+            menu.addItem(.sectionHeader(title: "此页面仍使用 " + store.profileName(store.profileID(item: tab))))
+        }
+        menu.addItem(.sectionHeader(title: "新标签使用所选账号，已打开的页面保留原登录"))
+        let ids: [UUID?] = [nil] + store.profiles.map(\.id)
+        let titles = ViaSpaceMenu.labels(ids.map { SpaceMenuTitle.plain(store.profileName($0)).title })
+        func valid(_ bar: SidebarTopBarView) -> Bool {
+            guard bar.canSwitchViaSpace else { return false }
+            let active = bar.store.focusedSpace(window: bar.ui.windowID)
+            return active.id == space.id && active.profileID == current
+        }
+        for (index, id) in ids.enumerated() {
+            let item = MenuItems.add(menu, titles[index], enabled: id != current, on: id == current) { [weak self] in
+                guard let self, valid(self) else { return }
+                store.setProfile(id, forSpace: space.id)
+            }
+            item.tag = index + 1
+        }
+        menu.addItem(.separator())
+        MenuItems.add(menu, "新建独立 Profile…") { [weak self] in
+            guard let self, valid(self) else { return }
+            actions.newProfile(space.id)
+        }
+        MenuItems.add(menu, "选择本机头像…") { [weak self] in
+            guard let self, valid(self) else { return }
+            ViaProfilePortrait.choose(for: current) { valid(self) }
+            portrait.invalidate()
+            sync()
+        }
+        let file = AppPaths.viaPortrait(current)
+        if FileManager.default.fileExists(atPath: file.path) {
+            MenuItems.add(menu, "恢复自动头像") { [weak self] in
+                guard let self, valid(self) else { return }
+                if unlink(file.path) != 0 { NSSound.beep() }
+                portrait.invalidate()
+                sync()
+            }
+        }
+        return menu
     }
 
     func viaSpaceMenu() -> NSMenu? {
@@ -1553,6 +1635,12 @@ private extension SidebarTopBarView {
             }
         }
         menu.addItem(.separator())
+        if let profiles = viaProfileMenu() {
+            let title = "当前空间使用的 Profile"
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.submenu = profiles
+            menu.addItem(item)
+        }
         MenuItems.add(menu, action: "newSpace", title: "新建空间…") { [weak self] in self?.actions.newSpace() }
         MenuItems.add(menu, action: "manageSpaces", title: "管理空间…") { [weak self] in self?.actions.manageSpaces() }
         MenuItems.add(menu, "管理 Profile…") { (NSApp.delegate as? AppDelegate)?.showSettingsWindow(on: SettingsPlace(.profiles)) }

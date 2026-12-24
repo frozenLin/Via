@@ -1531,7 +1531,10 @@ final class FavoritesGridView: NSView {
 
     /// Arc's columns and tile frames (FavoritesLayout, #29). A drag over the tiles counts the slot
     /// it holds open, so a tab brought in from the list can add a row.
-    private func grid(forWidth w: CGFloat) -> FavoritesLayout { FavoritesLayout(count: slotCount(drop), width: w, size: SidebarDensitySetting.current) }
+    private func grid(forWidth w: CGFloat, count: Int? = nil) -> FavoritesLayout {
+        FavoritesLayout(count: count ?? slotCount(drop), width: w, size: SidebarDensitySetting.current,
+                        fillSingleRow: ViaBuild.enabled)
+    }
 
     /// The tiles that keep a place of their own: all but the one being dragged over the grid.
     private func restingOrder(_ drop: Drop?) -> [UUID] { drop.map { d in order.filter { $0 != d.id } } ?? order }
@@ -1614,7 +1617,7 @@ final class FavoritesGridView: NSView {
             placeTiles(grid, top: extensionGrid(forWidth: w).favoritesOffset, animated: true)
         }
         // A tab from the list can open a row, and leaving gives it back.
-        if grid.rows != FavoritesLayout(count: slotCount(old), width: w, size: SidebarDensitySetting.current).rows { onHeightChange(true) }
+        if grid.rows != self.grid(forWidth: w, count: slotCount(old)).rows { onHeightChange(true) }
     }
 
     // MARK: Drops (#176)
@@ -1632,7 +1635,7 @@ final class FavoritesGridView: NSView {
         let p = convert(info.draggingLocation, from: nil)
         // The pinned extensions over the tiles take nothing.
         guard p.y >= top - FavoritesLayout.gap / 2 else { return nil }
-        let grid = FavoritesLayout(count: order.filter { $0 != id }.count + 1, width: w, size: SidebarDensitySetting.current)
+        let grid = grid(forWidth: w, count: order.filter { $0 != id }.count + 1)
         return Drop(id: id, slot: grid.slot(at: CGPoint(x: p.x, y: p.y - top)))
     }
 

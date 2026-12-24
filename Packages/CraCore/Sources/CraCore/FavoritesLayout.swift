@@ -38,11 +38,13 @@ public struct FavoritesLayout: Equatable {
     /// A lower Tab height (Discussions #637, `TabSize.tileHeight`) makes the tiles shorter, not narrower: the
     /// columns stay Arc's.
     public let size: TabSize
+    private let fillSingleRow: Bool
 
-    public init(count: Int, width: CGFloat, size: TabSize = .arc) {
+    public init(count: Int, width: CGFloat, size: TabSize = .arc, fillSingleRow: Bool = false) {
         self.count = count
         self.width = width
         self.size = size
+        self.fillSingleRow = fillSingleRow
     }
 
     public init(count: Int, width: CGFloat, density: SidebarDensity) {
@@ -76,7 +78,8 @@ public struct FavoritesLayout: Equatable {
     /// of favorites on (Discussions #1456).
     public func tileWidth(inRow row: Int) -> CGFloat {
         let tiles = count - row * columns
-        guard size.stretchLastFavoritesRow, row == rows - 1, tiles < columns else { return tileWidth }
+        guard tiles > 0, tiles < columns, row == rows - 1,
+              size.stretchLastFavoritesRow || (fillSingleRow && row == 0) else { return tileWidth }
         return (width - CGFloat(tiles - 1) * spacing) / CGFloat(tiles)
     }
 

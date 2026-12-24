@@ -4947,10 +4947,7 @@ extension SidebarStore {
     /// Default profile. An incognito tab's pages load in that profile's off-the-record one (#620).
     func profilePath(item id: UUID) -> String? {
         if let c = container(ofItem: id) { return containerPath(c) }
-        if let l = profileList(ofItem: id) {
-            return profile(l.profileID).map { AppPaths.chromiumCache.appendingPathComponent($0.directoryName, isDirectory: true).path }
-        }
-        return spaceID(ofItem: id).flatMap { profilePath(space: $0) }
+        return profilePath(profile: profileID(item: id))
     }
 
     /// A shared favorite loads in its list's profile (#154): a space that changed profile with
@@ -4975,10 +4972,14 @@ extension SidebarStore {
         return profiles.first { profilePath(profile: $0.id) == path }?.id
     }
 
-    /// The profile a tab's pages load in: its shared-favorites list's, else its space's.
+    /// Shared favorites have their own owner. Ordinary Via tabs can retain a previous owner.
     func profileID(item id: UUID) -> UUID? {
         if let l = profileList(ofItem: id) { return profile(l.profileID)?.id }
-        return spaceID(ofItem: id).flatMap(profileID(space:))
+        guard let sid = spaceID(ofItem: id) else { return nil }
+        if let kept = items[id]?.tab?.retainedProfile, ViaAppearancePreferences.enabled,
+           kept.tab == id, kept.space == sid, !isIncognito(space: sid), !isStandalone(space: sid),
+           kept.profile == nil || profile(kept.profile) != nil { return kept.profile }
+        return profileID(space: sid)
     }
 
     /// The profile a space's pages load in (nil = Default). An incognito space's is the profile whose
@@ -4995,8 +4996,7 @@ extension SidebarStore {
     }
 
     func profileDirectoryName(item id: UUID) -> String {
-        if let l = profileList(ofItem: id) { return profile(l.profileID)?.directoryName ?? "Default" }
-        return spaceID(ofItem: id).map { profileDirectoryName(space: $0) } ?? "Default"
+        profile(profileID(item: id))?.directoryName ?? "Default"
     }
 
     @discardableResult
@@ -5037,6 +5037,17 @@ extension SidebarStore {
     func setProfile(_ profileID: UUID?, forSpace id: UUID) {
         guard var s = spaces[id], !isIncognito(space: id), s.profileID != profileID, profileID == nil || profile(profileID) != nil else { return }
         let previousProfiles = Dictionary(uniqueKeysWithValues: liveFolders.map { ($0.id, profileDirectoryName(item: $0.id)) })
+        if ViaAppearancePreferences.enabled && !isStandalone(space: id) {
+            for root in [s.favoritesContainerID, s.pinnedContainerID, s.todayContainerID] where !isProfileList(root) {
+                for item in tabs(under: root) {
+                    guard var tab = item.tab, tab.containerID == nil,
+                          tab.retainedProfile != nil || hasPage(item.id) else { continue }
+                    let owner = self.profileID(item: item.id)
+                    tab.retainedProfile = owner == profileID ? nil : .init(tab: item.id, space: id, profile: owner)
+                    items[item.id]?.data = .tab(tab)
+                }
+            }
+        }
         // Arc: favorites belong to the profile. The space shows its new profile's list and takes
         // nothing along; the old list stays with the old profile, shown or not. A favorite open in
         // the space stays open, in its own profile, though its tile is gone (Arc 1.171).
@@ -5075,10 +5086,16 @@ extension SidebarStore {
         touch()
     }
 
+    func hasRetainedTabs(_ id: UUID?) -> Bool {
+        guard let id, ViaAppearancePreferences.enabled else { return false }
+        return items.values.contains { $0.tab?.retainedProfile?.profile == id && profileID(item: $0.id) == id }
+    }
+
     /// Arc: only profiles no space uses can be deleted. Chromium may still hold the
     /// folder open, so it goes at the next launch (ProfileCleanup).
     func deleteProfile(_ id: UUID) {
         guard let p = profile(id), spaces.values.allSatisfy({ $0.profileID != id }) else { return }
+        guard !hasRetainedTabs(id) else { return }
         let previousAskProfiles = askProfileOwnership(of: profileFavorites.filter { $0.profileID == id }
             .flatMap { tabs(under: $0.containerID).map(\.id) })
         defer { notifyAskProfileChanges(previousAskProfiles) }
@@ -5095,6 +5112,7 @@ extension SidebarStore {
             try? FileManager.default.removeItem(at: rankingFile.url.appendingPathExtension("bak"))
         }
         profiles.removeAll { $0.id == id }
+        if ViaAppearancePreferences.enabled { _ = unlink(AppPaths.viaPortrait(id).path) }
         if settings.viaAppearance != nil { settings.viaAppearance?.remove(id) }
         // Its favorites go with it.
         for l in profileFavorites where l.profileID == id {

@@ -351,13 +351,40 @@ def two_step(root, http, first, second):
             split_login(app, http, first, returning)
 
 
+def switch_profile(root, http, first, second):
+    def press(key, allowed=True):
+        result = "pressed" if allowed else "not pressed"
+        app.debug("sidebar address press " + key + ": " + result, sidebarAddressPress=key)
+
+    with Browser(root) as app:
+        visit(app, http, first, "owner")
+        save(app, http, "owner", "a")
+        press("viaProfile2")
+        app.debug("current space linked: Home profile=Work", currentSpace="linked")
+        state(app, http, "existing_tab_preserved", "a")
+        visit(app, http, first, "fresh_profile")
+        state(app, http, "fresh_profile.separate")
+        save(app, http, "fresh_profile", "b")
+        app.page(http.url + "start?other", second)
+        state(app, http, "shared_profile", "b")
+        press("viaSpace1")
+        press("viaProfile1")
+        app.debug("current space linked: Home profile=Default", currentSpace="linked")
+        visit(app, http, first, "original_profile", filled=True)
+        state(app, http, "original_profile.session", "a")
+        app.send("action/newIncognitoWindow")
+        time.sleep(1)
+        press("viaProfile2", False)
+        press("viaPortrait", False)
+
+
 def run(test):
     with workspace() as root, site() as http:
         test(root, http, *Browser(root).seed_two_profiles())
 
 
 if __name__ == "__main__":
-    tests = {t.__name__: t for t in (sessions, change, multiple, choices, split_save)}
+    tests = {t.__name__: t for t in (sessions, change, multiple, choices, split_save, switch_profile)}
     chosen = sys.argv[1:] or list(tests)
     # Strict diagnostic: Chromium may require a user choice on password-only forms.
     tests["two_step"] = two_step
