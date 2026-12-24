@@ -8,6 +8,8 @@ final class ViaCommandReply {
     private(set) var state = State.idle
     private(set) var text: String?
     private(set) var chat = ViaChat()
+    private(set) var remote = false
+    private var consent = -1
     private(set) var models: [ViaChat.Model] = []
     var model = ViaChat.Model.qwen4
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -15,7 +17,11 @@ final class ViaCommandReply {
 
     func request(_ prompt: String) {
         clear()
-        models = ViaChat.Model.allCases.filter(ViaLocalChat.installed)
+        let ai = ViaAI.shared
+        guard ai.mode == .device || ai.mode == .api else { return }
+        consent = ai.revision
+        remote = ai.mode == .api
+        models = remote ? [] : ViaChat.Model.allCases.filter(ViaLocalChat.installed)
         model = models.first ?? .qwen4
         if !send(prompt) {
             state = .failed
@@ -35,13 +41,19 @@ final class ViaCommandReply {
     }
 
     private func generate(_ request: ViaChat.Request) {
+        let api = remote, revision = consent
+        guard ViaAI.shared.revision == revision, ViaAI.shared.mode == (api ? .api : .device) else { clear(); return }
         state = .generating
-        text = "正在本机生成回答…"
+        text = api ? "正在等待自定义 API 回答…" : "正在本机生成回答…"
         task = Task { [weak self] in
             let result: Result<String, Error>
-            do { result = .success(try await ViaLocalChat.answer(request)) }
+            guard !Task.isCancelled, ViaAI.shared.revision == revision else { return }
+            do {
+                let answer = try await (api ? ViaAIProvider.shared.answer(request) : ViaLocalChat.answer(request))
+                result = .success(answer)
+            }
             catch { result = .failure(error) }
-            guard !Task.isCancelled, let self else { return }
+            guard !Task.isCancelled, ViaAI.shared.revision == revision, let self else { return }
             chat.finish(request, answer: try? result.get())
             switch result {
             case .success(let reply):
@@ -49,7 +61,7 @@ final class ViaCommandReply {
                 text = reply
             case .failure(let error):
                 state = .failed
-                text = error.localizedDescription
+                text = api ? "API 请求未完成，请检查服务地址、模型及权限。" : error.localizedDescription
             }
             task = nil
         }

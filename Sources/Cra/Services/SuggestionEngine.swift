@@ -290,14 +290,16 @@ final class SuggestionEngine {
         return result
     }
 
-    /// The bar scoped to a space's open tabs ("%" Tab): its favorites, pinned and today tabs but
-    /// the one in front, and nothing from history, the archive or the network.
-    func suggestions(for rawQuery: String, inTabsOf spaceID: UUID, currentTabID: UUID?) -> SuggestionResult {
+    /// "%" Tab only lists open tabs, with no history, archive or network lookups.
+    /// Via's explicit lookup can also search other spaces sharing this profile.
+    func suggestions(for rawQuery: String, inTabsOf spaceID: UUID, currentTabID: UUID?,
+                     acrossProfile: Bool = false) -> SuggestionResult {
         let query = rawQuery.trimmingCharacters(in: .whitespaces)
         // A typed chrome:// finds Chromium's pages, which show as cra:// (#944).
         let q = ChromePageAddress.query(query.lowercased())
         var result = SuggestionResult(query: query)
-        let tabs = store.visibleTabs(in: spaceID).filter { $0.id != currentTabID && $0.tab != nil }
+        let source = acrossProfile ? viaTabs(from: spaceID, currentOnly: false) : store.visibleTabs(in: spaceID)
+        let tabs = source.filter { $0.id != currentTabID && $0.tab != nil }
         let byID = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let scoreQuery = CommandBarScore.Query(q)
         let ranked = TabSearchScope.rank(tabs.map { tab in
@@ -305,8 +307,11 @@ final class SuggestionEngine {
             return TabSearchScope.Candidate(id: tab.id, score: score, lastActive: tab.tab?.timeLastActiveAt)
         }, typed: !q.isEmpty)
         result.items = ranked.prefix(Self.maxRows).compactMap { byID[$0] }.map { tab in
-            Suggestion(id: "tab:\(tab.id)", kind: .switchToTab(tab.id), title: tab.displayTitle, subtitle: Self.humanURL(tab.tab?.url ?? ""),
-                       url: tab.tab?.url, faviconKey: tab.tab?.faviconKey, symbol: nil, trailing: L10n.tr("Switch to Tab"), score: 0, spaceID: spaceID)
+            let row = Suggestion(id: "tab:\(tab.id)", kind: .switchToTab(tab.id), title: tab.displayTitle,
+                                 subtitle: acrossProfile ? "" : Self.humanURL(tab.tab?.url ?? ""),
+                                 url: tab.tab?.url, faviconKey: tab.tab?.faviconKey, symbol: nil,
+                                 trailing: L10n.tr("Switch to Tab"), score: 0, spaceID: spaceID)
+            return acrossProfile ? finished(row) : row
         }
         return result
     }
@@ -493,8 +498,8 @@ final class SuggestionEngine {
     private func profile(spaceShown: UUID?) -> UUID? { store.profileID(space: spaceShown ?? store.focusedSpaceID) }
 
     private func currentStamps(profile: UUID?) -> (tab: TabStamp, archive: ArchiveStamp, history: HistoryStamp) {
-        let currentOnly = store.settings.commandBarCurrentSpaceOnly
         let win = store.window()
+        let currentOnly = store.settings.commandBarCurrentSpaceOnly || (ViaAppearancePreferences.enabled && store.isStandalone(window: win.id))
         let tab = TabStamp(profile: profile, revision: store.revision, itemChanges: store.items.changeCount,
                            currentSpaceOnly: currentOnly, spaceScope: currentOnly ? store.focusedSpaceID : nil,
                            incognitoWindowID: win.isIncognito ? win.id : nil)
@@ -1192,8 +1197,26 @@ final class SuggestionEngine {
     /// "Search only the current space’s tabs" (#307). A tab open in another space
     /// then doesn't hide its history row either.
     private func commandBarTabs() -> [SidebarItem] {
-        TabSearchScope.commandBarTabs(store.profileTabs(window: nil), space: { self.store.spaceID(ofItem: $0.id) },
-                                      windowSpace: store.focusedSpaceID, currentSpaceOnly: store.settings.commandBarCurrentSpaceOnly)
+        let currentOnly = store.settings.commandBarCurrentSpaceOnly
+        if ViaAppearancePreferences.enabled { return viaTabs(from: store.focusedSpaceID, currentOnly: currentOnly) }
+        return TabSearchScope.commandBarTabs(store.profileTabs(window: nil), space: { self.store.spaceID(ofItem: $0.id) },
+                                             windowSpace: store.focusedSpaceID, currentSpaceOnly: currentOnly)
+    }
+
+    /// Visit the active space first so shared favorites appear once, in their local order.
+    private func viaTabs(from origin: UUID, currentOnly: Bool) -> [SidebarItem] {
+        guard let current = store.space(origin) else { return [] }
+        let others = currentOnly || store.isStandalone(space: origin) ? [] : store.orderedSpaces.filter {
+            $0.id != origin && $0.profileID == current.profileID && !store.isStandalone(space: $0.id)
+        }
+        var seen = Set<UUID>()
+        return ([current] + others).flatMap { space in
+            store.visibleTabs(in: space.id).filter { tab in
+                guard !tab.isEmptyTab, seen.insert(tab.id).inserted else { return false }
+                return CommandBarProfileScope.allowsOpenTab(owner: store.profileID(item: tab.id), destination: space.profileID,
+                    on: current.profileID, sameSpace: space.id == origin, standalone: store.isStandalone(space: space.id))
+            }
+        }
     }
 
     private func recentSuggestions(excluding current: UUID?) -> [Suggestion] {

@@ -15,6 +15,13 @@
 
 Via is a Chromium browser for macOS. Give each project its own sidebar, share a work sign-in across projects and keep personal accounts separate. Browse the web, inspect local files and organize tabs in the same workspace.
 
+<p align="center">
+  <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo.mp4"><img src="brand/via-demo.gif" width="640" alt="Switching projects, finding tabs, rotating a New York point cloud and reading equations in Via"></a><br>
+  <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo.mp4">Download the 21.5 second demo · MP4</a> · <a href="https://portal.opentopography.org/usgsDataset?jobId=usgs1661875042988">LiDAR · USGS 3DEP</a>
+</p>
+
+A short, skippable guide introduces the shortcuts on first launch. Open it again anytime from the Via menu.
+
 ## Spaces hold your work. Profiles hold your sign-ins.
 
 Say you’re building a robot. Keep sensor specs, code reviews and lab notes in a Robotics space. Put calendars and shared documents in a Team space. Both can use your work profile while your personal space uses a separate profile.
@@ -28,8 +35,10 @@ Say you’re building a robot. Keep sensor specs, code reviews and lab notes in 
 
 ## Two shortcuts that keep your place
 
-**⌘T　Search or chat locally**<br>
-Open a small panel over the current page. Search the web or ask a local model to translate, rewrite or summarize text you enter. Press Esc to dismiss it. Chat cannot read the current page. If the local model is unavailable, Via never falls back to a web search. Chat requires a supported on-device Apple model or a compatible local Ollama installation.
+**⌘T　Search over the current page**<br>
+Press Esc to dismiss the panel. Type `%` then Tab to find open tabs across spaces using the same profile. If a matching tab is open in another window, Via brings it forward. You can also drag several selected tabs between windows.
+
+**AI is off by default and Chat stays hidden.** Group tabs using local rules without a model. [Optional AI settings](docs/Via/CHAT.md) offer an existing local model, a compatible API, or a shortcut to ChatGPT or Gemini on the web. An API requires a base URL and token. Sending short tab titles requires separate approval.
 
 **⌘O　Preview local files**<br>
 Read Markdown with inline and display math, code and Mermaid diagrams. Open PDFs, spreadsheets, presentations and videos alongside your research. Inspect ROS interfaces, MCAP channels and ELF structures, or rotate PCD, PLY, STL and OBJ files. Office support depends on Quick Look. Video playback depends on available codecs.
@@ -51,6 +60,8 @@ Get **Via-arm64.dmg** from [private releases](https://github.com/frozenLin/Via/r
 Browser data lives on your Mac. Websites, web searches and extensions can still use the network. Get disk image updates from your distributor. A configured source installation can automatically apply verified updates while Via is closed.
 
 ## Moving from Arc
+
+When importing just the workspace, select an existing [Via profile](docs/Via/GOOGLE.md) to reuse its active sessions or choose an isolated one. If Google requires a sign-in, Via waits for you to visit the site.
 
 1. Keep the original Arc data and back up any existing Via profile. Quit Arc, open Via’s data settings and select Arc as the import source.
 2. Check spaces, pins, favorites and archives before adding optional history or extensions. History is shared across spaces in the same profile.

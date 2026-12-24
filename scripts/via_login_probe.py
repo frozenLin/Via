@@ -56,6 +56,7 @@ def workspace():
 
 class Browser:
     expected_layout = "Via QA offscreen=1 appearance=1"
+    show_welcome = False
 
     def __init__(self, root):
         if root not in _active or root.resolve() != root:
@@ -88,12 +89,16 @@ class Browser:
         env.update(CRA_AGENT_CONFIG_HOME=str(home), CRA_ARC_DIR=str(home / "Arc"), CRA_DIA_DIR=str(home / "Dia"),
                    CRA_TEST_DOWNLOADS_DIR=str(home / "Downloads"), CRA_DATA_DIR=str(self.data),
                    CRA_TEST_BACKGROUND="1", CRA_TEST_IGNORE_POINTER="1", CRA_VIA_TEST_QUIET="1", CRA_COMMAND_FILE=str(self.cmd))
+        if self.show_welcome:
+            env["CRA_VIA_WELCOME"] = "1"
         self.cmd.write_text("")
         with self.output.open("w") as log:
             self.process = subprocess.Popen([EXE, "--proxy-server=http://127.0.0.1:9"],
                                             env=env, stdout=log, stderr=log)
         try:
             self.wait("reads commands from CRA_COMMAND_FILE", 0, 25)
+            if self.show_welcome:
+                self.check_welcome()
             # Observe a settled window instead of sampling the first layout only.
             deadline = time.monotonic() + 9
             while True:
@@ -107,6 +112,9 @@ class Browser:
         except BaseException:
             self.stop()
             raise
+
+    def check_welcome(self):
+        raise NotImplementedError
 
     def __exit__(self, *args):
         self.stop()

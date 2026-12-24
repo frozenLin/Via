@@ -9,6 +9,13 @@ public enum CommandBarProfileScope {
     /// A profile as history records it: its id, or "default" for the Default profile (nil).
     public static func key(_ profile: UUID?) -> String { profile?.uuidString ?? "default" }
 
+    /// Via can retain a tab's original sign-in after its space changes profile.
+    /// Both the space and the page must agree before a title is offered or activated.
+    public static func allowsOpenTab(owner: UUID?, destination: UUID?, on profile: UUID?,
+                                     sameSpace: Bool, standalone: Bool) -> Bool {
+        owner == profile && destination == profile && (sameSpace || !standalone)
+    }
+
     /// Old combined counts and titles cannot be attributed to either profile.
     public static func suggests(_ entry: HistoryEntry, on profile: UUID?) -> Bool {
         entry.profiles == [key(profile)]

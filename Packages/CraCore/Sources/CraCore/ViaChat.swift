@@ -109,3 +109,15 @@ extension ViaChat {
         }
     }
 }
+
+/// App-wide consent for on-device model features, independent of synced Max preferences.
+public enum ViaModelConsent {
+    public static let preferenceName = "ViaAIChoice.v1"
+    public static var deviceAllowed: Bool {
+        switch Bundle.main.bundleIdentifier {
+        case "com.leyontech.via", "com.leyontech.via.test":
+            return UserDefaults.standard.string(forKey: preferenceName) == "device"
+        default: return true
+        }
+    }
+}

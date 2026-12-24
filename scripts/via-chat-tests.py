@@ -31,6 +31,7 @@ def start(app):
 
 
 with workspace() as root, Browser(root) as browser:
+    browser.debug("Via options ai=device", viaOptions="device")
     start(browser)
     assert "state=generating" in panel(browser, "chat")
     browser.send("commandbar?query=editing")

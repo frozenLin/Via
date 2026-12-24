@@ -2,6 +2,8 @@
 budget rss=700 stalls50=12
 fresh
 env CRA_VIA_TEST_QUIET=1
+cra://debug?viaOptions=device
+expect-log Via options ai=device
 cra://debug?windowSize=1280x800
 wait 1
 cra://open?url=${PAGE}?n=original

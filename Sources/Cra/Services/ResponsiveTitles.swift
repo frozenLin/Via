@@ -164,6 +164,7 @@ final class ResponsiveTitles {
     }
 
     static var modelAvailable: Bool {
+        guard ViaModelConsent.deviceAllowed else { return false }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) { return SystemLanguageModel.default.availability == .available }
         #endif

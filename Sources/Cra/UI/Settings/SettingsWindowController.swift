@@ -319,7 +319,9 @@ struct SettingsRoot: View {
         case .newTabs: NewTabsPage()
         case .views: LinksPane()
         case .containers: ContainersPage(actions: actions)
-        case .max: MaxPane(nav: nav)
+        case .max:
+            if ViaBuild.enabled { ViaAISettings() }
+            else { MaxPane(nav: nav) }
         case .agents:
             if ViaBuild.enabled {
                 SettingsCardPane {

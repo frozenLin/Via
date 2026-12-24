@@ -968,6 +968,9 @@ extension AppDelegate {
         if let out = dict["windowPicture"] {
             let w = switch dict["target"] {
             case "import": main.debugImportWindow
+            case "viaWelcome" where ViaBuild.quietTest: main.viaWelcomePanel
+            case "viaCommand" where ViaBuild.quietTest: main.openCommandPanel
+            case "viaSheet" where ViaBuild.quietTest: main.window?.attachedSheet
             case "settings": settingsWindow
             case "dialog": AppDialog.presented?.window
             case "find": main.debugFindPanel

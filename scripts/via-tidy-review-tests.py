@@ -33,6 +33,7 @@ def review(root, http, first, second):
         time.sleep(.6)
         print("PASS 6 of 7 pages grouped, login excluded, undo restores eligibility")
         if "--qwen" in sys.argv:
+            app.debug("Via options ai=device", viaOptions="device")
             start = len(app.log())
             app.debug(viaReview="qwen")
             app.wait("Tidy Tabs: reviewed ", start, 95)

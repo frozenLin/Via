@@ -334,6 +334,13 @@ extension AppDelegate {
             CraLog.note("home page background file: \(ok ? "copied" : "not a picture")")
             return true
         }
+        #if DEBUG
+        if ViaBuild.quietTest, let action = dict["viaImportSession"] {
+            let passed = store.checkImportLogin(action, window: main.windowID)
+            CraLog.note("Via import session verified=\(passed)")
+            return true
+        }
+        #endif
         if ViaBuild.quietTest, dict["viaQAState"] != nil {
             let s = store.settings
             let spaces = store.orderedSpaces
@@ -348,6 +355,18 @@ extension AppDelegate {
             let windows = mainWindows.compactMap(\.window)
             let offscreen = !windows.isEmpty && windows.allSatisfy { $0.isVisible && ViaBuild.outsideDisplays($0) }
             CraLog.note("Via QA offscreen=\(offscreen ? 1 : 0) appearance=\(current ? 1 : 0) layout=\(layout) palette=\(palette) home=\(home)")
+            return true
+        }
+        if ViaBuild.quietTest, let action = dict["viaOptions"] {
+            switch action {
+            case "hello": viaWelcome()
+            case "skip": main.viaWelcomePanel?.close()
+            case "device": ViaAI.shared.select(.device)
+            case "off": ViaAI.shared.select(.off)
+            default: break
+            }
+            let chat = main.commandBar.result.items.contains { $0.id == ViaCommand.chat.rawValue }
+            CraLog.note("Via options ai=\(ViaAI.shared.mode.rawValue) chat=\(chat) welcome=\(main.viaWelcomePanel != nil)")
             return true
         }
         // ViaTest only. Report layout and completion, never the model prompt or its answer.

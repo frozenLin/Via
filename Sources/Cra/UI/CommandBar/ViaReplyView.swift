@@ -102,7 +102,10 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
             reply.onClear = { [weak self] in self?.clear() }
             models.removeAllItems()
             models.addItems(withTitles: reply.models.map { "本机 · " + $0.title })
-            if reply.models.isEmpty { models.addItem(withTitle: "本机 · 无可用模型") }
+            if reply.models.isEmpty { models.addItem(withTitle: reply.remote ? "自定义 API" : "本机 · 无可用模型") }
+            models.setAccessibilityLabel(reply.remote ? "自定义 API" : "本机模型")
+            models.toolTip = reply.remote ? "追问会发送至配置的 API" : "选择追问或重试使用的本机模型"
+            field.setAccessibilityLabel(reply.remote ? "API 追问" : "本机追问")
             isHidden = false
             window?.makeFirstResponder(field)
         }

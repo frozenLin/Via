@@ -642,6 +642,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         let window = ui.windowID
         let drop = ui.listDrop
         let picks = ui.multiSelection
+        let dragging = drop.map { Set(dragRows($0.draggedID)) } ?? []
         let renaming = ui.renamingID
         let focusID = ui.keyboardFocusID
         let keyRing = ui.keyRing
@@ -683,14 +684,14 @@ final class SpaceListView: NSView, NSDraggingSource {
         // On cards a row's drag opens Dia's gap where it lands (SidebarDragGap): no line, no nudge, and a folder takes the
         // drop with its box, not a badge. Off cards, and for a link from a page, the rows stay in place under Arc's line.
         let gapping = drop.map { d in
-            SidebarDragGap.look(count: picks.count > 1 && picks.contains(d.draggedID) ? picks.count : 1, cards: cards, link: d.isLink).gap
+            SidebarDragGap.look(count: dragging.count, cards: cards, link: d.isLink).gap
         } == true
 
         func decor(_ id: UUID) -> DropDecor {
             guard let drop else { return DropDecor() }
             var d = DropDecor()
             if !gapping { d.nudge = drop.rowAbove == id ? -SidebarListMetrics.nudge : (drop.rowBelow == id ? SidebarListMetrics.nudge : 0) }
-            d.dimmed = drop.draggedID == id || (picks.count > 1 && picks.contains(drop.draggedID) && picks.contains(id))
+            d.dimmed = dragging.contains(id)
             switch drop.target {
             case .into(let t)? where t == id:
                 let folder = store.item(id)?.isFolder == true
@@ -941,7 +942,7 @@ final class SpaceListView: NSView, NSDraggingSource {
     private func gapPlan(_ drop: SidebarListDrop, rows: [Row], starts: [UUID: Int]) -> GapPlan? {
         let list = rows.map { SidebarDragGap.Row(item: $0.itemID, depth: $0.itemID != nil || $0.kind == .liveStatus ? $0.depth : nil,
                                                  box: $0.kind == .placeholder) }
-        let dragged = ui.group(for: drop.draggedID, in: store)
+        let dragged = dragRows(drop.draggedID)
         let lifted = SidebarDragGap.lifted(Set(dragged), rows: list)
         var place: SidebarDragGap.Place?
         switch drop.target {
@@ -1004,8 +1005,10 @@ final class SpaceListView: NSView, NSDraggingSource {
         switch target {
         case .insert(let parent, _): lands = isPinnedList(parent) ? .pinned : .today
         case .into(let id): lands = isPinnedList(id) ? .pinned : .today
-        case .split: lands = .today
+        case .split(let tab, _): lands = isPinnedList(tab) ? .pinned : .today
         }
+        // The receiving window highlights its destination even for Today → Today.
+        if let source = sourceDrag(drop.draggedID), source.window != ui.windowID { return lands }
         return lands == (isPinnedList(drop.draggedID) ? .pinned : .today) ? nil : lands
     }
 
@@ -2088,7 +2091,10 @@ final class SpaceListView: NSView, NSDraggingSource {
                 places.append(drop.target.map(debugPlace) ?? "none")
             }
             if keep { return (SidebarReorderTick.count - before, places) }
-            if apply, let drop = ui.listDrop { l.applyDrop(drop, copying: option && l.copies(drop, operations: .copy)) }
+            if apply, let drop = ui.listDrop {
+                l.applyDrop(drop, group: l.dragRows(itemID), copying: option && l.copies(drop, operations: .copy))
+            }
+            rowDrag = nil
             ui.listDrop = nil
             ui.draggingID = nil
             floating = nil
@@ -2162,6 +2168,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         else { return "nothing kept" }
         ui.listDrop = nil
         l.letGo(drop)
+        rowDrag = nil
         // The drag ends in the window it began in too (dragOver= took it to another one), as dragEnded ends it there.
         for other in all.allObjects where other.ui.draggingID != nil { other.ui.draggingID = nil }
         floating = nil
@@ -2860,6 +2867,10 @@ final class SpaceListView: NSView, NSDraggingSource {
     /// showed twice until then, in the list and floating. A scenario's kept drag of the same row goes on where it is.
     private func dragBegan(_ id: UUID, lifts: Bool) {
         FolderPreviewController.shared.close(restoreFocus: false, animated: false)
+        if ViaBuild.enabled {
+            Self.rowDrag = RowDrag(store: ObjectIdentifier(store), window: ui.windowID, id: id,
+                                   rows: ui.group(for: id, in: store))
+        }
         ui.draggingID = id
         reorderHaptics = .init()
         splitHold = .init()
@@ -3217,6 +3228,7 @@ final class SpaceListView: NSView, NSDraggingSource {
     func dragEnded(_ dragged: UUID?, at screenPoint: NSPoint, operation: NSDragOperation) {
         autoscroller.stop()
         edgePager.stop()
+        Self.rowDrag = nil
         Self.floating = nil
         Self.lineDrag = nil
         // Let go outside every Cra window where nothing took it: Arc opens the tab in a Blank Window there.
@@ -3287,11 +3299,18 @@ final class SpaceListView: NSView, NSDraggingSource {
            let d = try? JSONDecoder().decode(SidebarDragItem.self, from: data), ui.draggingID != d.id {
             ui.draggingID = d.id
         }
+        guard let id = ui.draggingID, store.item(id) != nil,
+              !ViaBuild.enabled || (info.draggingSource != nil && acceptsRows(id)) else { dragExited(); return [] }
         autoscroller.update()
         if entered { reorderHaptics = .init(); splitHold = .init() }
-        guard let id = ui.draggingID, store.item(id) != nil else { return [] }
         takeFloating()
-        let drop = resolve(dragged: id, at: document.convert(info.draggingLocation, from: nil))
+        let point = document.convert(info.draggingLocation, from: nil)
+        let drop = resolve(dragged: id, at: point)
+        if ViaBuild.enabled {
+            let operation = rowOperation(drop, at: point, mask: info.draggingSourceOperationMask)
+            offer(operation.isEmpty ? SidebarListDrop(draggedID: id) : drop)
+            return operation
+        }
         offer(drop)
         // A closed folder stays closed under a drag: Arc 1.172 only highlights its row, however
         // long the tab hovers (2.5 s, offline copy, 9 Nov 2026, #266).
@@ -3313,6 +3332,24 @@ final class SpaceListView: NSView, NSDraggingSource {
         if ui.listDrop != nil { ui.listDrop = nil }
     }
 
+    private func acceptsRows(_ id: UUID) -> Bool {
+        let incognito = store.isIncognito(space: spaceID)
+        return store.isIncognito(item: id) == incognito && (!incognito || store.isInSpace(id, spaceID))
+    }
+
+    /// Only advertise a drop that can be performed. An unsupported Option-drag must never
+    /// accidentally move the selection. Preserve a slightly slipped click on its own tab.
+    private func rowOperation(_ drop: SidebarListDrop, at point: NSPoint, mask: NSDragOperation) -> NSDragOperation {
+        if copies(drop, operations: mask) { return .copy }
+        guard mask.contains(.move) else { return [] }
+        if drop.target != nil { return .move }
+        let id = drop.draggedID
+        guard sourceDrag(id)?.window == ui.windowID, store.item(id)?.isTab == true,
+              dragRows(id).count == 1, hitRows.first(where: { $0.itemID == id })?.frame.contains(point) == true
+        else { return [] }
+        return .move
+    }
+
     func performDrop(_ info: NSDraggingInfo) -> Bool {
         autoscroller.stop()
         if let link = draggedLink(info) {
@@ -3321,49 +3358,66 @@ final class SpaceListView: NSView, NSDraggingSource {
         }
         guard let id = ui.draggingID, store.item(id) != nil else { return false }
         let point = document.convert(info.draggingLocation, from: nil)
-        let drop = ui.listDrop ?? resolve(dragged: id, at: point)
+        let drop = ui.listDrop.flatMap { $0.draggedID == id ? $0 : nil } ?? resolve(dragged: id, at: point)
         ui.listDrop = nil
         reorderHaptics = .init()
+        if ViaBuild.enabled {
+            guard info.draggingSource != nil, acceptsRows(id),
+                  !rowOperation(drop, at: point, mask: info.draggingSourceOperationMask).isEmpty else { return false }
+        }
         // ⌥ held: a copy goes there and the dragged tab stays, in its own window too (#1067).
         let copying = copies(drop, operations: info.draggingSourceOperationMask)
-        letGo(drop, copying: copying) { [weak self] group, selectedBefore in
-            self?.settleDrop(drop, group: group, copying: copying, selectedBefore: selectedBefore, at: point)
-        }
+        letGo(drop, copying: copying, at: point)
         ui.draggingID = nil
         return true
     }
 
-    /// `drop` applied, once the person agrees when it takes tabs to a space on another profile (ProfileMoveDialog, #2320),
-    /// then `settle` with the rows that moved and the tab this window had open before.
-    func letGo(_ drop: SidebarListDrop, copying: Bool = false, settle: @escaping @MainActor ([UUID], UUID?) -> Void = { _, _ in }) {
+    /// Keep the original group across the optional profile-change confirmation (#2320).
+    func letGo(_ drop: SidebarListDrop, copying: Bool = false, at point: NSPoint? = nil) {
         // Read before the drop, which ends the picks when they go into a split (PicksAfterDrop).
-        let group = ui.group(for: drop.draggedID, in: store)
-        ProfileMoveDialog.ask(copying || drop.target == nil ? [] : group, toSpace: spaceID, in: store, over: window) { [weak self] in
+        let id = drop.draggedID
+        let group = dragRows(id)
+        guard let target = drop.target else {
+            if let point, store.item(id)?.isTab == true, ui.multiSelection.count <= 1,
+               hitRows.first(where: { $0.itemID == id })?.frame.contains(point) == true {
+                ui.clearPicks(anchor: id)
+                store.selectTab(id, window: ui.windowID)
+            }
+            return
+        }
+        let source = sourceDrag(id)?.window
+        let crossWindow = source != nil && source != ui.windowID
+        let check = ViaBuild.enabled && !copying && group.contains { !store.isInSpace($0, spaceID) }
+        let state = check ? dropState(target, rows: group) : nil
+        if ViaBuild.enabled && (!acceptsRows(id) || (check && state == nil)) { return }
+        ProfileMoveDialog.ask(copying ? [] : group, toSpace: spaceID, in: store, over: window) { [weak self] in
             guard let self else { return }
+            if let state, dropState(target, rows: group) != state {
+                actions.showToast("标签或目标位置已改变，未移动标签")
+                return
+            }
             let selectedBefore = store.selectedTabID(window: ui.windowID)
-            applyDrop(drop, copying: copying)
-            settle(group, selectedBefore)
+            let active = crossWindow ? store.selectedTabID(window: source) : nil
+            applyDrop(drop, group: group, copying: copying)
+            if point != nil || ViaBuild.testing {
+                settleDrop(group: group, copying: copying, selectedBefore: selectedBefore, active: active)
+            }
         }
     }
 
-    private func settleDrop(_ drop: SidebarListDrop, group: [UUID], copying: Bool, selectedBefore: UUID?, at point: NSPoint) {
-        let id = drop.draggedID
-        // The copy opens here, so this window comes forward for it too.
-        let before = copying ? selectedBefore : store.selectedTabID(window: ui.windowID)
+    private func settleDrop(group: [UUID], copying: Bool, selectedBefore: UUID?, active: UUID?) {
         // From another window's space (a Blank Window's, or across windows and spaces): the tab
         // leaves the window that showed it and opens here; this window comes forward, so its page
         // moves in at once.
-        if !copying { for t in group where store.item(t)?.isTab == true { store.tookTab(t, into: ui.windowID) } }
-        if store.selectedTabID(window: ui.windowID) != before { window?.makeKeyAndOrderFront(nil) }
-        // A click whose pointer slipped 3 pt became a drag; let go on its own row it is still a
-        // click, so the tab opens (GitHub #7: "a single click on a tab sometimes did nothing").
-        if drop.target == nil, store.item(id)?.isTab == true, ui.multiSelection.count <= 1,
-           hitRows.first(where: { $0.itemID == id })?.frame.contains(point) == true {
-            ui.clearPicks(anchor: id)
-            store.selectTab(id, window: ui.windowID)
+        if !copying {
+            for tab in group where store.item(tab)?.isTab == true { store.tookTab(tab, into: ui.windowID) }
+            if let active, group.contains(active), store.isInSpace(active, spaceID) {
+                store.selectTab(active, window: ui.windowID)
+            }
         }
+        if store.selectedTabID(window: ui.windowID) != selectedBefore, !ViaBuild.quietTest { window?.makeKeyAndOrderFront(nil) }
         // Dia: Tabs ▸ "Haptic feedback when reordering tabs".
-        if drop.target != nil, store.settings.hapticFeedbackOnReorder {
+        if store.settings.hapticFeedbackOnReorder {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .drawCompleted)
         }
     }
@@ -3409,7 +3463,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         // While Dia's gap moves the rows, the drop is found on them at rest.
         let pinnedFrame = restRows == nil ? self.pinnedFrame : restPinnedFrame
         let todayFrame = restRows == nil ? self.todayFrame : restTodayFrame
-        let group = ui.group(for: id, in: store)
+        let group = dragRows(id)
         // A picked folder among the dragged rows makes no split (#1972): only tabs go into one.
         let isTab = store.item(id)?.isTab == true && group.allSatisfy { store.item($0)?.isTab == true }
         let combines = id != SidebarListDrop.link

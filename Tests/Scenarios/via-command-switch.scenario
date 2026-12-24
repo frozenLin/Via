@@ -1,0 +1,91 @@
+# Offscreen ViaTest. Two spaces share a Profile, a third has another sign-in.
+budget rss=1350 stalls50=40
+fresh
+env CRA_VIA_TEST_QUIET=1
+pace 0.35
+cra://open?url=${PAGE}?n=private-origin
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=UnsharedDraft
+cra://action/newSpace
+cra://debug?spaceCreation=type:Robotics
+cra://debug?spaceCreation=independent
+cra://debug?spaceCreation=create
+expect-log space creation made "Robotics" on a profile
+wait 1
+cra://open?url=${PAGE}?n=navigation
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=NavPlanner
+cra://action/newSpace
+cra://debug?spaceCreation=type:Docs
+cra://debug?spaceCreation=profile:0
+cra://debug?spaceCreation=create
+expect-log space creation made "Docs" on a profile
+wait 1
+cra://debug?currentSpace=docs
+expect-log current space docs: Docs profile=Robotics
+cra://open?url=${PAGE}?n=docs
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+cra://debug?renameSelectedTab=ReferenceGuide
+cra://action/newTab
+cra://commandbar?query=%25
+cra://debug?commandBarScope=enter
+cra://debug?commandBarRows=across
+expect-log Cra command bar rows across: open=1 .*tab:\S*n=navigation
+reject-log Cra command bar rows across:.*n=(docs|private-origin)
+cra://commandbar?query=UnsharedDraft
+cra://debug?commandBarTarget=blocked
+expect-log command bar target blocked: none$
+cra://commandbar?query=NavPlanner
+cra://debug?commandBarTarget=matching
+expect-log command bar target matching: tab:\S+ NavPlanner
+cra://debug?commandBarReturn=switch
+wait 1
+cra://debug?currentSpace=chosen
+expect-log current space chosen: Robotics profile=Robotics
+cra://debug?selectedTab=chosen
+expect-log selected tab chosen: \S*n=navigation$
+# An existing space leads Search, without creating a query tab.
+cra://action/newTab
+cra://commandbar?query=Docs
+cra://debug?commandBarTarget=space
+expect-log command bar target space: space:\S+ Docs
+cra://debug?commandBarReturn=focus
+wait 1
+cra://debug?currentSpace=back
+expect-log current space back: Docs profile=Robotics
+cra://debug?selectedTab=back
+expect-log selected tab back: \S*n=docs$
+# One Esc exits the scope without changing the Via shortcuts. A second closes the panel.
+cra://action/newTab
+cra://commandbar?query=%25
+cra://debug?commandBarScope=enter
+cra://debug?key=%1B,53,0
+wait 0.6
+cra://commandbar?query=other%20draft
+cra://debug?commandBarTarget=reset
+expect-log command bar target reset: via\.search other draft
+cra://debug?key=%1B,53,0
+wait 0.6
+cra://debug?commandPanelShown=closed
+expect-log command panel shown closed: visible=0
+cra://debug?selectedTab=preserved
+expect-log selected tab preserved: \S*n=docs$
+# A match already displayed in the first window should activate it, not move its tab.
+cra://action/newWindow
+wait 1
+cra://dismiss
+cra://debug?selectTab=n=navigation&window=1
+wait 1
+cra://debug?browserWindows=both
+expect-log Cra browser windows both: kind=normal space=Docs .*open=\S*n=docs .*active=0
+expect-log Cra browser windows both: kind=normal space=Robotics .*open=\S*n=navigation .*active=1
+cra://action/newTab
+cra://commandbar?query=%25
+cra://debug?commandBarScope=enter
+cra://commandbar?query=ReferenceGuide
+cra://debug?commandBarReturn=window
+wait 1
+cra://debug?browserWindows=reused
+expect-log Cra browser windows reused: kind=normal space=Docs .*open=\S*n=docs .*active=1
+expect-log Cra browser windows reused: kind=normal space=Robotics .*open=\S*n=navigation .*active=0
+cra://debug?checkStore=1

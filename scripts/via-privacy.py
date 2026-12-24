@@ -17,8 +17,9 @@ def git(*args):
 NOREPLY = re.compile(r"[a-z0-9+-]+@users\.noreply\.github\.com", re.I)
 EMAIL = re.compile(r"[\w.+%-]{1,64}@([\w.-]{1,250}\.[A-Za-z]{2,63})\b", re.ASCII)
 SAMPLE = re.compile(r"(?:.*\.)?(?:example\.(?:com|net|org)|example|invalid|test|localhost)", re.I)
-# Reviewed icon artwork only. Pin both the tracked path and its exact unmodified PNG bytes.
-REVIEWED_ICONS = {
+# Reviewed artwork and isolated demo only. Pin the tracked path and exact bytes.
+REVIEWED_MEDIA = {
+    "brand/via-demo.gif": "aaa1905137c8b1ddd052e91612896857ed878edffcd5d3d672048096715b6337",
     "brand/via-icons/via-aluminium.png": "5a7e27ea1066158aa5a13d12423067d1246e631bc03f9c5b14e52de95bba5849",
     "brand/via-icons/via-blue.png": "481914cd228b3c8e909fa2a99a96b0aa7dc5b2cf26a2cb2031c17b30182bc4a0",
     "brand/via-icons/via-mirror.png": "0e43e85c003db1417ada85bede9a36fad91e7fcbefd7462e06ef93a15eb2352c",
@@ -81,7 +82,7 @@ def changed(parent=None, head=None):
         path = raw.decode()
         tag = f"outgoing file {index}" if head else f"staged file {index}"
         yield from inspect(path, tag)
-        if (BLOCKED.search(path) and path not in REVIEWED_ICONS) or not path.isprintable():
+        if (BLOCKED.search(path) and path not in REVIEWED_MEDIA) or not path.isprintable():
             yield f"{tag} · private data, media or build output"
             continue
         spec = ":(literal)" + path
@@ -94,9 +95,9 @@ def changed(parent=None, head=None):
             yield f"{tag} · oversized file"
             continue
         data = git("cat-file", "blob", oid)
-        if path in REVIEWED_ICONS:
-            if not record.startswith(b"100644 ") or hashlib.sha256(data).hexdigest() != REVIEWED_ICONS[path]:
-                yield f"{tag} · unreviewed icon artwork"
+        if path in REVIEWED_MEDIA:
+            if not record.startswith(b"100644 ") or hashlib.sha256(data).hexdigest() != REVIEWED_MEDIA[path]:
+                yield f"{tag} · unreviewed media"
             continue
         try:
             data.decode()

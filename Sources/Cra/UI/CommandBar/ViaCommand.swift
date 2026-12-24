@@ -5,19 +5,22 @@ enum ViaCommand: String {
     case chat = "via.localChat"
 
     @MainActor
-    static func insert(in result: inout SuggestionResult, engine: SuggestionEngine, query: String) {
+    static func insert(in result: inout SuggestionResult, engine: SuggestionEngine, query: String, allowChat: Bool) {
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return }
+        // Keep a leading space picked by CommandBarRanking ahead of Search.
+        let leadingSpace = result.items.first?.pillName != nil
         result.items.removeAll { $0.kind == .search || $0.fromSearchEngine }
-        let keepFirst = result.inlineCompletion != nil || result.items.first?.startsName == true
+        let keepFirst = leadingSpace || result.inlineCompletion != nil || result.items.first?.startsName == true
             || result.items.first?.kind == .navigate || result.items.first?.tabID != nil
-        let rows = [
+        var rows = [
             Suggestion(id: search.rawValue, kind: .search, title: input, subtitle: engine.searchEngine.name,
                        url: nil, faviconKey: nil, symbol: "magnifyingglass", trailing: "⇧⌘↩", score: 0),
             // A local command has no navigable URL, including for alternate Return actions.
-            Suggestion(id: chat.rawValue, kind: .command(chat.rawValue), title: input, subtitle: "Chat",
+            Suggestion(id: chat.rawValue, kind: .command(chat.rawValue), title: input, subtitle: "Chat · " + ViaAI.shared.mode.label,
                        url: nil, faviconKey: nil, symbol: "bubble.left", trailing: "⌃⌘↩", score: 0)
         ]
+        if !allowChat || ViaAI.shared.mode == .off { rows.removeLast() }
         result.items.insert(contentsOf: rows, at: keepFirst && !result.items.isEmpty ? 1 : 0)
     }
 

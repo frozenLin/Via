@@ -203,6 +203,7 @@ final class SidebarStore {
 
     // MARK: Persistence
 
+    @ObservationIgnored private(set) var firstViaLaunch = false
     private let sidebarFile = JSONStore<SidebarDocument>("sidebar.json", prettyPrinted: false)
     private let archiveFile = ArchiveFile()
     private let prefsStore = JSONStore<WindowPrefs>("windows.json", prettyPrinted: false)
@@ -443,6 +444,8 @@ extension SidebarStore {
         spaceOrder = BlankWindow.spaceOrder(saved: doc.spaceOrder, spaces: doc.spaces)
         for it in doc.items { items[it.id] = it }
         let firstViaWindow = ViaAppearancePreferences.enabled && !FileManager.default.fileExists(atPath:prefsStore.url.path)
+        firstViaLaunch = firstViaWindow && !FileManager.default.fileExists(atPath: settingsStore.url.path)
+            && !FileManager.default.fileExists(atPath: sidebarFile.url.path)
         let loadedPrefs = prefsStore.load(or: {
             var value = WindowPrefs()
             if ViaAppearancePreferences.enabled {

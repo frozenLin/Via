@@ -340,6 +340,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         observeUpdateNotice()
         // First launch: the default browser step and the import are the onboarding and
         // the browser window appears once they are done (Dia does the same).
+        let introduceVia = store.firstViaLaunch && pendingURLs.isEmpty && !windowsHeldBack &&
+            (ViaBuild.local || (ViaBuild.quietTest && ProcessInfo.processInfo.environment["CRA_VIA_WELCOME"] == "1"))
         if needsOnboarding {
             isOnboarding = true
             main.showImport(firstRun: true)
@@ -351,7 +353,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         } else {
             presentLaunchWindows()
             // As ⌘T: the command bar makes the new tab, Esc leaves the window empty.
-            if startOnNewTab { DispatchQueue.main.async { [weak self] in self?.main.openCommandBar(.newTab) } }
+            if introduceVia { DispatchQueue.main.async { [weak self] in self?.viaWelcome() } }
+            else if startOnNewTab { DispatchQueue.main.async { [weak self] in self?.main.openCommandBar(.newTab) } }
         }
         installKeyFallbackMonitor()
         installSideButtonKeyMonitor()
@@ -3921,7 +3924,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func viaBrief() { main?.showViaBrief() }
     @objc private func viaNotes() { main?.showViaNotes() }
     @objc private func viaTidy() { main?.viaTidy() }
-    @objc private func viaTidyModel() { main?.viaTidy(qwen: true) }
+    @objc func viaAISettings() { showSettingsWindow(on: SettingsPlace(.max)) }
+    @objc func viaWelcome() {
+        main?.showViaWelcome { [weak self] in self?.viaAISettings() }
+    }
+    @objc private func viaTidyModel() {
+        if ViaAI.shared.mode == .api { main?.offerAPITidy() }
+        else if ViaAI.shared.mode == .device { main?.viaTidy(qwen: true) }
+    }
+    func refreshViaAIMenu() {
+        guard let items = NSApp.mainMenu?.items.first?.submenu?.items else { return }
+        let ai = ViaAI.shared
+        let local = ai.mode == .device && (ViaLocalChat.installed(.qwen4) || ViaLocalChat.installed(.qwen8))
+        for item in items {
+            if item.action == #selector(viaTidyModel) {
+                item.title = local ? "用本机 Qwen 整理…" : "用自定义 API 整理…"
+                item.isHidden = !local && !ai.offerRemoteTidy
+            }
+            if item.action == #selector(viaTidy) {
+                item.title = ai.mode == .device ? "智能整理当前空间…" : "按规则整理当前空间…"
+            }
+        }
+    }
     @objc private func viaStorage() {
         let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
         let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
@@ -3954,6 +3978,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         appMenu.addItem(.separator())
         if ViaBuild.enabled {
             for (label, selector, symbol) in [
+                ("Via 快速入门…", #selector(viaWelcome), "hand.wave"),
+                ("AI 与聊天设置…", #selector(viaAISettings), "slider.horizontal.3"),
                 ("外观与图标…", #selector(viaAppearance), "paintpalette"),
                 ("应用图标…", #selector(viaAppIcons), "app.dashed"),
                 ("智能整理当前空间…", #selector(viaTidy), "square.grid.2x2"),
@@ -3963,7 +3989,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 ("本地 Agent · 配对或撤销…", #selector(viaAgent), "link"),
                 ("本地存储与安全…", #selector(viaStorage), "lock.shield")
             ] {
-                if selector == #selector(viaTidyModel), !ViaLocalChat.installed(.qwen4), !ViaLocalChat.installed(.qwen8) { continue }
                 let item = appMenu.addItem(withTitle: label, action: selector, keyEquivalent: "")
                 item.target = self
                 item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
@@ -4134,6 +4159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.helpMenu = help
 
         NSApp.mainMenu = menubar
+        if ViaBuild.enabled { refreshViaAIMenu() }
         retitleFlippingRows()
     }
 

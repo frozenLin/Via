@@ -126,6 +126,7 @@ extension TidyTabsService {
     private var eligibleProvider: Bool { localTopics || (availability?() ?? currentModelAvailable) }
 
     private static func currentStatus() -> Status {
+        guard ViaModelConsent.deviceAllowed else { return .off }
         // A test copy can stand in a fixed model (CRA_TIDY_FAKE_MODEL=1) where Apple Intelligence is off,
         // or show Settings as a Mac without it would (=off, =preparing, =ineligible for Intel, =not-offered for
         // Apple silicon whose Apple Intelligence keeps the model from apps, as in China on macOS 27.3).
@@ -215,11 +216,14 @@ extension TidyTabsService {
                 do {
                     try Task.checkCancellation()
                     let answer: TidyTabsModel.Answer
-                    if let preferred, let local = try? await preferred(request) { answer = local }
-                    else {
-                        try Task.checkCancellation()
-                        answer = try await generate(request)
-                    }
+                    if let preferred {
+                        do { answer = try await preferred(request) }
+                        catch is CancellationError { throw CancellationError() }
+                        catch {
+                            try Task.checkCancellation()
+                            answer = try await generate(request)
+                        }
+                    } else { answer = try await generate(request) }
                     try Task.checkCancellation()
                     self?.generated(.success(answer), key: key, token: token)
                 } catch is CancellationError {

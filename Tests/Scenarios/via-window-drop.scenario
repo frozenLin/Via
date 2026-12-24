@@ -1,0 +1,43 @@
+# Source picks Alpha and Beta. Drag Beta into Work in a new window. Its empty
+# selection must not change the source group. A drag from another list occupies
+# one row (SidebarDragGap.height), with a counted stack above that slot.
+budget rss=1300 stalls50=40
+fresh
+env CRA_VIA_TEST_QUIET=1
+seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"showToolbar":true,"autoArchiveEnabled":false,"folderCards":true}
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001","A0000000-0000-0000-0000-000000000002"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"Home","emoji":"🏠","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","accent":"#8389FF","solid":true,"key":["#8389FF"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013","createdAt":"2026-11-06T08:00:00Z"},{"id":"A0000000-0000-0000-0000-000000000002","title":"Work","emoji":"💼","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","accent":"#8389FF","solid":true,"key":["#8389FF"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000021","pinnedContainerID":"C0000000-0000-0000-0000-000000000022","todayContainerID":"C0000000-0000-0000-0000-000000000023","createdAt":"2026-11-06T08:00:00Z"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":["E0000000-0000-0000-0000-000000000001","E0000000-0000-0000-0000-000000000002","E0000000-0000-0000-0000-000000000003"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"E0000000-0000-0000-0000-000000000001","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1:9/?n=alpha","savedTitle":"Alpha"}}}},{"id":"E0000000-0000-0000-0000-000000000002","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1:9/?n=beta","savedTitle":"Beta"}}}},{"id":"E0000000-0000-0000-0000-000000000003","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1:9/?n=gamma","savedTitle":"Gamma"}}}},{"id":"C0000000-0000-0000-0000-000000000021","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000022","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000023","children":["E0000000-0000-0000-0000-000000000004"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"E0000000-0000-0000-0000-000000000004","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1:9/?n=delta","savedTitle":"Delta"}}}}]}
+wait 2
+cra://debug?clickRow=E0000000-0000-0000-0000-000000000001
+wait 1
+cra://debug?clickRow=E0000000-0000-0000-0000-000000000002&mods=1048576
+wait 0.5
+cra://debug?reorder=start&drag=E0000000-0000-0000-0000-000000000002&path=E0000000-0000-0000-0000-000000000002:0.5&hold=0&keep=1
+expect-log reorder start: ticks=0 places=none$
+cra://action/newWindow
+wait 2
+cra://debug?selectTab=n=delta&window=1
+wait 2
+cra://debug?selectedTab=before
+expect-log selected tab before: \S*n=delta$
+cra://debug?dragOver=other&drag=E0000000-0000-0000-0000-000000000002&path=E0000000-0000-0000-0000-000000000004:0.1
+expect-log drag over other: insert 0$
+wait 0.5
+cra://debug?dragGap=other
+expect-log drag gap other: gap 41 d0 after top before Delta moved=Delta\+41 .*stack=2 cards=1 badge=red .*line=none$
+cra://debug?dragDrop=other
+expect-log drag drop other: insert 0$
+wait 0.5
+cra://debug?todayOrder=moved
+expect-log today order moved: \S*n=alpha \| \S*n=beta \| \S*n=delta$
+cra://debug?selectedTab=active
+expect-log selected tab active: \S*n=alpha$
+cra://debug?dragGap=ended
+expect-log drag gap ended: none line=none$
+# A no-op on Beta must not switch away from Alpha in the destination window.
+cra://debug?reorder=stay&drag=E0000000-0000-0000-0000-000000000002&path=E0000000-0000-0000-0000-000000000002:0.5&hold=0&keep=1
+expect-log reorder stay: ticks=0 places=none$
+cra://debug?dragDrop=stay
+expect-log drag drop stay: none$
+cra://debug?selectedTab=still
+expect-log selected tab still: \S*n=alpha$
+cra://debug?checkStore=1

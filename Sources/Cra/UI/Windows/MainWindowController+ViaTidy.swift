@@ -1,7 +1,39 @@
 import AppKit
 
 extension MainWindowController {
-    func viaTidy(qwen: Bool = false, fixture: String? = nil) {
+    func offerAPITidy() {
+        guard ViaAI.shared.mode == .api, ViaAI.shared.offerRemoteTidy, !isStandalone else { return }
+        viaTidy(api: true)
+    }
+
+    private func confirmTitles(_ request: TidyTabs.Request) async throws -> TidyTabsModel.Answer {
+        let consent = ViaAI.shared.revision
+        guard let window, window.attachedSheet == nil, !isStandalone,
+              ViaAI.shared.offerRemoteTidy, let batch = ViaTidyModel(request) else { throw CancellationError() }
+        let space = focusedSpaceID, profile = focusedSpace.profileID
+        let alert = NSAlert()
+        alert.messageText = "向自定义 API 发送 \(batch.request.tabs.count) 个短标题？"
+        alert.informativeText = "接收方 · " + (URL(string: ViaAIProvider.shared.baseURL)?.host ?? "API") +
+            "\n仅本次整理。请核对下列标题，网页正文、对话记录和地址不会附加。"
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 402, height: 170))
+        scroll.hasVerticalScroller = true
+        let text = NSTextView(frame: scroll.contentView.bounds)
+        text.isEditable = false
+        text.isVerticallyResizable = true
+        text.autoresizingMask = [.width]
+        text.font = .systemFont(ofSize: 12)
+        text.string = batch.request.tabs.enumerated().map { "\($0.offset + 1).  \($0.element.title)" }.joined(separator: "\n")
+        scroll.documentView = text
+        alert.accessoryView = scroll
+        alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: "发送本次标题")
+        guard await alert.beginSheetModal(for: window) == .alertSecondButtonReturn,
+              !Task.isCancelled, ViaAI.shared.revision == consent, focusedSpaceID == space,
+              focusedSpace.profileID == profile, window.isVisible else { throw CancellationError() }
+        return try await ViaAIProvider.shared.tidy(request)
+    }
+
+    func viaTidy(qwen: Bool = false, api: Bool = false, fixture: String? = nil) {
         let space = focusedSpaceID
         let service = TidyTabsService.shared
         guard ViaBuild.enabled, !isIncognito, !isStandalone else { return }
@@ -22,7 +54,18 @@ extension MainWindowController {
             return await picker.choose(in: window, fixture: fixture)
         }, notify: { [weak self] text in self?.showToast(text) })
         var preferred: TidyTabsService.Generate?
-        if qwen { preferred = { try await ViaLocalChat.tidy($0) } }
+        if qwen, ViaAI.shared.mode == .device { preferred = { try await ViaLocalChat.tidy($0) } }
+        if api {
+            preferred = { [weak self] request in
+                guard let self else { throw CancellationError() }
+                do { return try await self.confirmTitles(request) }
+                catch is CancellationError { throw CancellationError() }
+                catch {
+                    self.showToast("API 未给出可用结果，已切回本机规则")
+                    throw error
+                }
+            }
+        }
         let ready = store.canTidy(space)
         guard service.tidy(space, store: store, review: review, preferred: preferred) != nil else {
             if ready { showToast("这批标签没有适合整理的普通网页") }

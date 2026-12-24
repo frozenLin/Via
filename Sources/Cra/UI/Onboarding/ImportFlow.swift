@@ -88,7 +88,30 @@ final class ImportFlowModel {
     private(set) var arcSpaceDetails: [String] = []
     private(set) var arcOutcome: String?
 
-    var selectedPlan: ImportPlan? { plan?.selecting(spaces: selectedSpaces, favorites: includeFavorites) }
+    var usesLoginChoices = false
+    var loginChoices: [String: ViaImportLogin] = [:]
+    private(set) var loginStatus: String?
+
+    var offersLoginChoices: Bool {
+        guard ViaBuild.enabled, let source, !selectedSpaces.isEmpty else { return false }
+        return [.arc, .dia, .chromium].contains(source.kind)
+    }
+
+    var selectedPlan: ImportPlan? {
+        guard let selected = plan?.selecting(spaces: selectedSpaces, favorites: includeFavorites) else { return nil }
+        guard usesLoginChoices else { return selected }
+        let bindings = Dictionary(uniqueKeysWithValues: selected.loginSources.map { ($0.folder, loginChoices[$0.folder] ?? .fresh) })
+        return selected.forLogins(bindings)
+    }
+
+    var localLogins: [(id: UUID?, label: String)] {
+        let ids: [UUID?] = [nil] + store.profiles.map(\.id)
+        let labels = ViaSpaceMenu.labels(ids.map { id in
+            let name = SpaceMenuTitle.plain(store.profileName(id)).title
+            return ViaProfilePortrait.bound(id).map { name + " · " + $0.label } ?? name
+        })
+        return zip(ids, labels).map { (id: $0.0, label: $0.1) }
+    }
 
     var offersHistory: Bool {
         ViaBuild.enabled && !selectedSpaces.isEmpty && source?.kind.keepsTypedHistory == true
@@ -338,6 +361,9 @@ extension ImportFlowModel {
         exportError = nil
         exportTopSites = []
         plan = nil
+        usesLoginChoices = false
+        loginChoices = [:]
+        loginStatus = nil
         selectedSpaces = []
         previewSpace = nil
         arcSpaceDetails = []
@@ -400,7 +426,12 @@ extension ImportFlowModel {
 
     func toggleSpace(_ i: Int) {
         if selectedSpaces.contains(i) { selectedSpaces.remove(i) } else { selectedSpaces.insert(i) }
-        if ViaBuild.enabled { includeHistory = false }
+        if ViaBuild.enabled {
+            includeHistory = false
+            if selectedSpaces.isEmpty { usesLoginChoices = false }
+            let sources = Set(selectedSpaces.compactMap { plan?.spaces[$0].historySource })
+            loginChoices = loginChoices.filter { sources.contains($0.key) }
+        }
         if viaArc {
             includeArcExtensions = false
             includeSettings = false
@@ -415,11 +446,16 @@ extension ImportFlowModel {
     }
 
     var hasAnythingSelected: Bool {
+        if usesLoginChoices { return offersLoginChoices && selectedPlan.map { store.acceptsImportLogins($0) } == true }
         if viaArc { return !selectedSpaces.isEmpty }
         return !selectedSpaces.isEmpty || (includeFavorites && !(plan?.favorites.isEmpty ?? true)) || includeArchive || includeSettings
     }
 
     func continueFromSpaces() {
+        if usesLoginChoices {
+            if hasAnythingSelected { startImport(withExtensions: false) }
+            return
+        }
         if viaArc {
             guard let source, let selection = selectedPlan, !selection.spaces.isEmpty else { return }
             guard includeArcExtensions else { startImport(withExtensions: false); return }
@@ -597,11 +633,12 @@ extension ImportFlowModel {
     }
 
     func previewRows(_ items: [ImportedItem], _ list: PreviewList) -> [ImportPreviewRow<ImportedItem>] {
-        ImportPreviewRows.rows(items, list: list.rawValue, open: openPreviewFolders, children: Self.previewChildren)
+        if usesLoginChoices, !viaArc, list == .pinned { return [] }
+        return ImportPreviewRows.rows(items, list: list.rawValue, open: openPreviewFolders, children: Self.previewChildren)
     }
 
     func previewFavorites(of space: ImportedSpace) -> [ImportedItem] {
-        (space.favorites + (includeFavorites ? plan?.favorites ?? [] : [])).filter { !$0.isFolder }
+        usesLoginChoices ? [] : (space.favorites + (includeFavorites ? plan?.favorites ?? [] : [])).filter { !$0.isFolder }
     }
 
     func togglePreviewFolder(_ id: [Int]) {
@@ -623,7 +660,7 @@ extension ImportFlowModel {
         guard step != .progress else { return }
         let selection = selectedPlan ?? ImportPlan(source: source?.name ?? "")
         guard !viaArc || !selection.spaces.isEmpty else { return }
-        let chosen = withExtensions && (!viaArc || includeArcExtensions) ? extensions.filter { selectedExtensions.contains($0.id) } : []
+        let chosen = !usesLoginChoices && withExtensions && (!viaArc || includeArcExtensions) ? extensions.filter { selectedExtensions.contains($0.id) } : []
         // A tile with only skips still shows, so a file that could not be read is seen.
         let expected = selection.report(includeArchive: includeArchive)
         var cats: [ImportCategory] = []
@@ -666,7 +703,11 @@ extension ImportFlowModel {
                                  replacing: emptyBefore.map(\.id))
         guard !result.failed else {
             for i in categories.indices { categories[i].state = .failed }
-            failures.append(viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
+            if result.loginConflict {
+                failures.append("登录环境发生变化，或已导入的空间使用其他 Profile。请核对原空间的 Profile 再重试。")
+            } else {
+                failures.append(viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
+            }
             finished = true
             return
         }
@@ -674,11 +715,15 @@ extension ImportFlowModel {
         if let source { NativeMessagingHosts.recordImport(from: source, into: AppPaths.chromiumCache) }
         importedSpaceID = result.spaceIDs.first
         importedProfiles = result.profiles
+        if let bindings = selection.loginBindings {
+            let fresh = bindings.values.filter { $0 == .fresh }.count
+            loginStatus = "已关联 \(bindings.count - fresh) 个已有 Profile，新建 \(fresh) 个。仅沿用 Via 中仍有效的登录，未迁入网站会话。"
+        }
         if viaArc {
             arcOutcome = "新增 \(result.tabs) 个标签（含收藏）、\(result.folders) 个文件夹、\(result.archived) 条归档。"
         }
         // What was typed in the browser's profiles comes with their spaces, so ⌘T completes as it did there (#809).
-        if includeHistory, let source, source.kind.keepsTypedHistory {
+        if !usesLoginChoices, includeHistory, let source, source.kind.keepsTypedHistory {
             store.importTypedHistory(userData: source.dataDir, sources: result.historySources, kind: source.kind)
         }
         favicons.reset()

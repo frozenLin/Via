@@ -143,6 +143,7 @@ struct ImportPlan {
     /// Arc's ⌘T memory, what was picked for each text typed in its bar (#1726). No tile: like the typed addresses
     /// (#809), it comes with the import, and the log says how many.
     var commandBarPicks: [ImportedCommandBarPicks.Pick] = []
+    var loginBindings: [String: ViaImportLogin]?
 
     var tabCount: Int {
         if source == "Arc", !BrowserImportPolicy.legacy {
@@ -720,6 +721,7 @@ enum DiaImporter {
 extension SidebarStore {
     struct ImportResult {
         var failed = false
+        var loginConflict = false
         var spaces = 0; var tabs = 0; var folders = 0; var archived = 0; var spaceIDs: [UUID] = []
         /// The Cra profile each source profile of an imported space landed in.
         var profiles = ImportProfileMap()
@@ -747,6 +749,11 @@ extension SidebarStore {
     private func applyPlan(_ plan: ImportPlan, includeArchive: Bool, includeSettings: Bool, replacing: [UUID],
                            origins: inout ArcOrigins) -> ImportResult {
         var result = ImportResult()
+        guard acceptsImportLogins(plan, origins: origins) else {
+            result.failed = true
+            result.loginConflict = true
+            return result
+        }
         let selected = Set(plan.spaces.compactMap(\.arcID))
         var plan = plan
         // An omitted Arc space must never be resolved to an unrelated, same-named space.
@@ -940,11 +947,21 @@ extension SidebarStore {
             return "\(title) \(n)"
         }
 
+        var freshProfiles: [String: UUID] = [:]
         // Display names are editable and may coincide, so only a recorded folder mapping
         // can identify an Arc profile. Other importers keep their existing name matching.
         for sp in plan.spaces {
             var profileID: UUID?
-            if let source = sp.profile {
+            if let target = plan.loginBindings?[sp.historySource] {
+                switch target {
+                case .existing(let id): profileID = id
+                case .fresh:
+                    let name = plan.source + " · " + (sp.profile?.name ?? sp.title)
+                    let id = freshProfiles[sp.historySource] ?? createProfile(name: name).id
+                    freshProfiles[sp.historySource] = id
+                    profileID = id
+                }
+            } else if let source = sp.profile {
                 let profile: BrowserProfile
                 if sp.arcID != nil {
                     profile = profiles.first { $0.id == origins.profiles[source.folder] } ?? createProfile(name: source.name)
@@ -970,7 +987,7 @@ extension SidebarStore {
                 arcSpaces[id] = space.id
             }
             let history = ImportHistorySource(folder: sp.historySource, profile: self.space(space.id)?.profileID)
-            if !result.historySources.contains(history) { result.historySources.append(history) }
+            if plan.loginBindings == nil, !result.historySources.contains(history) { result.historySources.append(history) }
             result.spaceIDs.append(space.id)
             // The onboarding report counts mapped spaces, like already-present tabs in its report.
             result.spaces = result.spaceIDs.count

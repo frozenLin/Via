@@ -327,6 +327,7 @@ enum AskOnPageLocalModel {
     /// How many times in a row the test model copied the request back.
     private static var fakeEchoes = 0
     static var isAvailable: Bool {
+        guard ViaModelConsent.deviceAllowed else { return false }
         if TidyTabsService.fakeModel { return true }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }

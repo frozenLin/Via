@@ -9,11 +9,18 @@
   <a href="https://github.com/frozenLin/Via/releases/latest/download/Via-arm64.dmg"><strong>下载 Mac 版</strong></a> ·
   <a href="docs/Via/INSTALL.txt">安装指南</a> ·
   <a href="docs/Via/P6.md">从 Arc 迁移</a> ·
-  <a href="docs/Via/P9.md">发行说明</a>
+  <a href="docs/Via/P10.md">发行说明</a>
 </p>
 <p align="center">Apple 芯片 · macOS 14 或更高版本 · Developer ID 签名 · Apple 公证</p>
 
 Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保留独立的侧栏，让几个项目共用同一个工作账号，同时把个人账号分开。打开网页、查看本机文档、整理标签，都可以留在当前工作区。
+
+<p align="center">
+  <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo-zh.mp4"><img src="brand/via-demo.gif" width="640" alt="在 Via 切换项目、查找标签、旋转纽约点云并阅读带公式的笔记"></a><br>
+  <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo-zh.mp4">下载 21.5 秒中文演示 · MP4</a> · <a href="https://portal.opentopography.org/usgsDataset?jobId=usgs1661875042988">LiDAR · USGS 3DEP</a>
+</p>
+
+第一次打开时，一页快速入门会带你认识常用快捷键。可以直接跳过，稍后从 Via 菜单重新打开。
 
 ## 一个项目一个 Space，登录由 Profile 决定
 
@@ -24,14 +31,16 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 | 切换项目 | 点侧栏底部的 Space。每个空间有自己的固定标签、文件夹、颜色和图标 |
 | 按账号找项目 | 点左上角头像，按 Profile 查看所属空间。[确认主 Google 账号](docs/Via/GOOGLE.md)后，共用它的空间显示同一头像 |
 | 临时换账号 | 右键头像，更改当前空间的默认 Profile。切换后，新标签使用新账号，已加载的普通标签保留原会话 |
-| 收拾一排临时标签 | Today 有至少 6 个标签时，[预览本机整理建议](docs/Via/TIDY.md)，勾选要移动的组。支持本机 Qwen |
+| 收拾一排临时标签 | Today 有至少 6 个标签时，[预览本机整理建议](docs/Via/TIDY.md)，勾选要移动的组 |
 
 [空间与账号](docs/Via/P8.md) · [外观和图标](docs/Via/APP-ICONS.md) · [空间与分屏笔记](docs/Via/NOTES.md)
 
 ## 两个快捷键，留在当前页面
 
-**⌘T　搜索或本地 Chat**<br>
-在页面中央打开输入框。选择搜索，或让本机模型改写、翻译、提炼你输入的文字。按 Esc 收起。Chat 不读取当前网页，模型不可用时不会把问题自动交给网络搜索。[本地模型要求](docs/Via/CHAT.md)
+**⌘T　在当前页面上搜索**<br>
+按 ⌘T 打开居中输入框，按 Esc 返回原页面。输入 `%` 再按 Tab，可以跨 Space 查找同一 Profile 的标签。匹配的页面在另一个窗口时，Via 会切到那个窗口。多选标签后可以成组拖到另一扇窗口。
+
+**AI 默认关闭，搜索框不显示 Chat。** [可选的 AI 设置](docs/Via/CHAT.md)支持已有本机模型、兼容的 API 或 ChatGPT 和 Gemini 网页入口。按规则整理标签无需模型。自定义 API 需要 Base URL 和 Token，向它发送标签短标题需要另行同意。
 
 **⌘O　打开本机文件**<br>
 一边查文档，一边预览带行内公式、块公式和 Mermaid 图表的 Markdown。还可以打开 PDF、表格、演示文稿和视频，检查 ROS 接口、MCAP 通道与 ELF 结构，或旋转查看 PCD、PLY、STL、OBJ。Office 预览依赖 Quick Look，视频支持取决于解码器。[格式与限制](docs/Via/FILES.md)
@@ -50,7 +59,8 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 
 1. 从[私有发行页](https://github.com/frozenLin/Via/releases/latest)下载 **Via-arm64.dmg**，或向分发者取得安装包。把 Via 拖入“应用程序”，推出映像后打开。
 2. 可以从空白空间开始。要从 Arc 迁移，请先保留原资料，在设置的「你的数据」里选择 Arc。核对空间、固定标签、收藏和归档，再按需选择历史和扩展。
-3. **保留原密码管理器。** Via 支持本机密码保存与填充，Arc 的密码、Cookie 和扩展登录状态不会迁入。部分分步登录页面可能需要手动输入密码。系统 Passkeys 暂未启用。
+3. [只导入工作区](docs/Via/GOOGLE.md)时，可选择已有 Via Profile 复用仍有效的登录，或选择独立 Profile。没有登录时只显示提示，等你主动访问 Google。
+4. **保留原密码管理器。** Via 支持本机密码保存与填充，Arc 的密码、Cookie 和扩展登录状态不会迁入。部分分步登录页面可能需要手动输入密码。系统 Passkeys 暂未启用。
 
 浏览资料保存在本机。网页、搜索和扩展仍可能联网。DMG 用户请向分发者获取新版。已配置源码更新服务的用户可在退出 Via 后自动升级。
 

@@ -389,8 +389,21 @@ extension MainWindowController {
         }
         switch s.kind {
         case .switchToTab(let id):
+            if commandBar.viaShortcut {
+                // The page may have moved, closed or retained a prior sign-in while the list was open.
+                guard let sid = s.spaceID, store.isInSpace(id, sid), let target = store.space(sid),
+                      store.item(id)?.isTab == true,
+                      CommandBarProfileScope.allowsOpenTab(owner: store.profileID(item: id), destination: target.profileID,
+                          on: focusedSpace.profileID, sameSpace: sid == focusedSpaceID,
+                          standalone: isStandalone || store.isStandalone(space: sid)) else {
+                    showToast("标签或 Profile 已改变，请重新查找")
+                    return
+                }
+                if !focusViaWindow(showing: sid, tab: id) {
+                    store.selectTab(id, in: sid, window: windowID)
+                }
+            } else { showPickedTab(id) }
             store.recordQuerySelection(query: query, url: s.url ?? "")
-            showPickedTab(id)
         case .archived(let id):
             // Filling a split's empty pane, the closed tab comes back into the split: restored behind, then picked as an
             // open tab is. Selected by the restore, it left the split and its empty pane behind.
@@ -417,6 +430,10 @@ extension MainWindowController {
                 app.perform(id)
             }
         case .switchSpace(let id):
+            if commandBar.viaShortcut {
+                guard !isStandalone, !store.isStandalone(space: id), store.space(id) != nil else { return }
+                if focusViaWindow(showing: id) { return }
+            }
             store.focusSpace(id, window: windowID)
         case .moveToSpace(let id):
             moveOpenTab(toSpace: id)
@@ -447,6 +464,28 @@ extension MainWindowController {
             guard let self else { return }
             store.moveTabAndFollow(t, toSpace: sid, window: windowID)
         }
+    }
+
+    /// A result already on screen belongs to its existing window. Never move its live page
+    /// into this one or replace the page in a second window to satisfy an unrelated search.
+    private func focusViaWindow(showing space: UUID, tab: UUID? = nil) -> Bool {
+        guard !isStandalone, store.space(space)?.profileID == focusedSpace.profileID else { return false }
+        let windows = app.mainWindows.filter { other in
+            guard other !== self, !other.isStandalone, other.focusedSpaceID == space,
+                  !other.commandBar.isOpen, let w = other.window, w.isVisible || w.isMiniaturized,
+                  w.attachedSheet == nil else { return false }
+            return tab == nil || other.selectedTabID == tab
+        }
+        guard !windows.isEmpty else { return false }
+        let front = NSApp.orderedWindows.lazy.compactMap { w in windows.first { $0.window === w } }.first
+        guard let other = front ?? windows.first, let w = other.window else { return false }
+        store.activeWindowID = other.windowID
+        if !ViaBuild.quietTest {
+            if w.isMiniaturized { w.deminiaturize(nil) }
+            w.makeKeyAndOrderFront(nil)
+            other.currentBrowser?.setFocused(true)
+        }
+        return true
     }
 
     /// An open tab picked in the bar: filling Add Split View's new pane it comes into the split, as in Arc (#645);

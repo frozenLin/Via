@@ -156,7 +156,16 @@ extension CommandBarController {
 
     var placeholder: String {
         if case .site(let site)? = scope { return site.placeholder }
+        if viaShortcut, scope == .tabs {
+            let local = store.isStandalone(space: focusedSpaceID)
+            if L10n.language.hasPrefix("zh") { return local ? "查找本窗口的标签…" : "跨空间查找此 Profile 的标签…" }
+            return local ? "Find tabs in this window…" : "Find tabs across this profile’s spaces…"
+        }
         if scope != nil { return L10n.tr("Search…") }
+        if viaShortcut {
+            return L10n.language.hasPrefix("zh") ? "搜索或输入网址  ·  % + Tab 查标签  ·  Tab 找操作"
+                : "Search or enter URL  ·  % then Tab for tabs  ·  Tab for actions"
+        }
         switch mode {
         case .newTab: return L10n.tr("Search or Enter URL…")
         case .editURL: return L10n.tr("Edit URL or search…")
@@ -241,7 +250,8 @@ extension CommandBarController {
             case .site(let site):
                 result = listed(engine.suggestions(for: newQuery, in: site))
             case .tabs:
-                result = listed(engine.suggestions(for: newQuery, inTabsOf: focusedSpaceID ?? store.focusedSpaceID, currentTabID: store.selectedTabID))
+                result = listed(engine.suggestions(for: newQuery, inTabsOf: focusedSpaceID ?? store.focusedSpaceID,
+                                                   currentTabID: store.selectedTabID, acrossProfile: viaShortcut))
             case .actions:
                 result = listed(engine.suggestions(forActionsMatching: newQuery, currentTabID: store.selectedTabID, spaceShown: spaceShown))
             }
@@ -393,7 +403,7 @@ extension CommandBarController {
     /// Escape in a scope goes back to how the bar opened rather than closing it (Arc).
     func cancelScope() {
         guard scope != nil else { return }
-        open(mode: mode, prefill: openedPrefill, group: group)
+        open(mode: mode, prefill: openedPrefill, group: group, viaShortcut: viaShortcut)
     }
 
     private func pushFieldText(_ text: String) {
@@ -485,6 +495,12 @@ extension CommandBarController {
         if reply.text != nil { return true }
         guard row?.id == ViaCommand.chat.rawValue else { return false }
         if isOpen && viaShortcut && scope == nil {
+            let ai = ViaAI.shared
+            guard ai.mode != .off, !store.isStandalone(space: focusedSpaceID ?? store.focusedSpaceID) else { return true }
+            if let url = ai.mode.website {
+                ai.openWebsite(url, query: query, from: self)
+                return true
+            }
             editingChat = true
             reply.request(query)
         }
@@ -652,7 +668,7 @@ extension CommandBarController {
             r.scopeAcceptsSpace = false
         }
         if viaShortcut, scope == nil, quickActionRequest == nil {
-            ViaCommand.insert(in: &r, engine: engine, query: query)
+            ViaCommand.insert(in: &r, engine: engine, query: query, allowChat: !store.isStandalone(space: focusedSpaceID ?? store.focusedSpaceID))
         }
         if quiet {
             r.items = []

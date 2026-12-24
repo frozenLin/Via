@@ -196,11 +196,54 @@ private struct SourceStep: View {
     }
 }
 
+private struct ImportLogins: View {
+    @Bindable var model: ImportFlowModel
+    let c: ImportColors
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Toggle("选择 Via 登录环境", isOn: $model.usesLoginChoices)
+                .toggleStyle(.switch).controlSize(.small)
+            if model.usesLoginChoices, let plan = model.selectedPlan {
+                Text("仅导入空间和标签。同一来源 Profile 的空间共用登录。跳过收藏、历史、归档、设置和扩展。")
+                    .font(.system(size: 12)).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
+                let targets = model.localLogins
+                let sources = plan.loginSources
+                let names = ViaSpaceMenu.labels(sources.map(\.name))
+                ForEach(Array(sources.enumerated()), id: \.element.folder) { index, source in
+                    HStack {
+                        Text(names[index]).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 4)
+                        Picker(names[index], selection: Binding(
+                            get: { model.loginChoices[source.folder] ?? .fresh },
+                            set: { model.loginChoices[source.folder] = $0 }
+                        )) {
+                            Text("新建独立 Profile").tag(ViaImportLogin.fresh)
+                            ForEach(targets, id: \.id) { target in
+                                Text(target.label).tag(ViaImportLogin.existing(target.id))
+                            }
+                        }
+                        .labelsHidden().frame(maxWidth: 208)
+                    }
+                }
+                if !model.hasAnythingSelected {
+                    Text("不同来源请选择不同的有效 Profile。").font(.caption).foregroundStyle(c.caption)
+                }
+            } else {
+                Text("已有 Via 登录？开启后为所选空间指定已有或独立的 Profile。")
+                    .font(.system(size: 12)).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.system(size: 13, weight: .medium)).foregroundStyle(c.body).padding(.vertical, 5)
+    }
+}
+
 private struct SpacesStep: View {
     @Bindable var model: ImportFlowModel
     let c: ImportColors
 
     private var subtitle: String {
+        if model.usesLoginChoices { return "已有 Profile 能沿用其当前登录。新 Profile 需自行登录。\n不会从其他浏览器复制网站登录、密码或 Cookie。" }
         if model.viaArc { return "只读本机 Arc。请先备份 Via。密码和 Cookie 不导入。\n设置、历史与扩展默认关闭。历史与扩展无法自动撤销。" }
         if model.usesBookmarksFile { return L10n.tr("Your bookmarks come over as one space, with their folders.") }
         if ViaBuild.enabled { return "将所选空间的标签和文件夹导入 Via。" }
@@ -225,7 +268,8 @@ private struct SpacesStep: View {
             }
             ImportList {
                 VStack(alignment: .leading, spacing: 8) {
-                    if model.viaArc {
+                    if model.offersLoginChoices { ImportLogins(model: model, c: c) }
+                    if model.viaArc && !model.usesLoginChoices {
                         Text("收藏随空间导入，共享列表只计一次。各行显示来源数量。")
                             .font(.system(size: 12)).foregroundStyle(c.caption)
                     }
@@ -240,10 +284,10 @@ private struct SpacesStep: View {
                             }
                             .frame(width: 24)
                             let caption = model.arcSpaceDetails.indices.contains(i) ? model.arcSpaceDetails[i] : L10n.plural("%lld tabs", sp.itemCount)
-                            RowTitle(title: sp.title, caption: caption, c: c)
+                            RowTitle(title: sp.title, caption: model.usesLoginChoices ? sp.profile?.name ?? sp.historySource : caption, c: c)
                         }
                     }
-                    if let plan = selection ?? plan, !plan.favorites.isEmpty || offersArchive || !plan.settings.isEmpty || model.offersHistory {
+                    if !model.usesLoginChoices, let plan = selection ?? plan, !plan.favorites.isEmpty || offersArchive || !plan.settings.isEmpty || model.offersHistory {
                         Text(model.viaArc ? "其他导入选项" : L10n.tr("Also bring over"))
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(c.caption)
                             .padding(.top, 8).padding(.leading, 2)
@@ -284,7 +328,7 @@ private struct SpacesStep: View {
                 }
             }
             let next = model.viaArc ? (model.includeArcExtensions ? "下一步，选择扩展" : "导入所选内容") : L10n.tr("Continue")
-            PrimaryButton(title: next, c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
+            PrimaryButton(title: model.usesLoginChoices ? "仅导入空间和标签" : next, c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
                 .offset(x: -1, y: ImportMetrics.buttonTop)
         }
     }
@@ -374,7 +418,7 @@ private struct ProgressStep: View {
             }
             .frame(width: ImportMetrics.columnWidth, height: 22, alignment: .leading)
             .offset(y: ImportMetrics.subtitleTop)
-            if model.finished, model.arcOutcome != nil {
+            if model.finished, model.arcOutcome != nil, !model.usesLoginChoices {
                 let skipped = model.categories.reduce(0) { $0 + ($1.report?.skipped.count ?? 0) }
                 Text("下方按来源统计，含已存在项。共享收藏按列表去重。" + (skipped > 0 ? "跳过 \(skipped) 项，点 › 查看。" : ""))
                     .font(.system(size: 12)).foregroundStyle(c.caption)
@@ -394,7 +438,8 @@ private struct ProgressStep: View {
                 if model.finished {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(model.failures, id: \.self) { Text($0).lineLimit(2) }
-                        if model.arcOutcome != nil && model.includeHistory {
+                        if let status = model.loginStatus { Text(status) }
+                        if !model.usesLoginChoices && model.arcOutcome != nil && model.includeHistory {
                             Text("已请求后台导入历史。此报告不含历史处理结果。")
                         }
                         if model.importedExtensionCount > 0 {

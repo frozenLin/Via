@@ -5,6 +5,20 @@ import Testing
 /// What ⌘T suggests from history and the archive: the bar's profile's own (#609).
 struct CommandBarProfileScopeTests {
     let work = UUID(uuidString: "B0000000-0000-0000-0000-000000000001")!
+    @Test func viaOpenTabsRequireBothOwnersAndRespectStandaloneWindows() {
+        func allowed(_ owner: UUID?, _ space: UUID?, _ current: UUID?, same: Bool = false, isolated: Bool = false) -> Bool {
+            CommandBarProfileScope.allowsOpenTab(owner: owner, destination: space, on: current,
+                                                  sameSpace: same, standalone: isolated)
+        }
+        #expect(allowed(nil, nil, nil))
+        #expect(allowed(work, work, work))
+        #expect(!allowed(work, nil, nil, same: true))
+        #expect(!allowed(nil, work, nil))
+        #expect(!allowed(work, work, nil))
+        #expect(!allowed(nil, nil, nil, isolated: true))
+        #expect(allowed(nil, nil, nil, same: true, isolated: true))
+    }
+
     func entry(_ profiles: [String]?) -> HistoryEntry {
         var e = HistoryEntry(url: "https://example.com/", title: "Example", lastVisit: Date(timeIntervalSince1970: 0), visitCount: 1)
         e.profiles = profiles
