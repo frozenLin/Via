@@ -18,6 +18,7 @@ import sys
 import tempfile
 
 REPO = "frozenLin/Via"
+REPO_ID = 1508327917
 LABEL = "com.leyontech.via.security-check"
 HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
 SUPPORT = HOME / "Library/Application Support/Via Security Checks"
@@ -49,9 +50,11 @@ def github(endpoint, fields):
 
 
 def candidate():
-    repo = github("", "{private,visibility,full_name}")
-    require(repo["private"] is True and repo["visibility"] == "private" and
-            repo["full_name"].lower() == REPO.lower())
+    repo = github("", "{id,full_name,private,visibility}")
+    require(isinstance(repo, dict) and repo.get("full_name") == REPO and
+            type(repo.get("id")) is int and repo["id"] == REPO_ID and
+            type(repo.get("private")) is bool and
+            repo.get("visibility") == ("private" if repo["private"] else "public"))
     rows = github("/releases?per_page=100", "[.[]|{draft,prerelease,tag_name,assets:[.assets[]|{name,state,size,digest}]}]")
     require(isinstance(rows, list) and len(rows) <= 100)
     versions = {}

@@ -1,16 +1,16 @@
 # Via 每日安全检查
 
-在可信的 Via 源码目录中运行。无参数和 `status` 只查看本机状态，不会注册任务或联网。需要已安装的 `build/Via.app`、Xcode 命令行工具及通过 GitHub CLI 本机登录的私有仓库读取权限。
+此工具管理可信 Via 源码目录下的 `build/Via.app`。从 DMG 拖到「应用程序」的副本不会自动注册任务，也不在此工具的更新范围内。需要 Xcode 命令行工具和已在本机登录、能读取发行仓库的 GitHub CLI。无参数和 `status` 只查看本机状态，不会注册任务或联网。
 
 ```sh
 python3 -IB scripts/via-security-check.py status
 python3 -IB scripts/via-security-check.py check
 ```
 
-`check` 先检查本机签名和引擎，再查询两个版本来源，不下载或安装。程序使用 [GitHub CLI](https://cli.github.com/manual/gh_api) 访问固定私有仓库，忽略终端传入的令牌、调试和主机环境变量。不会上传本机版本、浏览器资料或签名身份。按 [发行验证](RELEASE.md) 检查 Developer ID 构建时，macOS 可能连接 Apple。
+`check` 先检查本机签名和引擎，再查询两个版本来源，不下载或安装。程序使用 [GitHub CLI](https://cli.github.com/manual/gh_api) 访问固定的发行仓库，忽略终端传入的令牌、调试和主机环境变量。不会上传本机版本、浏览器资料或签名身份。按 [发行验证](RELEASE.md) 检查 Developer ID 构建时，macOS 可能连接 Apple。
 
 - **Chromium** 沿用[本机更新工具](UPDATES.md)对 [Google VersionHistory](https://developer.chrome.com/docs/web-platform/versionhistory/reference) 的 mac_arm64 Stable 查询。`behind` 表示落后于至少 10% 份额的投放版本，`rolling` 表示仅落后于小范围投放，`current` 表示版本号未落后。版本号不能证明修复了所有漏洞。请结合 [Chrome 发布公告](https://chromereleases.googleblog.com/)判断是否需要重编译 Via。不会单独替换 Chromium。
-- **Via** 从私有仓库的 [GitHub Releases](https://docs.github.com/en/rest/releases/releases#list-releases) 读取最近 100 条记录，跳过草稿和预发布。正式版要求 `v主.次.补丁` 数字标签，选择最高版本。要求恰好一个已上传的 `Via-notarized.zip`，带 SHA-256 摘要，体积不超过 1 GiB。元数据只能发现候选，不能替代验签。仓库变为公开、身份不符、格式异常或访问失败均拒绝该来源。
+- **Via** 只接受完整名称为 `frozenLin/Via`、数字 ID 为 `1508327917` 的仓库。仓库可以公开或私有，GitHub 返回的 `private` 布尔值必须与 `visibility` 一致。即使同名，新建仓库也无法通过 ID 检查。检查器从 [GitHub Releases](https://docs.github.com/en/rest/releases/releases#list-releases) 读取最近 100 条记录，跳过草稿和预发布。正式版要求 `v主.次.补丁` 数字标签，选择最高版本。要求恰好一个已上传的 `Via-notarized.zip`，带 SHA-256 摘要，体积不超过 1 GiB。元数据只能发现候选，不能替代验签。
 
 ## 选择模式
 
@@ -26,12 +26,19 @@ python3 -IB scripts/via-security-check.py install --auto-install
 
 `install` 注册当前用户的 [LaunchAgent](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)，本机时间每天 10:30 检查。注册本身不会安装应用。任务需要用户登录，通知能否出现取决于 macOS 设置。要手动触发一次允许安装的检查，运行 `python3 -IB scripts/via-security-check.py check --auto-install`。
 
-注册会把检查器复制到 `~/Library/Application Support/Via Security Checks/`，绑定项目绝对路径和相关脚本、权限文件的摘要。注册后修改这些文件将暂停定时检查。移动目录前或修改模式时先在原目录注销。确认源码可信后再重新注册。
+## 已注册的任务如何升级
+
+注册会把检查器复制到 `~/Library/Application Support/Via Security Checks/`，绑定项目绝对路径和相关脚本、权限文件的摘要。修改这些文件会暂停定时检查。旧检查器只接受私有仓库，切换到支持公开发行的版本时需重新注册一次。
+
+1. 在原项目目录执行以下命令。先查看 `status`，记录 `automatic` 的值。仅在 `registered` 为 `true` 时执行第二条命令。
 
 ```sh
-python3 -IB scripts/via-security-check.py status
-python3 -IB scripts/via-security-check.py uninstall
+/usr/bin/python3 -IB scripts/via-security-check.py status
+/usr/bin/python3 -IB scripts/via-security-check.py uninstall
 ```
+
+2. 确认新版源码可信后，按上方「选择模式」重新注册。原来 `automatic` 为 `true` 时保留 `--auto-install`，否则使用仅通知模式。
+3. 再次运行 `status`，确认 `registered`、`loaded` 和 `pinned` 均为 `true`，且 `automatic` 与原设置一致。运行 `check` 核对发行源。
 
 `registered`、`loaded`、`pinned` 分别表示任务已配置、服务已加载、检查脚本与注册时一致。`last` 是最近一次检查的结果，含 UTC 时间及检查开始时的版本。发生错误应核对时间，不要把旧结果当作最新状态。卸载仅移除对应的任务和检查器副本，保留本地 `state.json`。
 

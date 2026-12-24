@@ -31,7 +31,7 @@ class FeedTests(unittest.TestCase):
         self._github = checks.github
         self.gh = patch.object(checks, "github").start()
         self.addCleanup(patch.stopall)
-        self.repo = dict(private=True, visibility="private", full_name=checks.REPO)
+        self.repo = dict(id=1508327917, full_name="frozenLin/Via", private=True, visibility="private")
         self.feed = [release()]
         self.gh.side_effect = lambda endpoint, fields: self.feed if "releases" in endpoint else self.repo
         self.apply = patch.object(checks, "apply", return_value="installed").start()
@@ -54,11 +54,25 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(options["env"]["GH_PROMPT_DISABLED"], "1")
             self.assertIn("github.com", args[0])
 
-    def test_feed_requires_exact_private_repo(self):
-        for change in [dict(private=False),dict(visibility="public"),dict(full_name="example/Via")]:
-            self.repo = dict(dict(private=True,visibility="private",full_name=checks.REPO), **change)
-            with self.assertRaises(ValueError):
-                checks.candidate()
+    def test_pinned_repo_accepts_private_and_public_releases(self):
+        for visibility in ("private", "public"):
+            with self.subTest(visibility=visibility):
+                self.repo.update(private=visibility == "private", visibility=visibility)
+                self.assertEqual(checks.candidate(), ((0, 8, 1), "v0.8.1", "a"*64, 200))
+
+    def test_rejects_unverified_identity_before_reading_releases(self):
+        trusted = self.repo
+        for private in (True, False):
+            repo = dict(trusted, private=private, visibility="private" if private else "public")
+            for field, value in [("id", checks.REPO_ID + 1), ("id", str(checks.REPO_ID)),
+                                 ("id", float(checks.REPO_ID)), ("id", True), ("id", None),
+                                 ("full_name", "example/Via"), ("full_name", 1),
+                                 ("private", not private), ("private", int(private)), ("private", "true"),
+                                 ("visibility", "internal"), ("visibility", None)]:
+                self.repo = {**repo, field: value}
+                with self.subTest(private=private, field=field, value=value), self.assertRaises(ValueError):
+                    checks.candidate()
+        self.assertTrue(all(call.args[0] == "" for call in self.gh.call_args_list))
 
     def test_asset_validation(self):
         row = release()

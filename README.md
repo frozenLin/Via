@@ -9,7 +9,7 @@
   <a href="https://github.com/frozenLin/Via/releases/latest/download/Via-arm64.dmg"><strong>下载 Mac 版</strong></a> ·
   <a href="docs/Via/INSTALL.txt">安装指南</a> ·
   <a href="docs/Via/P6.md">从 Arc 迁移</a> ·
-  <a href="docs/Via/P10.md">发行说明</a>
+  <a href="https://github.com/frozenLin/Via/releases">发行说明</a>
 </p>
 <p align="center">Apple 芯片 · macOS 14 或更高版本 · Developer ID 签名 · Apple 公证</p>
 
@@ -55,16 +55,16 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 - 默认只开放当前空间和符合条件的网页标签。历史与书签按 Profile 单独授权。
 - 站点信息限协议、主机和端口。接口不提供网页正文、完整路径、密码、Cookie 或私密窗口数据。
 
-[配对与接口示例](docs/Via/AGENT.md) · [安全反馈](SECURITY.md)
+[配对与接口示例](docs/Via/AGENT.md) · [安全反馈指南](SECURITY.md) · [私密报告漏洞](https://github.com/frozenLin/Via/security/advisories/new)
 
 ## 安装与迁移
 
-1. 从[私有发行页](https://github.com/frozenLin/Via/releases/latest)下载 **Via-arm64.dmg**，或向分发者取得安装包。把 Via 拖入“应用程序”，推出映像后打开。
+1. 从 [Via 最新发行页](https://github.com/frozenLin/Via/releases/latest)下载 **Via-arm64.dmg**。把 Via 拖入“应用程序”，推出映像后打开。
 2. 可以从空白空间开始。要从 Arc 迁移，请先保留原资料，在设置的「你的数据」里选择 Arc。核对空间、固定标签、收藏和归档，再按需选择历史和扩展。
 3. [只导入工作区](docs/Via/GOOGLE.md)时，可选择已有 Via Profile 复用仍有效的登录，或选择独立 Profile。没有登录时只显示提示，等你主动访问 Google。
 4. **保留原密码管理器。** Via 支持本机密码保存与填充，Arc 的密码、Cookie 和扩展登录状态不会迁入。部分分步登录页面可能需要手动输入密码。系统 Passkeys 暂未启用。
 
-浏览资料保存在本机。网页、搜索和扩展仍可能联网。DMG 用户请向分发者获取新版。已配置源码更新服务的用户可在退出 Via 后自动升级。
+浏览资料保存在本机。网页、搜索和扩展仍可能联网。使用 DMG 安装的用户请从同一发行页手动下载更新。已配置源码更新服务的用户可在退出 Via 后自动升级。
 
 [备份与恢复](docs/Via/RECOVERY.md) · [更新机制](docs/Via/SECURITY-UPDATE-CHECKS.md) · [源码构建](docs/Via/P3.md) · [发行验证](docs/Via/RELEASE.md)
 

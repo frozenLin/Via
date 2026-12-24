@@ -53,13 +53,13 @@ Ask an agent to find scattered documentation tabs and propose a group. Via chang
 - Access starts with the current space and eligible web tabs. History and bookmarks require separate permissions for the selected profile.
 - Site details are limited to scheme, host and port. The interface excludes page contents, full paths, passwords, cookies and private windows.
 
-[Pairing and API examples](docs/Via/AGENT.md) · [Report a security issue](SECURITY.md)
+[Pairing and API examples](docs/Via/AGENT.md) · [Security policy](SECURITY.md) · [Report a vulnerability privately](https://github.com/frozenLin/Via/security/advisories/new)
 
 ## Install Via
 
-Get **Via-arm64.dmg** from [private releases](https://github.com/frozenLin/Via/releases/latest) or your distributor. Drag Via into Applications, eject the disk image and open Via. You can start with an empty space.
+Download **Via-arm64.dmg** from the [latest Via release](https://github.com/frozenLin/Via/releases/latest). Drag Via into Applications, eject the disk image and open Via. You can start with an empty space.
 
-Browser data lives on your Mac. Websites, web searches and extensions can still use the network. Get disk image updates from your distributor. A configured source installation can automatically apply verified updates while Via is closed.
+Browser data lives on your Mac. Websites, web searches and extensions can still use the network. For DMG installations, download updates manually from the same release page. A configured source installation can automatically apply verified updates while Via is closed.
 
 ## Moving from Arc
 

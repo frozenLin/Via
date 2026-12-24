@@ -1,12 +1,14 @@
-## What and why
+<!--
+请勿在公开 PR 中披露漏洞。请通过以下链接私密报告。
+Keep security details out of public PRs. Report vulnerabilities privately at
+https://github.com/frozenLin/Via/security/advisories/new
+-->
 
-<!-- What this changes and why. One change per PR: a fix, a feature or a speed-up each in its own, so each can be
-reviewed and reverted alone. Link the issue as "For #123", not "Fixes #123": an issue stays open until the release
-that ships it, and the maintainer closes it then. -->
+## 改动与原因 · What changed and why
 
-## How I tested it
+## 测试步骤与结果 · Tests and results
 
-<!-- What you ran and clicked. `scripts/test.sh` and `scripts/coverage.py` (CI's gate: 70 % of the changed lines run
-under a test) pass on your Mac. For anything visible, add a screenshot or a short clip, and for an Arc feature, Arc next to Cra.
-A speed-up: the number before and after, on the same data, and how you measured it.
-A decision (a rule, a layout, a format) goes in Packages/CraCore with a test there (CLAUDE.md). -->
+<!--
+仅使用合成数据。提交前检查所有提交和附件，移除个人信息、浏览器资料、日志和密钥。
+Use synthetic data only. Check every commit and attachment for personal information, browser profiles, logs and secrets.
+-->

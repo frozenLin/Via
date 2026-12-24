@@ -1,61 +1,33 @@
-name: Bug report
-description: Something in Cra doesn't work, or works differently from Arc (or, on iPhone, Arc Search).
+name: 问题反馈 · Bug report
+description: 报告 Via 的普通使用问题。Report a problem using Via.
 labels: [bug]
 body:
-  - type: dropdown
-    id: app
+  - type: markdown
     attributes:
-      label: Which app
-      options:
-        - Mac
-        - iPhone
-    validations:
-      required: true
+      value: |
+        这是公开页面。仅使用合成数据，请勿上传日志、截图、浏览器资料或凭据。[私密报告漏洞](https://github.com/frozenLin/Via/security/advisories/new)
+        This page is public. Use synthetic data only. Omit logs, screenshots, profiles and credentials. [Report vulnerabilities privately](https://github.com/frozenLin/Via/security/advisories/new)
   - type: textarea
     id: what
     attributes:
-      label: What happened
-      description: What you did, what you expected, and what Cra did instead. A screenshot or screen recording helps a lot.
+      label: 预期与实际结果 · Expected and actual behavior
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to repeat it
-      placeholder: |
-        1. Open a new tab with ⌘T
-        2. …
+      label: 复现步骤 · Steps to reproduce
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Cra version
-      description: "Mac: click the version in Settings ▸ Advanced to copy it, or Help ▸ Troubleshooting ▸ Copy Cra Info. iPhone: the bottom of App Settings (on a TestFlight build, TestFlight shows the build too)."
-      placeholder: 0.1.14 (Chromium 156.0.8078.48)
+      label: Via 版本和构建号 · Via version and build number
     validations:
       required: true
   - type: input
     id: macos
     attributes:
-      label: macOS or iOS version
-      placeholder: macOS 26.1 / iOS 26.1 on iPhone 16 Pro
+      label: macOS 版本 · macOS version
     validations:
       required: true
-  - type: dropdown
-    id: from
-    attributes:
-      label: Imported from
-      description: Which browser you brought your data over from, if any.
-      options:
-        - Nothing
-        - Arc
-        - Dia
-        - Chrome, Brave, Edge or another Chromium browser
-        - Firefox or Zen
-        - Safari
-  - type: textarea
-    id: extra
-    attributes:
-      label: Anything else
-      description: Extensions involved, a managed (MDM) Mac, or lines from ~/Library/Application Support/Cra/chromium.log.

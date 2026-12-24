@@ -1,31 +1,21 @@
-name: Feature request
-description: Something Arc did that Cra doesn't do yet.
+name: 功能建议 · Feature request
+description: 建议如何改进 Via。Suggest an improvement to Via.
 labels: [enhancement]
 body:
-  - type: dropdown
-    id: app
-    attributes:
-      label: Which app
-      options:
-        - Mac
-        - iPhone
-    validations:
-      required: true
-  - type: textarea
-    id: what
-    attributes:
-      label: What you'd like
-      description: What it should do, and what you'd use it for.
-    validations:
-      required: true
-  - type: textarea
-    id: arc
-    attributes:
-      label: How Arc did it
-      description: How it looked and behaved in Arc (or Arc Search, for the iPhone). Screenshots or a recording from Arc are gold.
-    validations:
-      required: true
   - type: markdown
     attributes:
       value: |
-        An idea Arc never had goes in [Ideas](https://github.com/crabrowser/cra/discussions/categories/ideas) instead, where others can upvote it. Cra has no cloud AI (only the device's own Apple Intelligence), no account and no telemetry, so requests in those directions will be closed. The [roadmap](https://crabrowser.app/roadmap) lists what's already planned.
+        请仅使用合成数据举例。[私密报告漏洞](https://github.com/frozenLin/Via/security/advisories/new)
+        Use only synthetic examples. [Report vulnerabilities privately](https://github.com/frozenLin/Via/security/advisories/new)
+  - type: textarea
+    id: what
+    attributes:
+      label: 想解决的问题 · What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 期望的使用体验 · How should Via work?
+    validations:
+      required: true

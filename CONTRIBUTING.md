@@ -1,3 +1,11 @@
+# 参与 Via 开发 · Contributing to Via
+
+请通过针对 `main` 的拉取请求（PR）提交变更。说明测试步骤，仅使用合成数据。请[私密报告漏洞](https://github.com/frozenLin/Via/security/advisories/new)。下方保留的 Cra 上游文档仅供参考，其中的签署流程、联系方式和工作流不适用于 Via。
+
+Submit changes in a pull request targeting `main`. Describe your tests and use only synthetic data. [Report vulnerabilities privately](https://github.com/frozenLin/Via/security/advisories/new). The upstream Cra guide below is for reference only. Its CLA process, contacts and workflows do not apply to Via.
+
+---
+
 # Contributing to Cra
 
 Thanks for helping. Bug reports with steps to repeat them are the most useful thing
