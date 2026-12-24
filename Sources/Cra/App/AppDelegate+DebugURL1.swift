@@ -353,6 +353,9 @@ extension AppDelegate {
         // ViaTest only. Report layout and completion, never the model prompt or its answer.
         if ViaBuild.testing, let action = dict["viaPanel"] {
             let bar = main.commandBar
+            if action == "neutral", !bar.isOpen, !main.isIncognito {
+                store.previewTheme(ViaPalette.swatches[0], forSpace: main.focusedSpaceID)
+            }
             if action == "chat" || action == "search" {
                 _ = bar.viaReturn(keyCode: 36, modifiers: action == "chat" ? [.command, .control] : [.command, .shift])
             }

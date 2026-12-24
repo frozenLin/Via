@@ -58,14 +58,15 @@ enum SafeStorage {
 
     /// Via uses Chromium's own Keychain provider. The separate importer stays unprepared.
     /// Never substitute a new key for a missing one on a previously initialized profile.
-    static func prepareVia(folder: URL, testing: Bool, profileIsFree: () -> Bool) -> Bool {
+    static func prepareVia(folder: URL, testing: Bool, verifyOnly: Bool = false, profileIsFree: () -> Bool) -> Bool {
         guard service != "Cra Safe Storage", isSignedByTeam, frameworkUsesCraItem else { return false }
-        let session = ViaStorage.open(folder, testing: testing) { create in
-            guard profileIsFree(), let secret = keychainSecret(create: create),
+        let session = ViaStorage.open(folder, testing: testing, verifyOnly: verifyOnly) { create in
+            guard profileIsFree(), let secret = keychainSecret(create: create && !verifyOnly),
                   Data(base64Encoded: secret)?.count == 16 else { return nil }
             return Data(SHA256.hash(data: Data((service + "\0" + secret).utf8)))
         }
-        guard let session, AppPaths.supportDir.path == folder.path else { return false }
+        // AppPaths.supportDir creates its directory on first use.
+        guard let session, verifyOnly || AppPaths.supportDir.path == folder.path else { return false }
         viaSession = session
         usesKeychain = true
         return true

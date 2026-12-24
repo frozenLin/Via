@@ -28,6 +28,24 @@ if filterHelper { ChromiumFilterLists.watch() }
 // or anything else opens a file, and let go just before Chromium starts (#752).
 let pipeDescriptorsAtLaunch = DevToolsPipeDescriptors.reserve()
 if ViaBuild.local { ViaLaunchAuthentication.verifyIfEnabled() }
+
+private func folderIsFree(_ chromium: URL) -> Bool {
+    let me = ProcessInfo.processInfo.processIdentifier
+    let lockTarget = try? FileManager.default.destinationOfSymbolicLink(atPath: chromium.appendingPathComponent("SingletonLock").path)
+    var hostBytes = [CChar](repeating: 0, count: 256)
+    let host = gethostname(&hostBytes, hostBytes.count) == 0 ? String(cString: hostBytes) : ""
+    return DataFolderOwner.isFree(lockTarget: lockTarget, host: host, me: me) { kill($0, 0) == 0 || errno == EPERM }
+}
+// AppDelegate creates the store and loads the sidebar. No Via data may be loaded
+// or migrated before the profile, lock and Keychain binding have been verified.
+if let folder = viaFolder {
+    let ready = SafeStorage.prepareVia(folder: folder, testing: ViaBuild.testing, verifyOnly: ViaBuild.verifyingStorage) {
+        folderIsFree(folder.appendingPathComponent("Chromium"))
+    }
+    // Exit before initializing the store, Chromium or any command handler.
+    if ViaBuild.verifyingStorage { exit(ready ? 0 : 78) }
+    if !ready { MainActor.assumeIsolated { ViaBuild.storageFailure() } }
+}
 // Scenario launch-opens-files: a thread that opens and closes files until Chromium is up, as icons read in the
 // background do (crash-launch-pipe-race).
 if ProcessInfo.processInfo.environment["CRA_TEST_LAUNCH_FILES"] == "1" {
@@ -67,20 +85,6 @@ ContainerLinkOpen.handOverFromCommandLine(Array(CommandLine.arguments.dropFirst(
 
 MainActor.assumeIsolated {
     let me = ProcessInfo.processInfo.processIdentifier
-    func folderIsFree(_ chromium: URL) -> Bool {
-        let lockTarget = try? FileManager.default.destinationOfSymbolicLink(atPath: chromium.appendingPathComponent("SingletonLock").path)
-        var hostBytes = [CChar](repeating: 0, count: 256)
-        let host = gethostname(&hostBytes, hostBytes.count) == 0 ? String(cString: hostBytes) : ""
-        return DataFolderOwner.isFree(lockTarget: lockTarget, host: host, me: me) { kill($0, 0) == 0 || errno == EPERM }
-    }
-    // AppDelegate creates the store and loads the sidebar. No Via data may be loaded
-    // or migrated before the profile, lock and Keychain binding have been verified.
-    if let folder = viaFolder {
-        let ready = SafeStorage.prepareVia(folder: folder, testing: ViaBuild.testing) {
-            folderIsFree(folder.appendingPathComponent("Chromium"))
-        }
-        if !ready { ViaBuild.storageFailure() }
-    }
     // Start-up phases count from here, before AppDelegate decodes the data folder's files.
     AutoFillHeuristics.install()
     Perf.launch()

@@ -138,6 +138,7 @@ struct ChangeProfileDialog: View {
 
     private var choiceName: String {
         switch choice {
+        case .undecided: return "请选择"
         case .new: return L10n.tr("New Profile")
         case .existing(let id): return id == nil ? defaultName : profiles.first { $0.id == id }?.name ?? defaultName
         }
@@ -160,6 +161,7 @@ struct ChangeProfileDialog: View {
 
     private func confirm() {
         switch choice {
+        case .undecided: return
         case .new: creating = true
         case .existing(let id): if id == space.profileID { onCancel() } else { onChange(id) }
         }

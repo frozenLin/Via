@@ -1,0 +1,44 @@
+# ViaTest. Every creation needs a fresh decision about sharing sign-ins.
+budget rss=900 stalls50=30
+fresh
+env CRA_VIA_TEST_QUIET=1
+pace 0.4
+cra://action/newSpace
+expect-log space creation opens
+cra://debug?spaceCreation=type:Abandoned
+expect-log space creation type:Abandoned: .*profile=请选择 .*create=off
+cra://debug?spaceCreation=create
+expect-log space creation create: .*create=off
+cra://debug?spaceCreation=independent
+expect-log space creation independent: .*profile=独立登录 .*create=on
+cra://debug?spaceCreation=cancel
+expect-log space creation cancelled
+cra://action/newSpace
+cra://debug?spaceCreation=type:Research
+expect-log space creation type:Research: .*profile=请选择 .*create=off
+cra://debug?spaceCreation=independent
+cra://debug?spaceCreation=create
+expect-log space creation made "Research" on a profile
+wait 1
+cra://debug?currentSpace=independent
+expect-log current space independent: Research profile=Research
+# The first stored profile must be Research. Cancel did not leave Abandoned behind.
+cra://action/newSpace
+cra://debug?spaceCreation=type:Lab
+expect-log space creation type:Lab: .*profile=请选择 .*create=off
+cra://debug?spaceCreation=profile:0
+expect-log space creation profile:0: .*profile=共享 · Research .*create=on
+cra://debug?spaceCreation=create
+expect-log space creation made "Lab" on a profile
+wait 1
+cra://debug?currentSpace=shared
+expect-log current space shared: Lab profile=Research
+cra://action/newSpace
+cra://debug?spaceCreation=type:Home
+cra://debug?spaceCreation=profile:-1
+expect-log space creation profile:-1: .*profile=共享 · Default .*create=on
+cra://debug?spaceCreation=create
+expect-log space creation made "Home" on Default
+wait 1
+cra://debug?currentSpace=default
+expect-log current space default: Home profile=Default

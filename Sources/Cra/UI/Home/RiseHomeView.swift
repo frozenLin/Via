@@ -290,7 +290,7 @@ final class RiseHomeView: HomeDesignView {
     override func restyle() {
         appearance = NSAppearance(named: light ? .aqua : .darkAqua)
         // Arc's command bar: a dark card a step under the page with a hairline rim, white on Light (ikoshura's look).
-        let dark = referenceBlue ? ViaCommand.blueProfile(31, 62, 78) : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)
+        let dark = referenceBlue ? ViaCommand.p3(31, 62, 78) : NSColor(white: (mia ? 45.0 : 25.0) / 255.0, alpha: 1)
         bar.layer?.backgroundColor = (light ? NSColor.white : dark).cgColor
         let px = 1 / (window?.backingScaleFactor ?? 2)
         let line = light ? NSColor(white: 0, alpha: 0.17) : NSColor(white: 1, alpha: 0.135)

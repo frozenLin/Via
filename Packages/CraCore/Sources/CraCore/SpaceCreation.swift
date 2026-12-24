@@ -1,6 +1,22 @@
 import CoreGraphics
 import Foundation
 
+/// Picking Default explicitly shares its sign-ins. A new profile stays a draft
+/// until the space is committed, so cancelling the editor leaves no profile.
+public enum SpaceProfileChoice: Hashable {
+    case undecided
+    case existing(UUID?)
+    case new
+
+    public func isAvailable(in profiles: [BrowserProfile]) -> Bool {
+        switch self {
+        case .undecided: false
+        case .existing(let id?): profiles.lazy.filter { $0.id == id }.count == 1
+        case .existing(nil), .new: true
+        }
+    }
+}
+
 /// The space being made in Arc's "Create a Space" page (Arc 1.173.1, 18 Nov 2026: a 2x still, a
 /// 148 s screen recording read frame by frame, and its SwiftUI `SpaceCreationView`). The window
 /// holds one while the page is up: the sidebar, the window's tint and the dock read it, and nothing
@@ -12,21 +28,24 @@ public struct SpaceCreationDraft: Equatable {
     public var theme: SpaceTheme
     /// Whether the theme was picked in Choose a Theme, not the one the page opened with.
     public var themeChosen = false
-    /// nil is the Default profile.
-    public var profile: UUID?
+    public var profileChoice: SpaceProfileChoice
+    public var profile: UUID? {
+        if case .existing(let id) = profileChoice { return id }
+        return nil
+    }
     /// The search engine's keyword for the command bar in this space; nil follows Settings. Cra's
     /// own (#306): Arc's page has no such row.
     public var searchEngine: String?
 
-    public init(theme: SpaceTheme, profile: UUID?) {
+    public init(theme: SpaceTheme, profile: UUID?, requireChoice: Bool = false) {
         self.theme = theme
-        self.profile = profile
+        profileChoice = requireChoice ? .undecided : .existing(profile)
     }
 
     /// Arc's Create Space button is on as soon as the name has a character, and off again when it
     /// has none; an icon or a theme isn't needed. Spaces alone don't count.
     public var canCreate: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        profileChoice != .undecided && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// The name the space gets.

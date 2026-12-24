@@ -3940,7 +3940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
         var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
                     "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
-                    viaDistribution ? "Developer ID 发行构建。自动更新已关闭。" : "开发签名，尚未公证。自动更新已关闭。"]
+                    viaDistribution ? "Developer ID 发行构建。安全更新由本机更新服务管理，运行时不会强制重启。" : "开发签名，尚未公证。自动更新已关闭。"]
         alert.addButton(withTitle: "完成")
         if ViaBuild.local {
             rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")

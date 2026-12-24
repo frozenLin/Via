@@ -1,6 +1,6 @@
-# Via 0.5.0 (5) · Mac 发行与公证
+# Via · Mac 发行与公证
 
-本机开发包沿用 Apple Development。正式发行需要独立的 Developer ID Application 证书和私钥，公证还需要获授权的 Apple 开发者账号。当前工作只验证了本地检查与模拟流程，尚未提交公证，也未用真实授权验证系统 Passkeys。
+本机开发包沿用 Apple Development。正式发行需要独立的 Developer ID Application 证书和私钥，公证还需要获授权的 Apple 开发者账号。签名证书会公开其中的开发者和团队信息。发布前请分别核对应用包内容与分发范围。P8 不启用系统 Passkeys。
 
 ## 本机开发
 
@@ -10,7 +10,7 @@
 VIA_BUILD=local VIA_ENGINE=source scripts/dev.sh --stage
 ```
 
-`--stage` 只在本机私有目录创建候选包。原有 `--bundle` 仍适用于已退出的开发版或 `VIA_BUILD=test` 的隔离测试版。开发模式不声明 URL 协议，不请求浏览器 Passkeys 权限。Via 不使用上游自动更新源。
+`--stage` 只在本机私有目录创建候选包。原有 `--bundle` 仍适用于已退出的开发版或 `VIA_BUILD=test` 的隔离测试版。它与更新工具共用安装锁，拒绝覆盖发行版。开发模式不声明 URL 协议，不请求浏览器 Passkeys 权限。Via 不使用上游自动更新源。
 
 ## 发行预检与签名
 
@@ -52,4 +52,4 @@ python3 -I scripts/via-release.py notarize "$APP" --submit-to-apple
 python3 -I scripts/via-release.py verify "$APP"
 ```
 
-[隔离测试](../../scripts/via-release-tests.py)可运行 `python3 -I scripts/via-release-tests.py`。测试使用内存中的策略输入与模拟工具响应，不生成证书、签名或公证票据。
+从开发版首次切入发行版请使用[一次性切换流程](UPDATES.md#首次切换到-developer-id)。[隔离测试](../../scripts/via-release-tests.py)可运行 `python3 -I scripts/via-release-tests.py`。测试使用内存中的策略输入与模拟工具响应，不生成证书、签名或公证票据。

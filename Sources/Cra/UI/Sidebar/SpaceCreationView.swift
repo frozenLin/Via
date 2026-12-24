@@ -111,7 +111,11 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         if name.stringValue != draft.title, name.currentEditor() == nil { name.stringValue = draft.title }
         iconButton.icon = draft.icon
         create.isOn = draft.canCreate
-        pill.title = store.profileName(draft.profile)
+        switch draft.profileChoice {
+        case .undecided: pill.title = "请选择"
+        case .new: pill.title = "独立登录"
+        case .existing(let id): pill.title = (ViaBuild.enabled ? "共享 · " : "") + store.profileName(id)
+        }
         let engines = engineChoices(for: draft)
         enginePill.title = draft.searchEngine.flatMap { k in engines.choices.first { $0.keyword == k }?.name } ?? L10n.tr("Default (\(engines.defaultName))")
         needsLayout = true
@@ -155,7 +159,8 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         super.layout()
         // Arc's three layouts by the sidebar's width (SpaceCreationLayout.Density).
         let density = SpaceCreationLayout.Density(sidebarWidth: bounds.width)
-        if subtitle.stringValue != density.subtitle { subtitle.stringValue = density.subtitle }
+        let caption = ViaBuild.enabled ? "选择共享已有登录\n或新建独立 Profile" : density.subtitle
+        if subtitle.stringValue != caption { subtitle.stringValue = caption }
         subtitle.maximumNumberOfLines = density == .wide ? 2 : 4
         let room = NSRect(x: 0, y: 0, width: max(0, bounds.width - 2 * SpaceCreationLayout.inset), height: 400)
         let tall = subtitle.cell?.cellSize(forBounds: room).height ?? 2 * SpaceCreationLayout.subtitleLine
@@ -225,7 +230,11 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) { actions.commitSpaceCreation(); return true }
+        if selector == #selector(NSResponder.insertNewline(_:)) {
+            if ui.spaceCreation?.profileChoice == .undecided { showProfileMenu() }
+            else { actions.commitSpaceCreation() }
+            return true
+        }
         if selector == #selector(NSResponder.cancelOperation(_:)) { actions.cancelSpaceCreation(); return true }
         return false
     }
@@ -269,28 +278,34 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
     private func showProfileMenu() {
         actions.closeCreationPanels()
         let menu = NSMenu()
-        let current = ui.spaceCreation?.profile
+        let current = ui.spaceCreation?.profileChoice
         func item(_ title: String, _ id: UUID?) -> NSMenuItem {
-            let i = NSMenuItem(title: title, action: #selector(pickProfile(_:)), keyEquivalent: "")
+            let label = ViaBuild.enabled ? "共享登录 · " + title : title
+            let i = NSMenuItem(title: label, action: #selector(pickProfile(_:)), keyEquivalent: "")
             i.target = self
             i.representedObject = id
-            i.state = id == current ? .on : .off
+            i.state = .existing(id) == current ? .on : .off
             return i
         }
         menu.addItem(item(store.profileName(nil), nil))
         for p in store.profiles { menu.addItem(item(p.name, p.id)) }
         menu.addItem(.separator())
-        let new = NSMenuItem(title: L10n.tr("New Profile…"), action: #selector(newProfile), keyEquivalent: "")
+        let new = NSMenuItem(title: ViaBuild.enabled ? "独立登录 · 新建同名 Profile" : L10n.tr("New Profile…"),
+                             action: #selector(newProfile), keyEquivalent: "")
+        new.state = current == .new ? .on : .off
         new.target = self
         menu.addItem(new)
         menu.popUp(positioning: nil, at: NSPoint(x: pill.frame.minX, y: pill.frame.maxY + 4), in: profileRow)
     }
 
     @objc private func pickProfile(_ sender: NSMenuItem) {
-        ui.spaceCreation?.profile = sender.representedObject as? UUID
+        ui.spaceCreation?.profileChoice = .existing(sender.representedObject as? UUID)
     }
 
-    @objc private func newProfile() { actions.newProfileForCreation() }
+    @objc private func newProfile() {
+        if ViaBuild.enabled { ui.spaceCreation?.profileChoice = .new }
+        else { actions.newProfileForCreation() }
+    }
 
     // MARK: The search engine (Cra's own, #306)
 

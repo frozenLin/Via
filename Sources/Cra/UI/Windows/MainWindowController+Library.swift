@@ -1272,7 +1272,8 @@ extension MainWindowController {
         let origin = focusedSpaceID
         // Arc starts the page on the profile of the space it was opened from.
         var draft = SpaceCreationDraft(theme: SpaceColorPresets.newSpaceTheme(),
-                                       profile: SpaceProfiles.forNewSpace(from: store.focusedSpace, profiles: store.profiles))
+                                       profile: SpaceProfiles.forNewSpace(from: store.focusedSpace, profiles: store.profiles),
+                                       requireChoice: ViaBuild.enabled)
         if ViaAppearancePreferences.enabled { draft.icon = store.newSpaceIcon }
         creationOrigin = origin
         creationDone = created
@@ -1397,16 +1398,18 @@ extension MainWindowController {
     /// space was made as its page was left, makes nothing: not a page opened since.
     private func finishSpaceCreation(_ commit: UUID, focus: Bool = true) {
         guard commit == creationCommit, let draft = sidebarUI.spaceCreation, let origin = creationOrigin else { return }
+        guard draft.canCreate, draft.profileChoice.isAvailable(in: store.profiles) else { return cancelSpaceCreation() }
         let done = creationDone
         creationCommit = nil
         store.endThemePreview(forSpace: origin, keep: false)
         creationOrigin = nil
         creationDone = nil
-        let inherited = ViaAppearancePreferences.enabled ? store.viaProfileTheme(draft.profile) : draft.theme
+        let profileID = draft.profileChoice == .new ? store.createProfile(name: draft.createdTitle).id : draft.profile
+        let inherited = ViaAppearancePreferences.enabled ? store.viaProfileTheme(profileID) : draft.theme
         let id = store.createSpace(title: draft.createdTitle, chosenIcon: draft.icon,
                                    tintsIconImage: draft.icon.image.map(SpaceIconImage.tintsByDefault) ?? false,
                                    theme: draft.themeChosen ? draft.theme : inherited, focus: false).id
-        if let profile = draft.profile { store.setProfile(profile, forSpace: id) }
+        if let profileID { store.setProfile(profileID, forSpace: id) }
         if ViaAppearancePreferences.enabled, draft.themeChosen, var s = store.space(id) {
             store.viaDetach(id, previous: inherited)
             s.theme = draft.theme
@@ -1418,7 +1421,7 @@ extension MainWindowController {
         store.windowsMakingSpace.remove(windowID)
         sidebarUI.spaceCreation = nil
         if !focus { currentBrowser?.setFocused(true) }
-        CraLog.note("space creation made \"\(draft.createdTitle)\" on \(draft.profile == nil ? "Default" : "a profile"), theme \(draft.themeChosen ? "chosen" : "as opened"), search \(store.space(id)?.searchEngine ?? "default")")
+        CraLog.note("space creation made \"\(draft.createdTitle)\" on \(profileID == nil ? "Default" : "a profile"), theme \(draft.themeChosen ? "chosen" : "as opened"), search \(store.space(id)?.searchEngine ?? "default")")
         done?(id)
     }
 
@@ -1442,7 +1445,8 @@ extension MainWindowController {
             }
         case "profile":
             let n = Int(parts.count > 1 ? parts[1] : "") ?? -1
-            sidebarUI.spaceCreation?.profile = store.profiles.indices.contains(n) ? store.profiles[n].id : nil
+            sidebarUI.spaceCreation?.profileChoice = .existing(store.profiles.indices.contains(n) ? store.profiles[n].id : nil)
+        case "independent" where ViaBuild.testing: sidebarUI.spaceCreation?.profileChoice = .new
         case "engine": sidebarUI.spaceCreation?.searchEngine = parts.count > 1 && !parts[1].isEmpty ? parts[1] : nil
         case "create": commitSpaceCreation()
         case "cancel": cancelSpaceCreation()

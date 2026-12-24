@@ -9,6 +9,26 @@ struct SpaceCreationTests {
         SpaceCreationDraft(theme: SpaceColorPresets.newSpaceTheme(index: 0), profile: nil)
     }
 
+    @Test func explicitChoiceDistinguishesDefaultFromUndecidedAndIndependent() {
+        let work = BrowserProfile(id: UUID(), name: "Work")
+        var d = SpaceCreationDraft(theme: draft().theme, profile: work.id, requireChoice: true)
+        d.title = "Project"
+        #expect(!d.canCreate && d.profileChoice == .undecided)
+        d.profileChoice = .existing(nil)
+        #expect(d.canCreate && d.profile == nil)
+        #expect(d.profileChoice.isAvailable(in: []))
+        d.profileChoice = .existing(work.id)
+        #expect(d.canCreate && d.profile == work.id)
+        #expect(d.profileChoice.isAvailable(in: [work]))
+        #expect(!d.profileChoice.isAvailable(in: [work, work]))
+        #expect(!d.profileChoice.isAvailable(in: []))
+        d.profileChoice = .new
+        #expect(d.canCreate && d.profile == nil && d.profileChoice.isAvailable(in: []))
+        d.title = "   "
+        #expect(!d.canCreate)
+        #expect(!SpaceProfileChoice.undecided.isAvailable(in: [work]))
+    }
+
     @Test func createSpaceIsOnAsSoonAsTheNameHasACharacter() {
         var d = draft()
         #expect(!d.canCreate)

@@ -1,6 +1,6 @@
 # Via 安全更新
 
-P4 提供本机验包与手动更新。目标固定为仓库的 `build/Via.app`，信任起点是已知可信的本机源码版 Via 和当前仓库里的更新工具。没有下载、自动安装或后台轮询。先在仓库根目录执行只读核验。
+本机验包与手动安装的目标固定为仓库的 `build/Via.app`，信任起点是已知可信的本机源码版 Via 和当前仓库里的更新工具。[每日检查和自动安装](SECURITY-UPDATE-CHECKS.md)需要单独注册。先在仓库根目录执行只读核验。
 
 ```sh
 python3 -I scripts/via-update.py inspect
@@ -16,7 +16,18 @@ python3 -I scripts/via-update.py check "$NEW_APP"
 - 开发签名只接受本机开发链。发行版另经 [发行验证器](../../scripts/via-release.py) 检查 Developer ID、公证票据及平台策略。macOS 的发行验证可能联网。普通更新不允许切换通道、轮换证书或新增 Passkeys 等权限，这些变化要先单独验证授权和资料迁移。
 - 拒绝外部链接、特殊文件、共享硬链接、权限过宽和带根隔离标志的包。安装只交换 `Contents`，无法继承外来包根目录上的隔离标志。请保留系统隔离保护，通过正常的 macOS 分发流程处理此类包。
 
-## 明确安装
+## 首次切换到 Developer ID
+
+只适用于已安装的开发版与更高版本的同团队公证版。普通 `check`、`install` 和后台任务均会拒绝跨通道更新。先按[发行说明](RELEASE.md)完成隔离演练、签名、公证和票据验证。保留原开发版副本并完全退出 Via，执行[加密备份与恢复演练](RECOVERY.md)。保留发行预检时选定的 `VIA_SIGN_IDENTITY`，再执行一次以下命令。
+
+```sh
+python3 -IB scripts/via-update.py adopt "$NEW_APP"
+python3 -IB scripts/via-update.py inspect
+```
+
+工具核对所选证书、同一团队、各架构权限和引擎，并在交换前启动暂存副本的 `--via-verify-storage`。它只验证已有钥匙串项目和本机资料绑定，不启动浏览器、不创建新密钥、不接管残留的 Chromium 锁。macOS 可能要求本人确认钥匙串访问。拒绝、超时或绑定不匹配会中止安装，请保留原资料、旧应用和钥匙串项目。校验通过只能证明资料绑定可用，无法代替重启后的实际填充验证或保证网站会话不过期。
+
+## 同通道安装
 
 先备份资料，完全退出 Via 及其辅助进程。在安装期间不要重新打开 Via 或同时运行打包工具。核对版本后执行。
 

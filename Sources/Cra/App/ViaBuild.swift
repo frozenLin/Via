@@ -5,6 +5,7 @@ enum ViaBuild {
     static let local = Bundle.main.bundleIdentifier == "com.leyontech.via"
     static let testing = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
     static let enabled = local || testing
+    static let verifyingStorage = CommandLine.arguments.dropFirst().elementsEqual([ViaLaunch.verifyStorage])
     // Only the isolated, signed command harness can request a background run
     // without visible windows. Screenshot and interactive tests stay unchanged.
     static let quietTest: Bool = {
@@ -26,6 +27,7 @@ enum ViaBuild {
         let home = URL(fileURLWithPath: String(cString: user.pointee.pw_dir), isDirectory: true)
         let personal = home.appendingPathComponent("Library/Application Support/Via", isDirectory: true)
         if !enabled {
+            guard !verifyingStorage else { refuse("此构建不能验证 Via 资料。") }
             // A dev shell or a web-app launcher can point the old build at a custom folder.
             let launched = WebAppLaunch.dataFolder(arguments: CommandLine.arguments, environment: env,
                                                   defaultFolder: AppPaths.defaultSupportDir.path)
@@ -72,12 +74,18 @@ enum ViaBuild {
             let fd = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
             guard fd >= 0 else { refuse("无法访问专用网络过滤目录。") }
             close(fd)
-        } else if !ViaLaunch.permits(args, testing: testing) || env["CHROME_USER_DATA_DIR"] != nil {
+        } else if !ViaLaunch.permits(args, testing: testing,
+                                     distribution: local && Bundle.main.object(forInfoDictionaryKey: "ViaDistribution") as? Bool == true)
+                    || env["CHROME_USER_DATA_DIR"] != nil {
             refuse("请直接打开 Via.app，当前启动参数不受支持。")
         }
         let id = testing ? "com.leyontech.via.test" : "com.leyontech.via"
         var app:SecCode?, requirement:SecRequirement?
-        let policy = "anchor apple generic and identifier \"\(id)\""
+        var policy = "anchor apple generic and identifier \"\(id)\""
+        if verifyingStorage && local {
+            policy += " and certificate 1[field.1.2.840.113635.100.6.2.6] exists"
+                    + " and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
+        }
         guard SecCodeCopySelf([], &app) == errSecSuccess, let app,
               SecRequirementCreateWithString(policy as CFString, [], &requirement) == errSecSuccess,
               SecCodeCheckValidity(app, [], requirement) == errSecSuccess else {

@@ -2231,12 +2231,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         let view = SpaceEditorView(profiles: store.profiles, defaultProfileName: store.profileName(nil), initialProfile: initialProfile, searchEngines: engines,
                                    defaultEngineName: defaultEngine.name, initialIcon: store.newSpaceIcon,
                                    onSave: { [weak panel] title, icon, theme, profile, newName, searchEngine in
+            guard profile.isAvailable(in: store.profiles) else {
+                if let panel { window.endSheet(panel) }
+                return
+            }
             let id = store.createSpace(title: title, chosenIcon: icon,
                                        tintsIconImage: icon.image.map(SpaceIconImage.tintsByDefault) ?? false, theme: theme).id
-            switch profile {
-            case .existing(let p): store.setProfile(p, forSpace: id)
-            case .new: store.setProfile(store.createProfile(name: newName).id, forSpace: id)
-            }
+            if case .existing(let p) = profile { store.setProfile(p, forSpace: id) }
+            if profile == .new { store.setProfile(store.createProfile(name: newName).id, forSpace: id) }
             store.setSearchEngine(searchEngine, forSpace: id)
             if let panel { window.endSheet(panel) }
             created?(id)

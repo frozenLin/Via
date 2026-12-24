@@ -6,6 +6,7 @@ import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
+import plistlib
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -32,6 +33,18 @@ class PolicyTests(unittest.TestCase):
                        dict(permissions={"Via": b"camera", "helper": b"location"})]:
             with self.subTest(keys=list(change)), self.assertRaises(update.Refusal):
                 update.compare(old, replace(new, **change))
+
+    def test_developer_id_adoption_is_one_way_and_explicit(self):
+        old = record(7)
+        new = replace(record(8), distribution=True, certificate=b"id", requirement=b"release")
+        update.compare(old, new, adopt=True)
+        for a, b in [(old, record(8)), (new, old), (new, new), (old, replace(new, team=b"other")),
+                     (old, replace(new, number=7)), (old, replace(new, permissions={})),
+                     (old, replace(new, engine=(158, 1, 2, 3)))]:
+            with self.assertRaises(update.Refusal):
+                update.compare(a, b, adopt=True)
+        with self.assertRaises(update.Refusal):
+            update.compare(old, new)
 
     def test_reject_truncated_or_non_numeric_version(self):
         for raw in ["1.2", "1.2.3.4", "0.0.x", "1.2.3 beta", "01.2.3", 123, True, "１.2.3"]:
@@ -147,6 +160,25 @@ class StagingTests(unittest.TestCase):
     def read(self, app):
         return record(int((app / "Contents/version").read_text()))
 
+    def test_development_packaging_cannot_cross_release_channel(self):
+        staged = self.build / ".via-stage.test/Via.app"
+        staged.parent.mkdir()
+        self.incoming.rename(staged)
+        def channel(app, release):
+            path = app / "Contents/Info.plist"
+            path.write_bytes(plistlib.dumps({"ViaDistribution": True} if release else {}))
+        for existing, incoming in [(True, False), (False, True)]:
+            channel(self.live, existing)
+            channel(staged, incoming)
+            with self.assertRaises(ValueError):
+                update.via_install.install_development(staged)
+            self.assertEqual(self.read(self.live), record(3))
+        channel(staged, False)
+        with update.via_install.installation_lock(), self.assertRaises(BlockingIOError):
+            update.via_install.install_development(staged)
+        update.via_install.install_development(staged)
+        self.assertEqual(self.read(self.live), record(4))
+
     def test_install_keeps_parent_and_does_not_consume_input(self):
         inode = self.live.stat().st_ino
         update.install(self.incoming)
@@ -161,6 +193,24 @@ class StagingTests(unittest.TestCase):
             with self.assertRaises(update.Refusal):
                 update.install(self.incoming)
             self.assertEqual(self.read(self.live), record(3))
+
+    def test_denied_keychain_check_never_swaps_or_consumes_a_candidate(self):
+        def signed(app):
+            result = self.read(app)
+            return replace(result, distribution=result.number == 4)
+        self.verify.side_effect = signed
+        with patch.object(update, "verify_transition", side_effect=update.Refusal("not authorized")) as probe:
+            with self.assertRaises(update.Refusal):
+                update.install(self.incoming, adopt=True)
+            probe.assert_called_once()
+        self.assertEqual(self.read(self.live), record(3))
+        self.assertEqual(self.read(self.incoming), record(4))
+        self.assertFalse(list(self.build.glob(".via-stage.*")))
+
+    def test_automatic_install_cannot_substitute_another_candidate(self):
+        with self.assertRaises(update.Refusal):
+            update.install(self.incoming, expected=record(5))
+        self.assertEqual(self.read(self.live), record(3))
 
     def test_bad_copy_is_never_installed(self):
         def reject_stage(app):

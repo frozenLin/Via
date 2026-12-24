@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// The profile picked for a space: Default (nil), an existing one, or a new one to make.
-enum SpaceProfileChoice: Hashable {
-    case existing(UUID?)
-    case new
-}
-
 /// A new space in a window with no spaces of its own (incognito, Blank): name, icon, profile and, beside them,
 /// Arc's theme editor (the same card Edit Theme Color… opens: pad, presets, intensity, grain, Auto / Light /
 /// Dark). Other windows make a space on Arc's Create a Space page, and edit one from its menu.
@@ -43,7 +37,7 @@ struct SpaceEditorView: View {
         self.defaultEngineName = defaultEngineName
         self.searchEngines = searchEngines
         _searchEngine = State(initialValue: "")
-        _profile = State(initialValue: .existing(initialProfile))
+        _profile = State(initialValue: ViaBuild.enabled ? .undecided : .existing(initialProfile))
         self.onSave = onSave
         self.onCancel = onCancel
         _title = State(initialValue: "")
@@ -84,7 +78,7 @@ struct SpaceEditorView: View {
                     onSave(title.isEmpty ? L10n.tr("Space") : title, icon, theme, profile, trimmedProfileName, searchEngine.isEmpty ? nil : searchEngine)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || (profile == .new && trimmedProfileName.isEmpty))
+                .disabled(profile == .undecided || title.trimmingCharacters(in: .whitespaces).isEmpty || (profile == .new && trimmedProfileName.isEmpty))
             }
         }
         .padding(20)
@@ -157,10 +151,15 @@ struct SpaceEditorView: View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 6) {
                 Picker(L10n.tr("Profile"), selection: $profile) {
-                    Text(defaultProfileName).tag(SpaceProfileChoice.existing(nil))
-                    ForEach(profiles) { p in Text(p.name).tag(SpaceProfileChoice.existing(p.id)) }
+                    if ViaBuild.enabled {
+                        Text("选择登录方式").tag(SpaceProfileChoice.undecided)
+                    }
+                    Text(ViaBuild.enabled ? "共享 · " + defaultProfileName : defaultProfileName).tag(SpaceProfileChoice.existing(nil))
+                    ForEach(profiles) { p in
+                        Text(ViaBuild.enabled ? "共享 · " + p.name : p.name).tag(SpaceProfileChoice.existing(p.id))
+                    }
                     Divider()
-                    Text(L10n.tr("New Profile…")).tag(SpaceProfileChoice.new)
+                    Text(ViaBuild.enabled ? "独立 · 新建 Profile" : L10n.tr("New Profile…")).tag(SpaceProfileChoice.new)
                 }
                 if profile == .new {
                     TextField(L10n.tr("Profile name"), text: $newProfileName).textFieldStyle(.roundedBorder)
@@ -188,6 +187,7 @@ struct SpaceEditorView: View {
     }
 
     private var profileNote: String {
+        if ViaBuild.enabled { return "共享会沿用所选 Profile 的登录、密码和历史。独立将从未登录状态开始。" }
         if profile == .new {
             return L10n.tr("This Space will start fresh in your brand new Profile, signed out of every website.")
         }

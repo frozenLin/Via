@@ -4,7 +4,10 @@ import Foundation
 
 /// The app and the filter helper validate paths before AppPaths creates or resolves them.
 public enum ViaLaunch {
-    public static func permits(_ arguments: [String], testing: Bool) -> Bool {
+    public static let verifyStorage = "--via-verify-storage"
+
+    public static func permits(_ arguments: [String], testing: Bool, distribution: Bool = false) -> Bool {
+        if arguments == [verifyStorage] { return testing || distribution }
         if !testing {
             return arguments.isEmpty || (arguments.count == 1 && arguments[0].wholeMatch(of: #/-psn_[0-9]+_[0-9]+/#) != nil)
         }
@@ -50,13 +53,14 @@ public final class ViaStorage {
 
     /// Use the directory descriptor for all operations on the binding. The callback
     /// may provision a Keychain item only if this is a new, unbound workspace.
-    public static func open(_ folder: URL, testing: Bool, binding: (Bool) -> Data?) -> ViaStorage? {
+    public static func open(_ folder: URL, testing: Bool, verifyOnly: Bool = false,
+                            binding: (Bool) -> Data?) -> ViaStorage? {
         let parent = Darwin.open(folder.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
         guard parent >= 0 else { return nil }
         defer { close(parent) }
         let name = folder.lastPathComponent
         guard !name.isEmpty, name != ".", name != "..", name != "/",
-              mkdirat(parent, name, 0o700) == 0 || errno == EEXIST else { return nil }
+              verifyOnly || mkdirat(parent, name, 0o700) == 0 || errno == EEXIST else { return nil }
         let fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { return nil }
         let storage = ViaStorage(fd)
@@ -70,9 +74,9 @@ public final class ViaStorage {
                 guard isPrivate(existing), existing.st_size == 32 else { return nil }
             } else {
                 // The harness can seed JSON fixtures, never an existing Chromium database.
-                guard testing || files.isEmpty, try item(fd, "Chromium") == nil else { return nil }
+                guard !verifyOnly, testing || files.isEmpty, try item(fd, "Chromium") == nil else { return nil }
             }
-            guard try checkContents(fd, folder: folder, files: files),
+            guard try checkContents(fd, folder: folder, files: files, verifyOnly: verifyOnly),
                   let data = binding(existing == nil), data.count == 32,
                   storage.verify(data, create: existing == nil) else { return nil }
             // Browser APIs accept paths. Verify we still own that exact directory.
@@ -98,15 +102,17 @@ public final class ViaStorage {
         throw CocoaError(.fileReadNoPermission)
     }
 
-    private static func checkContents(_ root: Int32, folder: URL, files: [String]) throws -> Bool {
+    private static func checkContents(_ root: Int32, folder: URL, files: [String], verifyOnly: Bool) throws -> Bool {
         for name in files where name.hasSuffix(".json") || name.hasSuffix(".json.bak") {
             guard let info = try item(root, name), isPrivate(info) else { return false }
         }
-        guard let chromium = try item(root, "Chromium") else { return true }
+        guard let chromium = try item(root, "Chromium") else { return !verifyOnly }
         guard isPrivate(chromium, directory: true) else { return false }
         let directory = openat(root, "Chromium", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard directory >= 0 else { return false }
         defer { close(directory) }
+        // An upgrade probe cannot reclaim even a stale Chromium lock.
+        if verifyOnly, try item(directory, "SingletonLock") != nil { return false }
         if let state = try item(directory, "Local State"), !isPrivate(state) { return false }
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("Chromium").path)
         for name in names where ChromiumProfileFolder.holdsSiteData(name.capitalized) {

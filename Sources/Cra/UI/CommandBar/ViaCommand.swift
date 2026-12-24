@@ -21,14 +21,30 @@ enum ViaCommand: String {
         result.items.insert(contentsOf: rows, at: keepFirst && !result.items.isEmpty ? 1 : 0)
     }
 
-    // ScreenCaptureKit samples of the blue profile in Display P3.
-    static func blueProfile(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
+    // Display P3 samples of the two measured Dia presets. Keep custom tints untouched.
+    static func p3(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
         NSColor(displayP3Red: r / 255, green: g / 255, blue: b / 255, alpha: 1)
     }
 
+    struct Swatch {
+        let panel, search, chat: NSColor
+
+        init?(_ theme: SpaceTheme?) {
+            if theme?.colors == ViaPalette.reference.colors {
+                panel = ViaCommand.p3(43, 70, 87)
+                search = ViaCommand.p3(88, 112, 129)
+                chat = ViaCommand.p3(21, 98, 138)
+            } else if theme?.colors == ViaPalette.swatches[0].colors {
+                panel = ViaCommand.p3(45, 45, 45)
+                search = ViaCommand.p3(75, 75, 75)
+                chat = ViaCommand.p3(99, 103, 110)
+            } else { return nil }
+        }
+    }
+
     @MainActor
-    func selection(dark: Bool, referenceBlue: Bool, theme: NSColor) -> NSColor {
-        if referenceBlue { return self == .search ? Self.blueProfile(88, 112, 129) : Self.blueProfile(21, 98, 138) }
+    func selection(dark: Bool, swatch: Swatch?, theme: NSColor) -> NSColor {
+        if let swatch { return self == .search ? swatch.search : swatch.chat }
         switch self {
         case .search: return dark ? NSColor.white.withAlphaComponent(0.21) : NSColor.black.withAlphaComponent(0.09)
         case .chat: return theme.blended(withFraction: 0.60, of: NSColor(hex: "#15628A")) ?? theme

@@ -1059,6 +1059,12 @@ final class SidebarTopBarView: NSView {
 
     /// Scenarios (#648): a press on the row's "back", "forward" or "reload", as a click on it does.
     func debugPressAddressRow(_ key: String) -> Bool {
+        if ViaBuild.testing, key.hasPrefix("viaSpace"), let position = Int(key.dropFirst(8)), position > 0 {
+            guard let button = buttons["profiles"], !button.isHiddenOrHasHiddenAncestor,
+                  let menu = viaSpaceMenu(), let index = menu.items.firstIndex(where: { $0.tag == position }) else { return false }
+            menu.performActionForItem(at: index)
+            return true
+        }
         guard let b = buttons[key] ?? buttons["n" + key], b.enabled else { return false }
         b.action()
         return true
@@ -1208,12 +1214,7 @@ final class SidebarTopBarView: NSView {
             if let spin = refresh.spin { buttons["reload"]?.spin(spin); debugRefreshSpins.append("\(spin)") }
         } else if !compact {
             // Dia puts profile and search beside the toggle when navigation is on the page.
-            let privateWindow = ui.isIncognito
-            shown.append(button("profiles", symbol: privateWindow ? "eye.slash" : "person.fill",
-                                help: L10n.tr("Manage Spaces"), size: 26, height: 26,
-                                iconSize: privateWindow ? 14 : 12, active: active) { [weak self] in
-                self?.actions.manageSpaces()
-            })
+            shown.append(profileButton(active: active))
             shown.append(button("search", symbol: "magnifyingglass", help: L10n.tr("Open Command Bar"),
                                 size: 26, height: 26, iconSize: 13, active: active) { [weak self] in
                 self?.actions.openCommandBar(.newTab)
@@ -1489,6 +1490,73 @@ final class SidebarTopBarView: NSView {
     var debugMenus: (bar: [String], field: [String]) {
         func rows(_ m: NSMenu?) -> [String] { m?.items.map { $0.isSeparatorItem ? "|" : $0.title } ?? [] }
         return (rows(spaceMenu()), rows(pill.contextMenu()))
+    }
+}
+
+private extension SidebarTopBarView {
+    var canSwitchViaSpace: Bool {
+        ViaBuild.enabled && !ui.isIncognito && store.window(ui.windowID).id == ui.windowID
+            && !store.isStandalone(window: ui.windowID) && ui.spaceCreation == nil
+    }
+
+    func profileColor(_ id: UUID?) -> NSColor {
+        let palette = ViaPalette(store.viaProfileTheme(id))
+        return NSColor(hex: palette.chip.map { ViaPalette.chips[$0] } ?? palette.start)
+    }
+
+    func profileButton(active: Bool) -> SidebarGlyphButton {
+        let available = canSwitchViaSpace
+        let profile = available ? store.focusedSpace(window: ui.windowID).profileID : nil
+        let label = available ? "切换空间 · " + store.profileName(profile) : L10n.tr("Manage Spaces")
+        let symbol = available ? "person.crop.circle.fill" : (ui.isIncognito ? "eye.slash" : "person.fill")
+        let control = button("profiles", symbol: symbol, help: label, size: 26, height: 26,
+                             iconSize: available ? 17 : (ui.isIncognito ? 14 : 12), active: active,
+                             enabled: available || !ViaBuild.enabled) { [weak self] in
+            guard let self else { return }
+            guard ViaBuild.enabled else { return actions.manageSpaces() }
+            guard let button = buttons["profiles"], let menu = viaSpaceMenu() else { return }
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.isFlipped ? button.bounds.maxY : 0), in: button)
+        }
+        if ViaBuild.enabled {
+            control.exposeAsButton(available ? label : "当前窗口不可切换空间")
+            control.tint = available ? profileColor(profile).blended(withFraction: colors.isDark ? 0.48 : 0.25,
+                                                                     of: colors.isDark ? .white : .black) : nil
+        }
+        return control
+    }
+
+    func viaSpaceMenu() -> NSMenu? {
+        guard canSwitchViaSpace else { return nil }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let groups = ViaSpaceMenu.groups(spaces: store.orderedSpaces, profiles: store.profiles)
+        let titles = groups.map { SpaceMenuTitle.plain(store.profileName($0.profile)).title }
+        for (group, title) in zip(groups, ViaSpaceMenu.labels(titles)) {
+            if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+            let header = NSMenuItem.sectionHeader(title: title)
+            let ink = NSImage.SymbolConfiguration(paletteColors: [profileColor(group.profile)])
+            header.setVisibleImage(NSImage(systemSymbolName: "person.crop.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(ink))
+            menu.addItem(header)
+            let titles = group.rows.map { SpaceMenuTitle.plain(store.space($0.spaceID)?.title ?? "").title }
+            for (row, label) in zip(group.rows, ViaSpaceMenu.labels(titles)) {
+                guard let space = store.space(row.spaceID), !store.isStandalone(space: space.id) else { continue }
+                let current = store.focusedSpaceID(window: ui.windowID) == space.id
+                let item = MenuItems.add(menu, space: space, on: current) { [weak self] in
+                    guard let self, canSwitchViaSpace, let target = store.space(row.spaceID),
+                          target.profileID == group.profile else { return }
+                    store.focusSpace(target.id, window: ui.windowID)
+                }
+                item.title = label
+                item.tag = row.position
+                if let shortcut = row.shortcutID { item.showShortcut(of: shortcut) }
+            }
+        }
+        menu.addItem(.separator())
+        MenuItems.add(menu, action: "newSpace", title: "新建空间…") { [weak self] in self?.actions.newSpace() }
+        MenuItems.add(menu, action: "manageSpaces", title: "管理空间…") { [weak self] in self?.actions.manageSpaces() }
+        MenuItems.add(menu, "管理 Profile…") { (NSApp.delegate as? AppDelegate)?.showSettingsWindow(on: SettingsPlace(.profiles)) }
+        return menu
     }
 }
 

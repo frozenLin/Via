@@ -367,10 +367,9 @@ final class CommandBarView: NSView {
         // Window's card bar stays Little Arc's opaque one.
         let glassy = c.liquidGlass && card == nil
         let panel = glassy ? CommandBarTones.glassPanel(dark: dark) : CommandBarTones.panel(dark: dark)
-        // Measured on Dia's dark blue profile. Leave custom glass and private palettes alone.
-        let referenceBlue = c.viaShortcut && dark && !glassy && c.theme?.colors == ViaPalette.reference.colors
-            && !c.store.window().isIncognito
-        tint.layer?.backgroundColor = (referenceBlue ? ViaCommand.blueProfile(43, 70, 87) : Self.ink(panel.rgb, panel.alpha)).cgColor
+        let swatch = c.viaShortcut && dark && !glassy && !c.store.window().isIncognito
+            ? ViaCommand.Swatch(c.theme) : nil
+        tint.layer?.backgroundColor = (swatch?.panel ?? Self.ink(panel.rgb, panel.alpha)).cgColor
         if glassy {
             glass.show(in: self, opacity: 1, dark: dark, cornerRadius: compact ? CGFloat(SidebarAddressPanel.cornerRadius) : panelRadius,
                        regular: CommandBarTones.glass == .regular)
@@ -552,7 +551,7 @@ final class CommandBarView: NSView {
             default: space = nil
             }
             r.onGlass = glassy
-            let rowColor = ViaCommand(rawValue: s.id)?.selection(dark: dark, referenceBlue: referenceBlue, theme: highlight)
+            let rowColor = ViaCommand(rawValue: s.id)?.selection(dark: dark, swatch: swatch, theme: highlight)
             r.show(s, icon: icon, selected: i == c.selectedIndex, highlight: rowColor ?? highlight,
                    space: space,
                    dark: dark, compact: compact, deletable: c.canDelete(row: i))

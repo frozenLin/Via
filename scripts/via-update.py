@@ -2,7 +2,6 @@
 """Audit a signed Via application or install an explicit local update while Via is closed."""
 import argparse
 from dataclasses import dataclass
-import fcntl
 import hashlib
 import http.client
 import json
@@ -199,10 +198,15 @@ def inspect_app(app):
     return Build(v, number, chromium, revision, distribution, cert, dr, team, rights, hashes)
 
 
-def compare(old, new):
-    require(new.distribution == old.distribution, "Cannot change signing channel")
-    require(new.team == old.team and new.certificate == old.certificate and new.requirement == old.requirement,
-            "Signer or designated requirement changed")
+def compare(old, new, *, adopt=False):
+    require(new.team == old.team, "Signing team changed")
+    if adopt:
+        require(not old.distribution and new.distribution and new.version > old.version,
+                "Adoption requires a newer notarized Via and a local development installation")
+    else:
+        require(new.distribution == old.distribution, "Cannot change signing channel")
+        require(new.certificate == old.certificate and new.requirement == old.requirement,
+                "Signer or designated requirement changed")
     require(new.permissions == old.permissions, "Executable inventory or entitlements changed")
     require(new.number > old.number and new.version >= old.version, "Require a newer Via build")
     require(new.engine > old.engine or (new.engine == old.engine and new.revision == old.revision),
@@ -216,17 +220,27 @@ def require_idle():
             "Quit Via and its helpers before installing")
 
 
-def install(candidate):
+def verify_transition(app):
+    # inspect_app already verified the notarization ticket. Also pin the Developer ID
+    # selected for this one-time adoption, then ask this exact binary to verify its key.
+    run(sys.executable, "-I", Path(__file__).with_name("via-release.py"), "signed", app)
+    result = subprocess.run([app / "Contents/MacOS/Via", "--via-verify-storage"], cwd="/",
+                            env={"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}, capture_output=True,
+                            stdin=subprocess.DEVNULL, timeout=300)
+    require(result.returncode == 0, "Existing storage could not be verified; original app retained")
+
+
+def install(candidate, *, adopt=False, expected=None):
     parent = via_install.BUILD
     require(parent.resolve() == parent and parent.stat().st_uid == os.getuid()
             and not parent.stat().st_mode & 0o022, "Untrusted installation directory")
-    fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with via_install.installation_lock():
         require_idle()
         current = parent / "Via.app"
         old, new = inspect_app(current), inspect_app(candidate)
-        compare(old, new)
+        require(expected is None or (not adopt and old.distribution and new == expected),
+                "Automatic update candidate changed or channel is ineligible")
+        compare(old, new, adopt=adopt)
         stage = Path(tempfile.mkdtemp(prefix=".via-stage.", dir=parent))
         copy = stage / "Via.app"
         safe_to_clean = True
@@ -234,6 +248,10 @@ def install(candidate):
             run("/usr/bin/ditto", candidate, copy)
             require(inspect_app(copy) == new and inspect_app(current) == old, "Build changed during staging")
             require_idle()
+            if adopt:
+                verify_transition(copy)
+                require(inspect_app(copy) == new and inspect_app(current) == old, "Build changed during verification")
+                require_idle()
             safe_to_clean = False
             try:
                 via_install.install(copy)
@@ -253,8 +271,6 @@ def install(candidate):
         finally:
             if safe_to_clean:
                 shutil.rmtree(stage)
-    finally:
-        os.close(fd)
 
 
 def serving(rows):
@@ -287,11 +303,11 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("inspect", help="Verify build/Via.app")
     commands.add_parser("stable", help="Also query the public Chrome mac_arm64 version history")
-    for action in ("check", "install"):
+    for action in ("check", "install", "adopt"):
         commands.add_parser(action).add_argument("candidate", type=Path)
     args = parser.parse_args()
-    if args.action == "install":
-        print("Installed and verified:", install(args.candidate.absolute()).summary())
+    if args.action in ("install", "adopt"):
+        print("Installed and verified:", install(args.candidate.absolute(), adopt=args.action == "adopt").summary())
         return 0
     old = inspect_app(via_install.BUILD / "Via.app")
     print("Installed:", old.summary())

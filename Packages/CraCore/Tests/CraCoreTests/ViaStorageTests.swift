@@ -30,6 +30,49 @@ struct ViaStorageTests {
         let lease = ViaStorage.open(root, testing: testing) { _ in called = true; return self.binding }
         #expect(lease == nil)
         #expect(!called)
+        #expect(ViaStorage.open(root, testing: testing, verifyOnly: true) { _ in called = true; return self.binding } == nil)
+        #expect(!called)
+    }
+
+    @Test func verificationNeverProvisionsOrRepairs() throws {
+        try fixture { root in
+            var requests = [Bool]()
+            func verify(_ reply: Data?) -> Bool {
+                ViaStorage.open(root, testing: true, verifyOnly: true) { requests.append($0); return reply } != nil
+            }
+            #expect(!verify(binding))
+            #expect(!fm.fileExists(atPath: root.path))
+            try directory(root)
+            #expect(!verify(binding))
+            #expect(try fm.contentsOfDirectory(atPath: root.path).isEmpty)
+            let seal = root.appendingPathComponent("via-storage-v1")
+            try create(seal, data: binding)
+            #expect(!verify(binding))
+            let chromium = root.appendingPathComponent("Chromium")
+            try directory(chromium)
+            let lock = chromium.appendingPathComponent("SingletonLock")
+            try fm.createSymbolicLink(atPath: lock.path, withDestinationPath: "other-123")
+            #expect(!verify(binding))
+            try fm.removeItem(at: lock)
+            #expect(requests.isEmpty)
+            #expect(!verify(nil))
+            #expect(!verify(Data(repeating: 3, count: 32)))
+            #expect(verify(binding))
+            #expect(requests == [false, false, false])
+            #expect(try Data(contentsOf: seal) == binding)
+            #expect(try fm.contentsOfDirectory(atPath: chromium.path).isEmpty)
+        }
+    }
+
+    @Test func verificationIsAStandaloneCommand() {
+        let check = "--via-verify-storage"
+        #expect(ViaLaunch.permits([check], testing: true))
+        #expect(ViaLaunch.permits([check], testing: false, distribution: true))
+        #expect(!ViaLaunch.permits([check], testing: false))
+        for args in [[check, "/tmp"], [check, check], ["--proxy-server=test", check], [check + "=path"]] {
+            #expect(!ViaLaunch.permits(args, testing: true))
+            #expect(!ViaLaunch.permits(args, testing: false, distribution: true))
+        }
     }
 
     @Test func createsOnceLocksAndReopensP2Binding() throws {
