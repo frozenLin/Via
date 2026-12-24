@@ -38,3 +38,18 @@ Local State
 via-agent.sock
 via-storage-v1
 via-notes-*.json
+
+# Local Arc import inputs, journals and receipts
+Storable*.json
+company.thebrowser.Browser.plist
+.via-arc-snapshot.json
+History
+History-*
+History Import/
+.arc-import-rollback/
+.arc-import-staging/
+arc-origins.json
+extension-profiles.json
+Preferences
+Secure Preferences
+*.json.bak

@@ -573,6 +573,7 @@ enum ExtensionStoreMigrationTests {
     }
 
     static func main() throws {
+        try viaArcScope()
         badgeFontIsBuiltOncePerSize()
         try logoDecodesWhenFirstRead()
         try sharedExtensions()

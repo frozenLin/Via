@@ -19,8 +19,10 @@ SAMPLE = re.compile(r"(?:.*\.)?(?:example\.(?:com|net|org)|example|invalid|test|
 BLOCKED = re.compile(
     r"(^|/)(?:\.?build|vendor|node_modules|DerivedData|xcuserdata|screenshots?|evidence|"
     r"LocalPreviews|User Data|\.ssh|\.aws|\.gnupg|\.env(?:\..*)?|\.envrc|\.netrc|\.DS_Store|"
-    r"Login Data|Cookies|Local State|Web Data|History|id_rsa|id_ed25519|"
-    r"(?:sidebar|windows|history|archive|settings|passwords|credentials|secrets|via-notes-[\w-]+)\.json)(?:/|$)|"
+    r"Login Data|Cookies|Local State|Web Data|History(?:-(?:journal|wal|shm))?|id_rsa|id_ed25519|"
+    r"(?:Preferences|Secure Preferences)|extension-profiles\.json|Storable[^/]*\.json|company\.thebrowser\.Browser\.plist|\.via-arc-snapshot\.json|"
+    r"\.arc-import-(?:rollback|staging)|arc-origins\.json|History Import|"
+    r"(?:sidebar|windows|history|archive|settings|passwords|credentials|secrets|via-notes-[\w-]+)\.json)(?:\.bak)?(?:/|$)|"
     r"\.(?:app|xcarchive|dSYM|framework|keychain(?:-db)?)(?:/|$)|"
     r"\.(?:p8|p12|pem|pfx|key|cer|crt|mobileprovision|provisionprofile|keystore|kdbx|"
     r"db3?|sqlite3?|log|har|csv|dmg|pkg|zip|gz|tar|7z|pdf|png|heic|gif|webp|jpe?g|mov|mp4|"

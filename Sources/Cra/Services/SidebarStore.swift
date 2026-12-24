@@ -372,7 +372,10 @@ extension SidebarStore {
 
     private func loadInitialState(deferSecondaryLoad: Bool, secondaryLoadBarrier: (@Sendable () -> Void)?) {
         do { try ArcImportBatch.recover() }
-        catch { CraLog.fault("Arc import recovery failed: \(error.localizedDescription)") }
+        catch {
+            ArcImportBatch.stopViaOnRecoveryFailure()
+            CraLog.fault("Arc import recovery failed: \(error.localizedDescription)")
+        }
         isLoadingInitialState = true
         defer { isLoadingInitialState = false }
         // Decode archive.json, history.json, commandbar.json and the Quick Actions files concurrently while the main thread
@@ -1886,6 +1889,10 @@ extension SidebarStore {
         archiveInFront(ArchivedItem(archivedAt: clock.now, reason: .manual, sourceSpaceID: nil, wasPinned: false, item: it, fromLittleWindow: true,
                                     sourceProfile: CommandBarProfileScope.key(profile)))
         touch()
+    }
+
+    func markImportedLittleWindow(at index: Int) {
+        if archive[index].fromLittleWindow != true { archive[index].fromLittleWindow = true }
     }
 
     func appendArchived(_ entry: ArchivedItem) { appendArchived(contentsOf: [entry]) }

@@ -215,6 +215,46 @@ extension ExtensionStore {
         try saveProfiles(scopes)
     }
 
+    /// Via imports into a new folder only. Publish the explicit scope before the copy
+    /// becomes visible to loadList, which treats a missing scope as every profile.
+    nonisolated static func importScopedExtension(_ ext: ImportableExtension, profiles: Set<String>,
+                                                  copyFile: (URL, URL) throws -> Void) throws {
+        let fm = FileManager.default
+        let dest = directory.appendingPathComponent(ext.id, isDirectory: true)
+        guard !profiles.isEmpty, profiles.allSatisfy({ $0 == "Default" || ($0.hasPrefix("Profile ") && !$0.contains(where: "|,/*".contains)) }),
+              WebStoreInstalls.isExtensionID(ext.id),
+              ext.folder.resolvingSymlinksInPath().path == ext.folder.path,
+              ext.folder.deletingLastPathComponent().lastPathComponent == ext.id,
+              !fm.fileExists(atPath: dest.path) else { throw CocoaError(.fileWriteNoPermission) }
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard directory.resolvingSymlinksInPath().path == AppPaths.supportDir.resolvingSymlinksInPath().appendingPathComponent("Extensions").path
+        else { throw CocoaError(.fileWriteNoPermission) }
+        let staging = AppPaths.supportDir.appendingPathComponent(".import-" + UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: staging) }
+        for path in try fm.subpathsOfDirectory(atPath: ext.folder.path) where path != "_metadata" && !path.hasPrefix("_metadata/") {
+            let source = ext.folder.appendingPathComponent(path), output = staging.appendingPathComponent(path)
+            let attributes = try fm.attributesOfItem(atPath: source.path)
+            if attributes[.type] as? FileAttributeType == .typeDirectory {
+                try fm.createDirectory(at: output, withIntermediateDirectories: true)
+            } else {
+                guard attributes[.type] as? FileAttributeType == .typeRegular else { throw CocoaError(.fileReadNoPermission) }
+                try copyFile(source, output)
+            }
+        }
+        let data = try Data(contentsOf: staging.appendingPathComponent("manifest.json"))
+        guard let manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let key = manifest["key"] as? String, chromiumID(key: key, folder: staging) == ext.id,
+              manifest["version"] as? String == ext.version else { throw CocoaError(.fileReadCorruptFile) }
+        var scopes = fm.fileExists(atPath: profilesFile.path)
+            ? try JSONDecoder().decode(ExtensionProfiles.self, from: Data(contentsOf: profilesFile)) : ExtensionProfiles()
+        let previous = scopes
+        scopes.folders[ext.id] = profiles.sorted()
+        try saveProfiles(scopes)
+        do { try fm.moveItem(at: staging, to: dest) }
+        catch { try? saveProfiles(previous); throw error }
+    }
+
     /// Rebuild from Arc (#131): an extension an older import left loading everywhere gets the
     /// profiles that had it. One that already has its own list keeps it.
     nonisolated static func scopeImported(folder: String, profiles: Set<String>?) {
@@ -745,7 +785,13 @@ extension ExtensionStore {
         if profiles.folders.isEmpty {
             if FileManager.default.fileExists(atPath: profilesFile.path) { try FileManager.default.removeItem(at: profilesFile) }
         } else {
-            try JSONEncoder().encode(profiles).write(to: profilesFile, options: .atomic)
+            // Keep even the temporary scope file inside the private profile.
+            let temp = AppPaths.supportDir.appendingPathComponent(".extension-profiles-" + UUID().uuidString)
+            try JSONEncoder().encode(profiles).write(to: temp, options: .withoutOverwriting)
+            defer { try? FileManager.default.removeItem(at: temp) }
+            guard chmod(temp.path, 0o600) == 0, rename(temp.path, profilesFile.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
         }
     }
 

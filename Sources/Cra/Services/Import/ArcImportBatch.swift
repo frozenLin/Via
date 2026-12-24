@@ -4,6 +4,10 @@ import Foundation
 struct ArcOrigins: Codable {
     var spaces: [String: UUID] = [:]
     var profiles: [String: UUID] = [:]
+    // Parent-scoped IDs keep same-address tabs and same-name folders distinct.
+    // Optional so existing space-only maps can be adopted incrementally.
+    var items: [String: UUID]?
+    var archives: [String: UUID]?
 
     static func load() throws -> Self {
         let file = AppPaths.file("arc-origins.json")
@@ -21,26 +25,48 @@ enum ArcImportBatch {
     private static let names = ["sidebar.json", "archive.json", "archive-recent.json",
                                 "windows.json", "settings.json", "commandbar.json", "arc-origins.json"]
     private static let fm = FileManager.default
-    static var needsRecovery: Bool { fm.fileExists(atPath: pending.path) }
+    static var needsRecovery: Bool { (try? exists(pending, directory: true)) ?? true }
+
+    /// The storage lease validates top-level JSON, not files waiting in a journal.
+    /// Never install a link or treat an unreadable backup as a missing one.
+    private static func exists(_ url: URL, directory: Bool = false) throws -> Bool {
+        guard AppPaths.usesViaStorage else { return fm.fileExists(atPath: url.path) }
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else {
+            if errno == ENOENT { return false }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        guard info.st_uid == geteuid(),
+              info.st_mode & S_IFMT == (directory ? S_IFDIR : S_IFREG),
+              info.st_mode & 0o7777 == (directory ? 0o700 : 0o600),
+              directory || info.st_nlink == 1 else { throw POSIXError(.EPERM) }
+        return true
+    }
+
+    /// Loading or continuing to save after an incomplete rollback risks overwriting both versions.
+    static func stopViaOnRecoveryFailure() {
+        guard AppPaths.usesViaStorage else { return }
+        FileHandle.standardError.write(Data("Via: Arc import recovery failed. Workspace left for recovery.\n".utf8))
+        exit(78)
+    }
 
     private static func install(_ file: URL, at target: URL) throws {
         guard rename(file.path, target.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
     static func recover() throws {
-        if needsRecovery {
+        if try exists(pending, directory: true) {
             for name in names {
                 let backup = pending.appendingPathComponent("old-" + name), target = AppPaths.file(name)
-                if fm.fileExists(atPath: backup.path) {
+                if try exists(backup) {
                     try install(backup, at: target)
-                } else if fm.fileExists(atPath: pending.appendingPathComponent("absent-" + name).path),
-                          fm.fileExists(atPath: target.path) {
+                } else if try exists(pending.appendingPathComponent("absent-" + name)), try exists(target) {
                     try fm.removeItem(at: target)
                 }
             }
             try install(pending, at: staging)
         }
-        if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
+        if try exists(staging, directory: true) { try fm.removeItem(at: staging) }
     }
 
     @MainActor static func commit(_ store: SidebarStore, origins: ArcOrigins, archiveChanged: Bool) throws {
@@ -61,11 +87,11 @@ enum ArcImportBatch {
         let files = names.filter { archiveChanged || !$0.hasPrefix("archive") }
         for name in files {
             let current = AppPaths.file(name)
-            if fm.fileExists(atPath: current.path) {
+            if try exists(current) {
                 guard try current.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
                     throw POSIXError(.EINVAL)
                 }
-                try fm.linkItem(at: current, to: staging.appendingPathComponent("old-" + name))
+                try AppPaths.backup(current, to: staging.appendingPathComponent("old-" + name))
             } else {
                 try Data().write(to: staging.appendingPathComponent("absent-" + name))
             }
@@ -83,7 +109,11 @@ enum ArcImportBatch {
             }
             try install(pending, at: staging)
         } catch {
-            try recover()
+            do { try recover() }
+            catch {
+                stopViaOnRecoveryFailure()
+                throw error
+            }
             throw error
         }
     }

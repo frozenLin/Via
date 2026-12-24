@@ -83,6 +83,13 @@ final class ImportFlowModel {
     var includeSettings = true
 
     var includeHistory = false
+    var viaArc: Bool { ViaBuild.enabled && source?.kind == .arc }
+    var includeArcExtensions = false
+    private(set) var arcSpaceDetails: [String] = []
+    private(set) var arcOutcome: String?
+
+    var selectedPlan: ImportPlan? { plan?.selecting(spaces: selectedSpaces, favorites: includeFavorites) }
+
     var offersHistory: Bool {
         ViaBuild.enabled && !selectedSpaces.isEmpty && source?.kind.keepsTypedHistory == true
     }
@@ -304,7 +311,7 @@ extension ImportFlowModel {
 
     func select(_ s: ImportSource) {
         // Only a browser with something to bring over; the others are listed dimmed (ImportSourceList).
-        guard s != source, sources.contains(s) else { return }
+        guard s != source || loadError != nil, sources.contains(s) else { return }
         load(s)
     }
 
@@ -331,29 +338,48 @@ extension ImportFlowModel {
         exportError = nil
         exportTopSites = []
         plan = nil
+        selectedSpaces = []
+        previewSpace = nil
+        arcSpaceDetails = []
+        includeArcExtensions = false
         if s.needsExportedFile || needsFullDiskAccess {
             planLoader.cancel()
         } else {
             planLoader.load({ try s.plan() }) { result in
                 switch result {
                 case .success(let p): self.setPlan(p)
-                case .failure(let error): self.loadError = error.localizedDescription
+                case .failure(let error):
+                    self.loadError = self.viaArc ? "无法读取本机 Arc 侧栏。请检查资料后重新选择 Arc。" : error.localizedDescription
                 }
             }
         }
         credentialProfiles = s.credentialProfiles
         selectedProfiles = Set(credentialProfiles.map(\.id))
-        extensions = s.extensions()
+        extensions = viaArc ? [] : s.extensions()
         selectedExtensions = ViaBuild.enabled ? [] : Set(extensions.filter { $0.isEnabled && !ExtensionStore.isInstalled(id: $0.id) }.map(\.id))
     }
 
     private func setPlan(_ p: ImportPlan) {
+        if viaArc {
+            guard !p.spaces.isEmpty else {
+                loadError = "本机 Arc 中没有可导入的空间。请检查资料后重新选择 Arc。"
+                return
+            }
+            let archived = p.archive.reduce(into: [String: Int]()) { counts, entry in
+                if let id = entry.arcSpaceID { counts[id, default: 0] += 1 }
+            }
+            arcSpaceDetails = p.spaces.map { sp in
+                let favorites = ImportPlan(source: p.source, spaces: [sp]).report(includeArchive: false)[.favorites].copied
+                let count = sp.arcID.flatMap { archived[$0] } ?? 0
+                return "\(sp.itemCount) 标签 · \(favorites) 收藏 · \(count) 归档 · \(sp.profile?.name ?? "Default")"
+            }
+        }
         plan = p
         selectedSpaces = Set(p.spaces.indices)
         previewSpace = p.spaces.isEmpty ? nil : 0
         includeFavorites = !p.favorites.isEmpty
-        includeArchive = !p.archive.isEmpty
-        includeSettings = !p.settings.isEmpty
+        includeArchive = !p.archive.isEmpty || (viaArc && !p.archiveSkipped.isEmpty)
+        includeSettings = !viaArc && !p.settings.isEmpty
     }
 
     var canContinueFromSource: Bool { source != nil && (plan != nil || source?.needsExportedFile == true) }
@@ -375,6 +401,12 @@ extension ImportFlowModel {
     func toggleSpace(_ i: Int) {
         if selectedSpaces.contains(i) { selectedSpaces.remove(i) } else { selectedSpaces.insert(i) }
         if ViaBuild.enabled { includeHistory = false }
+        if viaArc {
+            includeArcExtensions = false
+            includeSettings = false
+            extensions = []
+            selectedExtensions = []
+        }
         previewSpace = i
     }
 
@@ -383,15 +415,28 @@ extension ImportFlowModel {
     }
 
     var hasAnythingSelected: Bool {
-        !selectedSpaces.isEmpty || (includeFavorites && !(plan?.favorites.isEmpty ?? true)) || includeArchive || includeSettings
+        if viaArc { return !selectedSpaces.isEmpty }
+        return !selectedSpaces.isEmpty || (includeFavorites && !(plan?.favorites.isEmpty ?? true)) || includeArchive || includeSettings
     }
 
-    func continueFromSpaces() { if extensions.isEmpty { startImport(withExtensions: false) } else { go(.extensions) } }
+    func continueFromSpaces() {
+        if viaArc {
+            guard let source, let selection = selectedPlan, !selection.spaces.isEmpty else { return }
+            guard includeArcExtensions else { startImport(withExtensions: false); return }
+            selectedExtensions = []
+            extensions = ExtensionImporter.arcExtensions(inUserData: source.dataDir, profiles: Set(selection.spaces.map(\.historySource)),
+                                                         read: BrowserImportPolicy.read)
+            go(.extensions)
+        } else if extensions.isEmpty { startImport(withExtensions: false) } else { go(.extensions) }
+    }
 
     /// The profiles an extension will load in, by name, while the picked spaces bring Arc profiles
     /// along; nil when it loads in every profile (GitHub #131).
     func profileNames(of e: ImportableExtension) -> [String]? {
         guard let plan else { return nil }
+        if viaArc {
+            return Set(plan.spaces.filter { e.sourceProfiles.contains($0.historySource) }.map { $0.profile?.name ?? "Default" }).sorted()
+        }
         var map = ImportProfileMap()
         var names = ["Default": store.profileName(nil)]
         for sp in plan.selecting(spaces: selectedSpaces, favorites: false).spaces {
@@ -575,9 +620,10 @@ extension ImportFlowModel {
     // MARK: Importing
 
     func startImport(withExtensions: Bool) {
-        let plan = self.plan ?? ImportPlan(source: source?.name ?? "")
-        let chosen = withExtensions ? extensions.filter { selectedExtensions.contains($0.id) } : []
-        let selection = plan.selecting(spaces: selectedSpaces, favorites: includeFavorites)
+        guard step != .progress else { return }
+        let selection = selectedPlan ?? ImportPlan(source: source?.name ?? "")
+        guard !viaArc || !selection.spaces.isEmpty else { return }
+        let chosen = withExtensions && (!viaArc || includeArcExtensions) ? extensions.filter { selectedExtensions.contains($0.id) } : []
         // A tile with only skips still shows, so a file that could not be read is seen.
         let expected = selection.report(includeArchive: includeArchive)
         var cats: [ImportCategory] = []
@@ -603,22 +649,24 @@ extension ImportFlowModel {
         if !chosen.isEmpty {
             cats.append(ImportCategory(id: "extensions", title: L10n.tr("Extensions"), symbol: "puzzlepiece.extension.fill", detail: L10n.plural("%lld extensions", chosen.count)))
         }
-        if includeSettings && !plan.settings.isEmpty {
+        if includeSettings && !selection.settings.isEmpty {
             cats.append(ImportCategory(id: "settings", title: L10n.tr("Settings"), symbol: "gearshape.fill", detail: L10n.tr("Auto-archive")))
         }
         categories = cats
         failures = []
+        arcOutcome = nil
         finished = false
         go(.progress)
         // A fresh install starts with one empty space; once real spaces arrive it only gets in the way.
         let emptyBefore = firstRun && !selection.spaces.isEmpty
             ? store.orderedSpaces.filter { store.tabs(under: $0.pinnedContainerID).isEmpty && store.tabs(under: $0.todayContainerID).isEmpty }
             : []
+        let priorSpaces = viaArc ? Set(store.orderedSpaces.map(\.id)) : []
         let result = store.apply(selection, includeArchive: includeArchive, includeSettings: includeSettings,
                                  replacing: emptyBefore.map(\.id))
         guard !result.failed else {
             for i in categories.indices { categories[i].state = .failed }
-            failures.append(L10n.tr("Could not save the Arc import. Check available disk space and try again."))
+            failures.append(viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
             finished = true
             return
         }
@@ -626,6 +674,9 @@ extension ImportFlowModel {
         if let source { NativeMessagingHosts.recordImport(from: source, into: AppPaths.chromiumCache) }
         importedSpaceID = result.spaceIDs.first
         importedProfiles = result.profiles
+        if viaArc {
+            arcOutcome = "新增 \(result.tabs) 个标签（含收藏）、\(result.folders) 个文件夹、\(result.archived) 条归档。"
+        }
         // What was typed in the browser's profiles comes with their spaces, so ⌘T completes as it did there (#809).
         if includeHistory, let source, source.kind.keepsTypedHistory {
             store.importTypedHistory(userData: source.dataDir, sources: result.historySources, kind: source.kind)
@@ -650,7 +701,10 @@ extension ImportFlowModel {
                     try? await Task.sleep(nanoseconds: 420_000_000)
                     categories[i].state = credentialsStaged ? .done : .failed
                 default:
-                    if categories[i].id == "spaces" { categories[i].detail = L10n.plural("%lld spaces", result.spaces) }
+                    if categories[i].id == "spaces" {
+                        let reused = result.spaceIDs.filter(priorSpaces.contains).count
+                        categories[i].detail = viaArc ? "新增 \(result.spaces - reused) · 已有 \(reused)" : L10n.plural("%lld spaces", result.spaces)
+                    }
                     if let kind = ["tabs": ImportKind.tabs, "favorites": .favorites, "archive": .archive][categories[i].id] {
                         categories[i].detail = result.report[kind].summary
                         categories[i].report = result.report[kind]
@@ -660,7 +714,7 @@ extension ImportFlowModel {
                 }
             }
             // After the extensions are in: a reload drops pins of extensions Cra doesn't have.
-            if !ViaBuild.enabled || importedExtensionCount > 0 { seedPinnedExtensions(profiles) }
+            if !viaArc && (!ViaBuild.enabled || importedExtensionCount > 0) { seedPinnedExtensions(profiles) }
             finished = true
         }
     }
@@ -677,23 +731,31 @@ extension ImportFlowModel {
 
     /// The Cra profiles an extension loads in: those the import put its source profiles on.
     private func targetProfiles(of ext: ImportableExtension) -> Set<String>? {
-        importedProfiles.extensionProfiles(sources: ext.sourceProfiles, allFolders: Set(["Default"] + store.profiles.map(\.directoryName)))
+        if viaArc { return importedProfiles.viaExtensionProfiles(sources: ext.sourceProfiles) }
+        return importedProfiles.extensionProfiles(sources: ext.sourceProfiles, allFolders: Set(["Default"] + store.profiles.map(\.directoryName)))
     }
 
     private func importExtensions(_ chosen: [ImportableExtension], tile i: Int) async {
         var failed: [String] = []
+        let scoped = viaArc
         for ext in chosen {
             let profiles = targetProfiles(of: ext)
-            if let profiles { CraLog.note("import: extension \(ext.id) for \(profiles.sorted().joined(separator: ", "))") }
+            if !ViaBuild.enabled, let profiles { CraLog.note("import: extension \(ext.id) for \(profiles.sorted().joined(separator: ", "))") }
             let ok = await Task.detached(priority: .userInitiated) { () -> Bool in
-                (try? ExtensionStore.importExtension(ext, profiles: profiles)) != nil
+                if scoped {
+                    return (try? ExtensionStore.importScopedExtension(ext, profiles: profiles ?? [],
+                                                                     copyFile: BrowserImportPolicy.copySnapshotFile)) != nil
+                }
+                return (try? ExtensionStore.importExtension(ext, profiles: profiles)) != nil
             }.value
             if ok { importedExtensionCount += 1 } else { failed.append(ext.name) }
         }
         if importedExtensionCount > 0 { store.settings.chromeEngine = true }
         categories[i].detail = L10n.plural("%lld extensions", importedExtensionCount)
         categories[i].state = failed.isEmpty ? .done : .failed
-        if !failed.isEmpty { failures.append(L10n.tr("Extensions import failed for \(failed.joined(separator: ", "))")) }
+        if !failed.isEmpty {
+            failures.append(scoped ? "有 \(failed.count) 个扩展未能安全导入。" : L10n.tr("Extensions import failed for \(failed.joined(separator: ", "))"))
+        }
     }
 
     /// Restarting is needed for extensions and for staged passwords and cookies.
@@ -731,10 +793,11 @@ extension ImportFlowModel {
         let fromExport = exportTopSites
         let existing = Set(store.tabs(under: store.focusedSpace.favoritesContainerID).compactMap { $0.tab.flatMap { FaviconKey.key(for: $0.url) } })
         pinCandidates = Self.presetPins
+        let presetHosts = Self.presetPins.map(\.host)
         Task { @MainActor in
             let (sites, icons) = await Task.detached(priority: .userInitiated) { () -> ([TopSite], [String: NSImage]) in
                 let sites = fromExport.isEmpty ? (source?.topSites(limit: 16) ?? []) : fromExport
-                let hosts = sites.map(\.host) + Self.presetPins.map(\.host)
+                let hosts = sites.map(\.host) + presetHosts
                 return (sites, source?.favicons(hosts: hosts) ?? [:])
             }.value
             var seen = Set<String>()

@@ -199,17 +199,36 @@ private struct SourceStep: View {
 private struct SpacesStep: View {
     @Bindable var model: ImportFlowModel
     let c: ImportColors
+
+    private var subtitle: String {
+        if model.viaArc { return "只读本机 Arc。请先备份 Via。密码和 Cookie 不导入。\n设置、历史与扩展默认关闭。历史与扩展无法自动撤销。" }
+        if model.usesBookmarksFile { return L10n.tr("Your bookmarks come over as one space, with their folders.") }
+        if ViaBuild.enabled { return "将所选空间的标签和文件夹导入 Via。" }
+        return L10n.tr("We'll import your \(model.source?.rawValue ?? "Arc") spaces, tabs, and folders to Cra.")
+    }
+
     var body: some View {
         let plan = model.plan
-        let name = model.source?.rawValue ?? "Arc"
+        let selection = model.viaArc ? model.selectedPlan : nil
+        let archiveCount = selection?.archive.count ?? plan?.archive.count ?? 0
+        let offersArchive = archiveCount > 0 || (selection?.archiveSkipped.isEmpty == false)
         ZStack(alignment: .topLeading) {
             BackLink(c: c) { model.go(.source) }
-            StepHeader(title: L10n.tr("Select spaces to import"),
-                       subtitle: model.usesBookmarksFile ? L10n.tr("Your bookmarks come over as one space, with their folders.")
-                           : ViaBuild.enabled ? "将所选空间的标签和文件夹导入 Via。"
-                           : L10n.tr("We'll import your \(name) spaces, tabs, and folders to Cra."), c: c)
+            StepHeader(title: model.viaArc ? "选择要导入的 Arc 空间" : L10n.tr("Select spaces to import"), subtitle: subtitle, c: c)
+            if let selection {
+                let counts = selection.report(includeArchive: model.includeArchive)
+                Text("已选 \(selection.spaces.count) 空间 · \(counts[.tabs].copied) 标签 · \(counts[.favorites].copied) 收藏 · \(counts[.archive].copied) 归档 · \(counts.skippedCount) 跳过")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(c.body)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(width: ImportMetrics.columnWidth, alignment: .leading)
+                    .offset(y: ImportMetrics.listTop - 28)
+            }
             ImportList {
                 VStack(alignment: .leading, spacing: 8) {
+                    if model.viaArc {
+                        Text("收藏随空间导入，共享列表只计一次。各行显示来源数量。")
+                            .font(.system(size: 12)).foregroundStyle(c.caption)
+                    }
                     ForEach(Array((plan?.spaces ?? []).enumerated()), id: \.offset) { i, sp in
                         SelectableRow(c: c, checked: model.selectedSpaces.contains(i),
                                       onHover: { if $0 { model.previewSpace = i } },
@@ -220,17 +239,24 @@ private struct SpacesStep: View {
                                 else { Text(sp.displayedIcon.emoji).font(.system(size: 18)) }
                             }
                             .frame(width: 24)
-                            RowTitle(title: sp.title, caption: L10n.plural("%lld tabs", sp.itemCount), c: c)
+                            let caption = model.arcSpaceDetails.indices.contains(i) ? model.arcSpaceDetails[i] : L10n.plural("%lld tabs", sp.itemCount)
+                            RowTitle(title: sp.title, caption: caption, c: c)
                         }
                     }
-                    if let plan, !plan.favorites.isEmpty || !plan.archive.isEmpty || !plan.settings.isEmpty || model.offersHistory {
-                        Text(L10n.tr("Also bring over"))
+                    if let plan = selection ?? plan, !plan.favorites.isEmpty || offersArchive || !plan.settings.isEmpty || model.offersHistory {
+                        Text(model.viaArc ? "其他导入选项" : L10n.tr("Also bring over"))
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(c.caption)
                             .padding(.top, 8).padding(.leading, 2)
                         if model.offersHistory {
                             SelectableRow(c: c, checked: model.includeHistory, toggle: { model.includeHistory.toggle() }) {
                                 RowSymbol(name: "clock", c: c)
-                                RowTitle(title: "浏览历史", caption: "包含所选空间所属 Profile 的全部访问记录", c: c)
+                                RowTitle(title: "浏览历史", caption: "后台导入所选 Profile 的网页历史，含同一 Profile 的其他空间。", c: c, captionLines: 2)
+                            }
+                        }
+                        if model.viaArc && !model.selectedSpaces.isEmpty {
+                            SelectableRow(c: c, checked: model.includeArcExtensions, toggle: { model.includeArcExtensions.toggle() }) {
+                                RowSymbol(name: "puzzlepiece.extension.fill", c: c)
+                                RowTitle(title: "选择扩展", caption: "下一步只读取所选 Profile 已启用的商店扩展。", c: c)
                             }
                         }
                         if !plan.favorites.isEmpty {
@@ -239,22 +265,26 @@ private struct SpacesStep: View {
                                 RowTitle(title: L10n.tr("Favorites"), caption: L10n.tr("\(plan.favorites.count) in your current space"), c: c)
                             }
                         }
-                        if !plan.archive.isEmpty {
+                        if offersArchive {
                             SelectableRow(c: c, checked: model.includeArchive, toggle: { model.includeArchive.toggle() }) {
                                 RowSymbol(name: "archivebox.fill", c: c)
-                                RowTitle(title: L10n.tr("Archived Tabs"), caption: L10n.tr("\(plan.archive.count) tabs"), c: c)
+                                RowTitle(title: model.viaArc ? "已归档的标签" : L10n.tr("Archived Tabs"),
+                                         caption: model.viaArc ? "共 \(archiveCount) 条。部分选择时仅含可归属所选空间的归档。" : L10n.tr("\(archiveCount) tabs"), c: c)
                             }
                         }
                         if !plan.settings.isEmpty {
                             SelectableRow(c: c, checked: model.includeSettings, toggle: { model.includeSettings.toggle() }) {
                                 RowSymbol(name: "gearshape.fill", c: c)
-                                RowTitle(title: L10n.tr("Settings"), caption: plan.settings.linkRoutes.isEmpty ? L10n.tr("Auto-archive, sidebar width and toolbar") : L10n.tr("Auto-archive, toolbar and Air Traffic Control"), c: c)
+                                RowTitle(title: model.viaArc ? "浏览器设置" : L10n.tr("Settings"),
+                                         caption: model.viaArc ? "可能改变 Via 的自动归档、侧栏和链接打开规则。"
+                                            : plan.settings.linkRoutes.isEmpty ? L10n.tr("Auto-archive, sidebar width and toolbar") : L10n.tr("Auto-archive, toolbar and Air Traffic Control"), c: c)
                             }
                         }
                     }
                 }
             }
-            PrimaryButton(title: L10n.tr("Continue"), c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
+            let next = model.viaArc ? (model.includeArcExtensions ? "下一步，选择扩展" : "导入所选内容") : L10n.tr("Continue")
+            PrimaryButton(title: next, c: c, enabled: model.hasAnythingSelected) { model.continueFromSpaces() }
                 .offset(x: -1, y: ImportMetrics.buttonTop)
         }
     }
@@ -263,21 +293,33 @@ private struct SpacesStep: View {
 private struct ExtensionsStep: View {
     let model: ImportFlowModel
     let c: ImportColors
+
+    private var primaryTitle: String {
+        if model.viaArc { return "导入所选内容及 \(model.selectedExtensions.count) 个扩展" }
+        return model.selectedExtensions.isEmpty ? L10n.tr("Continue") : L10n.plural("Import %lld Extensions", model.selectedExtensions.count)
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             BackLink(c: c) { model.go(.spaces) }
-            StepHeader(title: L10n.tr("Import your extensions"),
-                       subtitle: L10n.tr("Pick your essentials. You can always add more extensions later as you settle in with Cra."), c: c)
+            StepHeader(title: model.viaArc ? "选择扩展" : L10n.tr("Import your extensions"),
+                       subtitle: model.viaArc ? "扩展在对应 Profile 和共享容器中运行，可能联网更新。\n仅选择可信扩展。扩展设置、登录和固定状态不会导入。"
+                           : L10n.tr("Pick your essentials. You can always add more extensions later as you settle in with Cra."), c: c)
             ImportList {
                 VStack(alignment: .leading, spacing: 8) {
+                    if model.viaArc && model.extensions.isEmpty {
+                        Text("没有读到可导入的商店扩展。可以返回检查所选空间，或不含扩展继续导入。")
+                            .font(.system(size: 14)).foregroundStyle(c.body)
+                    }
                     ForEach(model.extensions) { e in
                         let installed = ExtensionStore.isInstalled(id: e.id)
                         // Arc keeps extensions per profile: say which profiles it goes to (#131).
                         let profiles = model.profileNames(of: e).map { " · " + $0.joined(separator: ", ") } ?? ""
-                        SelectableRow(c: c, checked: model.selectedExtensions.contains(e.id), toggle: { model.toggleExtension(e.id) }) {
+                        SelectableRow(c: c, checked: model.selectedExtensions.contains(e.id), disabled: model.viaArc && installed,
+                                      toggle: { model.toggleExtension(e.id) }) {
                             ExtensionIcon(image: e.icon, size: 24, c: c)
                             RowTitle(title: e.name,
-                                     caption: installed ? L10n.tr("Already in Cra · \(e.version)")
+                                     caption: installed ? (model.viaArc ? "Via 中已有此扩展，将保留现有版本。" : L10n.tr("Already in Cra · \(e.version)"))
                                         : (e.isEnabled ? e.version + profiles : L10n.tr("Turned off in \(model.source?.rawValue ?? "Arc")")),
                                      c: c)
                         }
@@ -285,10 +327,10 @@ private struct ExtensionsStep: View {
                 }
             }
             HStack(spacing: 6) {
-                SecondaryButton(title: L10n.tr("Skip"), c: c) { model.startImport(withExtensions: false) }
+                SecondaryButton(title: model.viaArc ? "不含扩展导入" : L10n.tr("Skip"), c: c) { model.startImport(withExtensions: false) }
                     .frame(width: 146)
-                PrimaryButton(title: model.selectedExtensions.isEmpty ? L10n.tr("Continue") : L10n.plural("Import %lld Extensions", model.selectedExtensions.count),
-                              c: c, enabled: true, width: 290) { model.startImport(withExtensions: true) }
+                PrimaryButton(title: primaryTitle, c: c, enabled: !model.viaArc || !model.selectedExtensions.isEmpty,
+                              width: 290) { model.startImport(withExtensions: true) }
             }
             .frame(width: ImportMetrics.columnWidth + 2)
             .offset(x: -1, y: ImportMetrics.buttonTop)
@@ -299,9 +341,26 @@ private struct ExtensionsStep: View {
 private struct ProgressStep: View {
     let model: ImportFlowModel
     let c: ImportColors
+
+    private var title: String {
+        if model.viaArc {
+            if !model.finished { return "正在从 Arc 导入" }
+            return model.arcOutcome == nil ? "Arc 导入失败" : "Arc 导入报告"
+        }
+        let name = model.source?.rawValue ?? "Arc"
+        return model.finished ? L10n.tr("Imported from \(name)") : L10n.tr("Importing from \(name)")
+    }
+
+    private var subtitle: String {
+        if model.viaArc {
+            return model.finished ? model.arcOutcome ?? "未能保存此次导入。" : "正在处理所选本机数据…"
+        }
+        return model.finished ? (model.failures.isEmpty ? L10n.tr("Everything is in place.") : L10n.tr("Some import steps failed:")) : L10n.tr("Hold on while we fetch your data")
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Text(model.finished ? L10n.tr("Imported from \(model.source?.rawValue ?? "Arc")") : L10n.tr("Importing from \(model.source?.rawValue ?? "Arc")"))
+            Text(title)
                 .font(.system(size: 29, weight: .regular, design: .serif))
                 .tracking(-0.6)
                 .foregroundStyle(c.title)
@@ -309,11 +368,18 @@ private struct ProgressStep: View {
                 .offset(y: ImportMetrics.titleTop)
             HStack(spacing: 8) {
                 if !model.finished { ProgressView().controlSize(.small) }
-                Text(model.finished ? (model.failures.isEmpty ? L10n.tr("Everything is in place.") : L10n.tr("Some import steps failed:")) : L10n.tr("Hold on while we fetch your data"))
+                Text(subtitle)
                     .font(.system(size: 15)).foregroundStyle(model.finished ? c.body : c.loading)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(height: 22)
+            .frame(width: ImportMetrics.columnWidth, height: 22, alignment: .leading)
             .offset(y: ImportMetrics.subtitleTop)
+            if model.finished, model.arcOutcome != nil {
+                let skipped = model.categories.reduce(0) { $0 + ($1.report?.skipped.count ?? 0) }
+                Text("下方按来源统计，含已存在项。共享收藏按列表去重。" + (skipped > 0 ? "跳过 \(skipped) 项，点 › 查看。" : ""))
+                    .font(.system(size: 12)).foregroundStyle(c.caption)
+                    .offset(y: ImportMetrics.subtitleTop + 25)
+            }
             // Up to eight tiles: a fourth row only fits above the notes and the button when the
             // tiles are shorter.
             let compact = model.categories.count > 6
@@ -328,8 +394,11 @@ private struct ProgressStep: View {
                 if model.finished {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(model.failures, id: \.self) { Text($0).lineLimit(2) }
+                        if model.arcOutcome != nil && model.includeHistory {
+                            Text("已请求后台导入历史。此报告不含历史处理结果。")
+                        }
                         if model.importedExtensionCount > 0 {
-                            Text(L10n.tr("Cra restarts once to load your extensions. Their settings and sign-ins stay in \(model.source?.rawValue ?? "Arc")."))
+                            Text(model.viaArc ? "重启 Via 后加载所选扩展。" : L10n.tr("Cra restarts once to load your extensions. Their settings and sign-ins stay in \(model.source?.rawValue ?? "Arc")."))
                         } else if model.credentialsStaged {
                             Text(L10n.tr("Cra restarts once to bring in your passwords and sign-ins."))
                         }

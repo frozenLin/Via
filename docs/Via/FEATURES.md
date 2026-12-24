@@ -90,7 +90,7 @@
 | A51 | GitHub Live Folders、审核请求卡片、过滤、刷新、关闭状态 | 待实测 | [工作方式](../live-folders.md)、[插件](../../resources/live-folder-plugins/github/)。需要使用授权测试仓库验证。 |
 | A52 | 收藏悬停预览邮件、日历、会议倒计时和加入下一场会议 | 待实测 | [预览卡](../../Sources/Cra/UI/Sidebar/FavoritePreviewCard.swift)、[日历](../../Sources/Cra/Services/LiveCalendarClient.swift)、[Outlook](../../Sources/Cra/Services/OutlookClient.swift)。 |
 | A53 | 文件夹、分屏、画板、Boost、空间分享及导入 | 部分 | [分享范围](../sharing.md)。上游有自定义格式。Arc 服务器链接及协作不能据此认定可用。 |
-| A54 | 从 Arc、其他浏览器、HTML 导入，导出收藏 | 部分 | [导入](../../Sources/Cra/Services/Import/)、[导出](../../Sources/Cra/Services/SidebarExport.swift)。P1 已验合成空间、标签、归档、路由及回滚。真实登录凭据另验。 |
+| A54 | 从 Arc、其他浏览器、HTML 导入，导出收藏 | 部分 | [导入](../../Sources/Cra/Services/Import/)、[导出](../../Sources/Cra/Services/SidebarExport.swift)。[P6](P6.md) 支持按空间增量导入、Profile 范围、归档来源和隔离对账。凭据不导入。 |
 | A55 | 账号、登录退出、会员卡、邀请、发送至 Dia、反馈和支持 | 部分 | [会员卡界面](../../Sources/Cra/UI/Settings/MemberCardView.swift)及本地帮助入口存在。原厂账号、邀请和服务均未接入。 |
 | A56 | 同步、跨设备标签、手机接续 | 部分 | [CloudKit 说明](../sync-cloudkit.md)和 [iOS 清单](../ios-parity.md)。Via 以本地为默认，签名、云权限和服务可用性另验。 |
 | A57 | 性能、内存节约、后台标签休眠、例外站点 | 已有 | [休眠策略](../../Packages/CraCore/Sources/CraCore/TabSleepPolicy.swift)、[保活名单](../../Sources/Cra/UI/Settings/KeepActiveSitesView.swift)。 |
@@ -140,7 +140,7 @@
 |---|---|---|---|
 | D14 | 图标式固定项与带标题固定项，悬停删除，⌘W 保留固定位置 | 已有 | [1.52](https://www.diabrowser.com/changelog/mac/1-52-0)、[1.63](https://www.diabrowser.com/changelog/mac/1-63-0)。分别对应 A09、A10。删除和卸载的图标提示仍需核对。 |
 | D15 | 分组配色、Emoji、自动命名、收起卡片、固定分组、在组内新建 | 已有 | [分组卡片](../../Packages/CraCore/Sources/CraCore/TabGroupCards.swift)、[组内点击](../../Packages/CraCore/Sources/CraCore/GroupLinkClick.swift)、[颜色](../../Packages/CraCore/Sources/CraCore/GroupColor.swift)。部分功能依赖打开卡片布局。 |
-| D16 | 嵌套分组、拖动、关闭后保留固定组、恢复已关组 | 部分 | [嵌套规则](../../Packages/CraCore/Sources/CraCore/GroupNesting.swift)、[恢复](../../Packages/CraCore/Sources/CraCore/ReopenClosedGroup.swift)。需验收从 Arc 导入时官方所述的七层及更深目录。不得静默丢项。 |
+| D16 | 嵌套分组、拖动、关闭后保留固定组、恢复已关组 | 部分 | [嵌套规则](../../Packages/CraCore/Sources/CraCore/GroupNesting.swift)、[恢复](../../Packages/CraCore/Sources/CraCore/ReopenClosedGroup.swift)。[P6 压测](P6.md) 已覆盖合成 Arc 十层目录与同名文件夹。 |
 | D17 | 搜索本身份所有标签、最近关闭、历史聊天、文件和其他设备 | 部分 | 本地浏览器部分见 A16、A24。聊天、文件索引和跨设备结果不在本地标签搜索中。 |
 | D18 | 闲置标签清理提示、临时收纳后再归档 | 部分 | [Dia 1.30](https://www.diabrowser.com/changelog/mac/1-30-0)和 [OldTabsCard](../../Packages/CraCore/Sources/CraCore/OldTabsCard.swift)都以至少 10 个旧标签为触发条件。原仓库还按身份设置提示频率。临时组行为待验。 |
 | D19 | 更频繁的归档检查、可选 8 小时阈值 | 部分 | [1.61 版本记录](https://www.diabrowser.com/changelog/mac/1-61-0)给出每两小时检查。与迁移 FAQ 的每日描述有出入，需实机分清计时器、阈值和是否默认启用。P1 未含 8 小时。 |

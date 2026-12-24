@@ -33,14 +33,15 @@ enum ExtensionImporter {
 
     /// Every profile under a Chromium "User Data" folder (Chrome, Brave, Edge… keep it at the top level),
     /// one entry per extension with the profiles that have it.
-    static func extensions(inUserData userData: URL) -> [ImportableExtension] {
+    static func extensions(inUserData userData: URL, limitedTo selected: Set<String>? = nil,
+                           readProfile: (URL) -> [ImportableExtension] = { extensions(inProfile: $0) }) -> [ImportableExtension] {
         let profiles = ((try? FileManager.default.contentsOfDirectory(atPath: userData.path)) ?? [])
             // Chrome's "Default" and "Profile <n>" (Ardia's "Profile <id>"), Yab's "space-<id>" and Crest's "Crest-<id>".
             .filter { $0 == "Default" || $0.hasPrefix("Profile ") || $0.hasPrefix("space-") || $0.hasPrefix("Crest-") }.sorted()
         var out: [ImportableExtension] = []
-        for profile in profiles {
+        for profile in profiles where selected?.contains(profile) != false {
             let dir = userData.appendingPathComponent(profile, isDirectory: true)
-            for e in extensions(inProfile: dir) {
+            for e in readProfile(dir) {
                 if let i = out.firstIndex(where: { $0.id == e.id }) {
                     out[i].profiles[profile] = e.isEnabled
                     out[i].isEnabled = out[i].isEnabled || e.isEnabled
@@ -63,10 +64,10 @@ enum ExtensionImporter {
 
     /// extensions.settings by extension ID, from the profile's files. Newer Chromium keeps
     /// extension state in Secure Preferences; older in Preferences.
-    static func settings(inProfile dir: URL) -> [String: Any] {
+    static func settings(inProfile dir: URL, read: (URL) -> Data? = { try? Data(contentsOf: $0) }) -> [String: Any] {
         var settings: [String: Any] = [:]
         for file in ["Preferences", "Secure Preferences"] {
-            guard let data = try? Data(contentsOf: dir.appendingPathComponent(file)),
+            guard let data = read(dir.appendingPathComponent(file)),
                   let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let ext = root["extensions"] as? [String: Any],
                   let s = ext["settings"] as? [String: Any] else { continue }

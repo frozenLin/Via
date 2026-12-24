@@ -26,6 +26,9 @@ struct ImportedItem {
     /// Arc's split view: `children` are its panes in pane order, and it comes over as a split (#979).
     /// `isFolder` stays true so counts and icons reach the panes like a folder's tabs.
     var split: ImportedSplit?
+    var arcID: String?
+    var muted = false
+    var unread = false
 }
 
 /// Arc's SidebarSplitViewData, by pane index (the panes' Arc ids don't come over).
@@ -85,6 +88,8 @@ struct ImportedArchiveEntry {
     var spaceTitle: String?
     /// Cached favicon file in the source browser, if any.
     var faviconPath: String? = nil
+    var arcID: String?
+    var fromLittleWindow = false
 }
 
 /// Resolve Arc's stable IDs only after the chosen spaces have been assigned their local IDs.
@@ -140,6 +145,10 @@ struct ImportPlan {
     var commandBarPicks: [ImportedCommandBarPicks.Pick] = []
 
     var tabCount: Int {
+        if source == "Arc", !BrowserImportPolicy.legacy {
+            let counts = report(includeArchive: false)
+            return counts[.tabs].copied + counts[.favorites].copied
+        }
         func count(_ items: [ImportedItem]) -> Int { items.reduce(0) { $0 + ($1.isFolder ? count($1.children) : 1) } }
         return spaces.reduce(count(favorites)) { $0 + count($1.favorites) + count($1.pinned) + count($1.today) }
     }
@@ -151,7 +160,23 @@ struct ImportPlan {
     /// The plan restricted to what the user picked.
     func selecting(spaces: Set<Int>, favorites: Bool) -> ImportPlan {
         var p = self
-        p.spaces = spaces.sorted().compactMap { $0 < self.spaces.count ? self.spaces[$0] : nil }
+        p.spaces = spaces.sorted().compactMap { self.spaces.indices.contains($0) ? self.spaces[$0] : nil }
+        if source == "Arc", !BrowserImportPolicy.legacy, p.spaces.count != self.spaces.count {
+            let ids = Set(p.spaces.compactMap(\.arcID))
+            let folders = Set(p.spaces.map(\.historySource))
+            // Unscoped archive rows and skip details may belong to an omitted profile.
+            p.archive.removeAll { !($0.arcSpaceID.map(ids.contains) ?? false) }
+            p.archiveSkipped.removeAll()
+            p.settings.siteProfiles.removeAll { !folders.contains($0.folder) }
+            func allowed(_ target: ImportedLinkDestination) -> Bool {
+                switch target {
+                case .space(let id), .littleWindow(let id?): return ids.contains(id)
+                default: return !ids.isEmpty
+                }
+            }
+            p.settings.linkRoutes.removeAll { !allowed($0.destination) }
+            if let target = p.settings.defaultLinkDestination, !allowed(target) { p.settings.defaultLinkDestination = nil }
+        }
         if !favorites {
             p.favorites = []
             // What was left out of the favorites of no space goes with them.
@@ -167,7 +192,10 @@ struct ImportPlan {
         func urls(_ items: [ImportedItem]) -> [String] { items.flatMap { $0.isFolder ? urls($0.children) : [$0.url].compactMap { $0 } } }
         let lists = spaces.enumerated().map { i, sp in sp.favoritesList.map { "list " + $0 } ?? "space \(i)" }
         let favorites = urls(favorites).map { (list: "", url: $0) } + spaces.indices.flatMap { i in
-            spaces[i].favorites.flatMap { item in urls([item]).map { (list: item.favoritesList.map { "list " + $0 } ?? lists[i], url: $0) } }
+            spaces[i].favorites.flatMap { item in
+                let list = item.favoritesList.map { "list " + $0 } ?? lists[i]
+                return urls([item]).map { (list: list + (item.arcID.map { ":" + $0 } ?? ""), url: $0) }
+            }
         }
         let skips = spaces.indices.flatMap { i in spaces[i].skipped.map { (list: $0.favoritesList.map { "list " + $0 } ?? lists[i], skip: $0) } }
             + (skipped + (includeArchive ? archiveSkipped : [])).map { (list: "", skip: $0) }
@@ -306,7 +334,13 @@ enum ArcImporter {
         // What `convert` leaves out, taken by the list being converted.
         var refused: [ImportSkip] = []
 
+        // Bound recursive trees and reject repeated edges instead of expanding a cycle or DAG.
+        let via = !BrowserImportPolicy.legacy
+        var visited = Set<String>(), depth = 0, malformed = false
         func convert(_ id: String) -> ImportedItem? {
+            guard depth < 128, !via || (!id.isEmpty && visited.insert(id).inserted) else { malformed = true; return nil }
+            depth += 1
+            defer { depth -= 1 }
             guard let it = items[id], let dataDict = it["data"] as? [String: Any] else { return nil }
             let custom = it["title"] as? String
             let created = refDate(it["createdAt"])
@@ -317,14 +351,16 @@ enum ArcImporter {
                     return nil
                 }
                 return ImportedItem(customTitle: custom, pageTitle: tab["savedTitle"] as? String ?? "", url: u, createdAt: created,
-                                    faviconPath: faviconFile(forItemID: id), liveItemURL: tagged(tab["liveItemID"], "url"))
+                                    faviconPath: faviconFile(forItemID: id), liveItemURL: tagged(tab["liveItemID"], "url"),
+                                    arcID: via ? id : nil, muted: tab["savedMuteStatus"] as? String == "muted",
+                                    unread: it["isUnread"] as? Bool == true)
             }
             if let list = dataDict["list"] as? [String: Any] {
                 let iconType = (list["customInfo"] as? [String: Any])?["iconType"] as? [String: Any]
                 let folderIcon = FolderIconPick.fromArcIconType(iconType, symbolExists: { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil })
                 return ImportedItem(customTitle: custom, pageTitle: custom ?? "Folder", url: nil, isFolder: true,
                                     children: childIDs.compactMap(convert), createdAt: created,
-                                    liveFolder: liveFolder(list["automaticLiveFolderData"]), folderIconPick: folderIcon)
+                                    liveFolder: liveFolder(list["automaticLiveFolderData"]), folderIconPick: folderIcon, arcID: via ? id : nil)
             }
             if dataDict["splitView"] != nil || dataDict["tabGroup"] != nil {
                 // A split view comes over as a split of its panes (#979); with one pane left it is that
@@ -344,7 +380,7 @@ enum ArcImporter {
                     split.focusIndex = (sv["focusItemID"] as? String).flatMap { f in panes.firstIndex { $0.id == f } }
                 }
                 return ImportedItem(customTitle: custom, pageTitle: "Split View", url: nil, isFolder: true,
-                                    children: panes.map(\.item), createdAt: created, split: split)
+                                    children: panes.map(\.item), createdAt: created, split: split, arcID: via ? id : nil)
             }
             return nil
         }
@@ -387,14 +423,21 @@ enum ArcImporter {
             var sp = ImportedSpace(arcID: sid, title: title, emoji: icon.emoji, symbol: icon.symbol, theme: ArcThemeImport.theme(from: space) ?? SpaceTheme.presets[0])
             let profile = space["profile"] as? NSDictionary
             let own = favoritesByProfile.first { $0.profile.isEqual(profile) }
-            sp.favorites = own?.items ?? allFavorites
-            sp.skipped = own.map { favoritesSkipped[$0.id] ?? [] } ?? favoritesSkipped.keys.sorted().flatMap { favoritesSkipped[$0] ?? [] }
+            if via, profile?["custom"] != nil, ImportProfileMap.arcProfileFolder(profile) == nil {
+                throw ImportError.unreadable("Arc profile")
+            }
+            sp.favorites = own?.items ?? (via ? [] : allFavorites)
+            sp.skipped = own.map { favoritesSkipped[$0.id] ?? [] } ?? (via ? [] : favoritesSkipped.keys.sorted().flatMap { favoritesSkipped[$0] ?? [] })
             sp.profile = ImportProfileMap.arcProfileFolder(space["profile"]).map { ImportedProfile(folder: $0, name: profileNames[$0] ?? $0) }
             if let p = pinnedID, let c = items[p] { sp.pinned = (c["childrenIds"] as? [String] ?? []).compactMap(convert) }
             if let t = todayID, let c = items[t] { sp.today = (c["childrenIds"] as? [String] ?? []).compactMap(convert) }
             sp.skipped += refused
             refused = []
             plan.spaces.append(sp)
+        }
+
+        if via, malformed || plan.spaces.count != spaceTitleByID.count {
+            throw ImportError.unreadable("Arc sidebar tree")
         }
 
         // Archive
@@ -406,17 +449,31 @@ enum ArcImporter {
                       let tab = d["tab"] as? [String: Any] else { continue }
                 guard let u = tab["savedURL"] as? String, ImportedAddress.keeps(u) else {
                     let title = si["title"] as? String ?? tab["savedTitle"] as? String ?? ""
-                    ImportSkip.leftOut(tab["savedURL"] as? String, title: title, kind: .archive).map { plan.archiveSkipped.append($0) }
+                    if let skip = ImportSkip.leftOut(tab["savedURL"] as? String, title: title, kind: .archive) {
+                        plan.archiveSkipped.append(skip)
+                    } else if via, tab["savedURL"] as? String == nil {
+                        plan.archiveSkipped.append(ImportSkip(title: "缺少网址", url: "", reason: .unreadable, kind: .archive))
+                    }
                     continue
                 }
                 let reason = (e["reason"] as? String) == "auto" ? ArchiveReason.auto : .manual
                 let arcSpaceID: String? = tagged(e["source"], "space")
+                if via, let sid = arcSpaceID, spaceTitleByID[sid] == nil {
+                    plan.archiveSkipped.append(ImportSkip(title: "找不到原空间", url: "", reason: .unreadable, kind: .archive))
+                    continue
+                }
                 let spaceTitle = arcSpaceID.flatMap { spaceTitleByID[$0] }
                 plan.archive.append(ImportedArchiveEntry(arcSpaceID: arcSpaceID, customTitle: si["title"] as? String, pageTitle: tab["savedTitle"] as? String ?? "",
                                                          url: u, archivedAt: refDate(e["archivedAt"]), reason: reason, spaceTitle: spaceTitle,
-                                                         faviconPath: (si["id"] as? String).flatMap { faviconFile(forItemID: $0, in: "ArchiveItemsFaviconCache") }))
+                                                         faviconPath: (si["id"] as? String).flatMap { faviconFile(forItemID: $0, in: "ArchiveItemsFaviconCache") },
+                                                         arcID: via ? si["id"] as? String : nil,
+                                                         fromLittleWindow: (e["source"] as? [String: Any])?["littleArc"] != nil))
             }
             plan.archive.sort { $0.archivedAt > $1.archivedAt }
+            if via {
+                var seen = Set<String>()
+                plan.archive.removeAll { $0.arcID.map { !seen.insert($0).inserted } ?? false }
+            }
             // As many as Cra's archive keeps (#614), as the Crest import takes; the older ones are listed as left out.
             if plan.archive.count > ArchiveLimit.kept {
                 plan.archiveSkipped += plan.archive[ArchiveLimit.kept...].map {
@@ -424,6 +481,8 @@ enum ArcImporter {
                 }
                 plan.archive.removeLast(plan.archive.count - ArchiveLimit.kept)
             }
+        } else if via, archive != nil {
+            plan.archiveSkipped.append(ImportSkip(title: "Arc 归档", url: "", reason: .unreadable, kind: .archive))
         }
 
         // Settings
@@ -729,9 +788,43 @@ extension SidebarStore {
             return (try? FileManager.default.copyItem(atPath: src, toPath: dst.path)) != nil ? key : nil
         }
 
+        let viaArc = plan.source == "Arc" && !BrowserImportPolicy.legacy
+        let oldSpaces = Set(origins.spaces.values)
+        var mapped = origins.items ?? [:]
+        var claimed = Set(mapped.values)
+        let previousItems = viaArc && !oldSpaces.isEmpty ? Set(self.items.all.keys) : []
+        // Older versions only recorded spaces. Adopt existing siblings one-to-one on
+        // their first retry, never by URL across an entire subtree or across profiles.
+        func adopt(_ it: ImportedItem, under parent: UUID) -> UUID? {
+            children(of: parent).first { local in
+                guard previousItems.contains(local.id), !claimed.contains(local.id) else { return false }
+                if it.split != nil {
+                    return local.split != nil && children(of: local.id).compactMap { $0.tab?.savedURL } == it.children.compactMap(\.url)
+                }
+                if it.isFolder { return local.isFolder && local.title == (it.customTitle ?? it.pageTitle) }
+                return it.url != nil && (local.tab?.savedURL == it.url || local.tab?.url == it.url)
+            }?.id
+        }
         func insert(_ items: [ImportedItem], into parent: UUID, skip: Set<String>, pinned: Bool) {
+            // Arc's unscoped list is empty. Do not consume the focused profile's
+            // legacy adoption pass before its actual shared favorites arrive.
+            guard !items.isEmpty else { return }
             var skip = skip
+            let prefix = parent.uuidString + ":"
+            let upgrade = viaArc && !oldSpaces.isEmpty && mapped[prefix] == nil
+            if viaArc { mapped[prefix] = parent }
             for it in items {
+                let key = it.arcID.map { prefix + $0 }
+                var match: SidebarItem?
+                if let key {
+                    let prior = mapped[key] ?? (upgrade ? adopt(it, under: parent) : nil)
+                    if let prior, let local = self.items[prior], local.parentID == parent {
+                        mapped[key] = prior
+                        claimed.insert(prior)
+                        if !it.isFolder || it.split != nil { continue }
+                        match = local
+                    }
+                }
                 if let live = it.liveFolder {
                     insertLiveFolder(it, live, into: parent, pinned: pinned)
                 } else if let layout = it.split {
@@ -739,12 +832,19 @@ extension SidebarStore {
                     // already here (an earlier import) stay where they are.
                     var ids: [UUID: Int] = [:]
                     for (i, pane) in it.children.enumerated() {
-                        guard let url = pane.url, !skip.contains(url) else { continue }
+                        guard let url = pane.url, key != nil || !skip.contains(url) else { continue }
                         skip.insert(url)
                         ids[insertTab(pane, into: parent, pinned: pinned)] = i
                     }
                     let order = ids.sorted { $0.value < $1.value }.map(\.key)
                     guard order.count > 1, let split = createSplit(with: order, inPlace: true) else { continue }
+                    if let key {
+                        mapped[key] = split.id
+                        self.items[split.id]?.createdAt = it.createdAt
+                        for (id, i) in ids {
+                            if let pane = it.children[i].arcID { mapped[split.id.uuidString + ":" + pane] = id }
+                        }
+                    }
                     if it.customTitle != nil { rename(split.id, to: it.customTitle) }
                     if var item = self.items[split.id], var data = item.split {
                         data.orientation = layout.orientation
@@ -759,19 +859,26 @@ extension SidebarStore {
                     let name = it.customTitle ?? it.pageTitle
                     // Re-importing must not duplicate folders: reuse one with the same name.
                     let folder: SidebarItem
-                    if let existing = children(of: parent).first(where: { $0.isFolder && ($0.title ?? "") == name }) {
+                    if let match {
+                        folder = match
+                    } else if key == nil, let existing = children(of: parent).first(where: { $0.isFolder && ($0.title ?? "") == name }) {
                         folder = existing
                     } else {
                         folder = createFolder(named: name, in: parent, open: false)
+                        if let key {
+                            mapped[key] = folder.id
+                            self.items[folder.id]?.createdAt = it.createdAt
+                        }
                         result.folders += 1
                     }
                     if let pick = it.folderIconPick, self.items[folder.id]?.folderIconPick == nil {
                         self.items[folder.id]?.folderIconPick = pick
                     }
                     insert(it.children, into: folder.id, skip: existingURLs(under: folder.id), pinned: pinned)
-                } else if let url = it.url, !skip.contains(url) {
+                } else if let url = it.url, key != nil || !skip.contains(url) {
                     skip.insert(url)
-                    insertTab(it, into: parent, pinned: pinned)
+                    let id = insertTab(it, into: parent, pinned: pinned)
+                    if let key { mapped[key] = id }
                 }
             }
         }
@@ -781,9 +888,11 @@ extension SidebarStore {
             var tab = SidebarItem.tab(it.url ?? "", title: it.pageTitle, parent: parent)
             tab.title = it.customTitle
             tab.createdAt = it.createdAt
+            tab.isUnread = it.unread
             // An open tab was alive in the other browser: auto-archive counts from the import,
             // not from when the tab was made (Dia keeps tabs for weeks with auto-clean off).
             if var t = tab.tab {
+                t.muted = it.muted
                 t.timeLastActiveAt = pinned ? it.createdAt : clock.now
                 if self.items[parent]?.isLiveFolder == true { t.liveItemURL = it.liveItemURL }
                 if let key = ownIconKey(it.faviconPath, url: it.url, tabID: tab.id) { t.faviconKey = key }
@@ -874,21 +983,44 @@ extension SidebarStore {
         }
         for id in replacing where !result.spaceIDs.contains(id) { deleteSpace(id) }
 
+        if viaArc { origins.items = mapped }
         if includeArchive {
+            var archived = origins.archives ?? [:]
+            let existing = Set(archive.map(\.id))
+            let upgrade = viaArc && !oldSpaces.isEmpty && origins.archives == nil
+            var candidates = upgrade ? Dictionary(grouping: archive.indices, by: { archive[$0].item.tab?.url ?? "" }) : [:]
             let known = Dictionary(grouping: archive, by: \.sourceSpaceID).mapValues { Set($0.compactMap { $0.item.tab?.url }) }
             let anySpace = Set(archive.compactMap { $0.item.tab?.url })
             var entries: [ArchivedItem] = []
             for e in plan.archive {
                 let sid = e.arcSpaceID.map { arcSpaces[$0] } ?? e.spaceTitle.flatMap(spaceID(titled:))
-                if e.arcSpaceID == nil ? anySpace.contains(e.url) : known[sid]?.contains(e.url) == true { continue }
+                if let id = e.arcID {
+                    if let prior = archived[id], existing.contains(prior) { continue }
+                    if let index = candidates[e.url]?.firstIndex(where: {
+                        archive[$0].sourceSpaceID == sid && abs(archive[$0].archivedAt.timeIntervalSince(e.archivedAt)) < 1
+                    }), let prior = candidates[e.url]?.remove(at: index) {
+                        archived[id] = archive[prior].id
+                        if e.fromLittleWindow { markImportedLittleWindow(at: prior) }
+                        continue
+                    }
+                } else if e.arcSpaceID == nil ? anySpace.contains(e.url) : known[sid]?.contains(e.url) == true { continue }
+                if viaArc, archive.count + entries.count >= ArchiveLimit.kept {
+                    result.report[.archive].copied -= 1
+                    result.report[.archive].skipped.append(ImportSkip(title: e.pageTitle, url: e.url, reason: .olderArchive(limit: ArchiveLimit.kept), kind: .archive))
+                    continue
+                }
                 var item = SidebarItem.tab(e.url, title: e.pageTitle, parent: nil)
                 item.title = e.customTitle
                 if var t = item.tab, let key = ownIconKey(e.faviconPath, url: e.url, tabID: item.id) {
                     t.faviconKey = key
                     item.data = .tab(t)
                 }
-                entries.append(ArchivedItem(archivedAt: e.archivedAt, reason: e.reason, sourceSpaceID: sid, wasPinned: false, item: item))
+                var entry = ArchivedItem(archivedAt: e.archivedAt, reason: e.reason, sourceSpaceID: sid, wasPinned: false, item: item)
+                if e.fromLittleWindow { entry.fromLittleWindow = true }
+                if let id = e.arcID { archived[id] = item.id }
+                entries.append(entry)
             }
+            if viaArc { origins.archives = archived }
             appendArchived(contentsOf: entries)
             result.archived += entries.count
         }

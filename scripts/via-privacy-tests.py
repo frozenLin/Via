@@ -50,9 +50,11 @@ with tempfile.TemporaryDirectory() as folder:
     end = git("rev-parse", "HEAD")
     for base, ok in [(start, False), (git("rev-parse", "HEAD^"), True)]:
         check(ok, "--push", "via", data=b"HEAD " + end + b" refs/heads/main " + base + b"\n")
-    for name in (".env", "via-notes-default-0000.json"):
+    for name in (".env", "via-notes-default-0000.json", "StorableSidebar.json", "StorableArchiveItems.json",
+                 "History-journal", "History-wal", "History-shm", "company.thebrowser.Browser.plist",
+                 ".via-arc-snapshot.json", "arc-origins.json", "Secure Preferences", "extension-profiles.json", "settings.json.bak"):
         Path(name).write_text("synthetic\n")
         git("add", "-f", name)
         check(False)
         git("reset", "--quiet", "--", name)
-print("Via Git guards passed 12 checks")
+print("Via Git guards passed 23 checks")

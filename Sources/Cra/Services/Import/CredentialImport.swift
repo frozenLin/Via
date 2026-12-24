@@ -160,9 +160,12 @@ final class SQLiteSnapshot {
         if !BrowserImportPolicy.legacy,
            ["cookies", "login data", "login data for account", "web data", "account web data",
             "extension cookies", "safe browsing cookies", "cookies.sqlite"].contains(url.lastPathComponent.lowercased()) { return nil }
-        dir = fm.temporaryDirectory.appendingPathComponent("cra-import-\(UUID().uuidString)", isDirectory: true)
+        // Foundation may choose a system temporary directory even inside the isolated test app.
+        let testTemp = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
+            ? ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0) } : nil
+        dir = (testTemp ?? fm.temporaryDirectory).appendingPathComponent("cra-import-\(UUID().uuidString)", isDirectory: true)
         do {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             for suffix in ["", "-wal", "-shm", "-journal"] where fm.fileExists(atPath: url.path + suffix) {
                 let source = URL(fileURLWithPath: url.path + suffix)
                 try BrowserImportPolicy.copySnapshotFile(source, to: dir.appendingPathComponent(source.lastPathComponent))
@@ -200,8 +203,10 @@ final class SQLiteSnapshot {
         try? fm.removeItem(at: part)
         let quoted = part.path.replacingOccurrences(of: "'", with: "''")
         // The snapshot is open without SQLITE_OPEN_CREATE, which an attached file inherits: an empty file is an empty database.
-        guard fm.createFile(atPath: part.path, contents: Data()),
-              sqlite3_exec(db, "ATTACH DATABASE '\(quoted)' AS pending", nil, nil, nil) == SQLITE_OK else {
+        let fd = open(part.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { return false }
+        close(fd)
+        guard sqlite3_exec(db, "ATTACH DATABASE '\(quoted)' AS pending", nil, nil, nil) == SQLITE_OK else {
             try? fm.removeItem(at: part)
             return false
         }

@@ -826,7 +826,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// now-playing cards read their tabs' sound again.
     private func observeSystemWake() {
         if ViaBuild.enabled {
-            for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+            for name in [NSWorkspace.screensDidSleepNotification,
                          NSWorkspace.sessionDidResignActiveNotification] {
                 NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in
                     MainActor.assumeIsolated { ViaAgent.shared.stop() }
@@ -902,6 +902,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var audioServiceBeforeSleep: pid_t?
 
     func systemWillSleep() {
+        if ViaBuild.enabled {
+            ViaAgent.shared.stop()
+            // Drain pending tab and window changes before the system suspends the timers.
+            store.flushSaves()
+            waitForPersistenceWrites()
+        }
         audioServiceBeforeSleep = PerfProcessSampler.audioServicePID()
         CraLog.note(AudioServiceWake.sleepLine(pid: audioServiceBeforeSleep))
     }

@@ -1,0 +1,22 @@
+# ViaTest only. Exercise the app's sleep callbacks without suspending the user's Mac.
+budget rss=850 stalls50=36
+seed settings.json {"hasSeenImportPrompt":true,"toolbarDefaultMigrated":true,"sendAnonymousData":false,"showToolbar":false}
+pace 0.3
+cra://open?url=${PAGE}?n=first
+expect-log loaded 127\.0\.0\.1
+cra://open?url=${PAGE}?n=second
+expect-log loaded 127\.0\.0\.1
+cra://debug?sleep=1
+expect-log the Mac sleeps
+cra://debug?wake=1
+expect-log tab sleep: the Mac woke
+cra://debug?browserWindows=awake
+expect-log browser windows awake: kind=normal listed=1 tabs=2 open=
+cra://debug?sleep=1
+expect-log the Mac sleeps
+cra://debug?wake=1
+expect-log tab sleep: the Mac woke
+relaunch
+wait 4
+cra://debug?browserWindows=reopened
+expect-log browser windows reopened: kind=normal listed=1 tabs=2 open=

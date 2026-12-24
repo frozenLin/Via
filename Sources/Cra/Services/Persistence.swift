@@ -39,6 +39,17 @@ enum ProfileCleanup {
 }
 
 enum AppPaths {
+    static let usesViaStorage = ["com.leyontech.via", "com.leyontech.via.test"].contains(Bundle.main.bundleIdentifier ?? "")
+
+    /// ViaStorage checks for a single link before recovery can run. A crash between two
+    /// renames must leave both the live JSON and its backup valid. Clone large archives on APFS.
+    static func backup(_ file: URL, to backup: URL) throws {
+        if usesViaStorage {
+            if clonefile(file.path, backup.path, UInt32(CLONE_NOFOLLOW)) == 0 { return }
+        } else if link(file.path, backup.path) == 0 { return }
+        try FileManager.default.copyItem(at: file, to: backup)
+    }
+
     private static var configuredSupportDir: URL {
         if Bundle.main.bundleIdentifier == "com.leyontech.via" { return defaultSupportDir }
         // CRA_DATA_DIR runs a second, independent Cra (testing next to the installed one).
@@ -345,7 +356,7 @@ final class JSONStore<T: Codable>: @unchecked Sendable {
     }
 
     /// Writes `data` over the file at `url` atomically, keeping the previous version as `<name>.bak`.
-    /// The existing file is hard-linked (or copied) to a temp backup and renamed over `.bak` before
+    /// The existing file is backed up to a temporary file and renamed over `.bak` before
     /// the new temp file is renamed over `url` in one syscall, so `url` is never missing mid-write.
     static func replace(_ url: URL, with data: Data, afterBackup: (() throws -> Void)? = nil) throws {
         let fm = FileManager.default
@@ -365,12 +376,8 @@ final class JSONStore<T: Codable>: @unchecked Sendable {
             if createdBakTmp { try? fm.removeItem(at: bakTmp) }
         }
         if exists {
-            if link(url.path, bakTmp.path) == 0 {
-                createdBakTmp = true
-            } else {
-                try fm.copyItem(at: url, to: bakTmp)
-                createdBakTmp = true
-            }
+            try AppPaths.backup(url, to: bakTmp)
+            createdBakTmp = true
             guard rename(bakTmp.path, bak.path) == 0 else {
                 throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
             }
