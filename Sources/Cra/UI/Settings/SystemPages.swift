@@ -41,7 +41,15 @@ struct SystemAboutPage: View {
             .settingsSearchTarget("About")
 
             if ViaBuild.enabled {
-                Text("本机开发签名 · 自动更新未启用").foregroundStyle(.secondary).padding(.top, 16)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(ViaBuild.releaseSummary).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    if let resources = Bundle.main.resourceURL {
+                        Button("开源许可 · Open source licenses") {
+                            NSWorkspace.shared.open(resources.appendingPathComponent("licenses", isDirectory: true))
+                        }
+                        .buttonStyle(.link)
+                    }
+                }.padding(.top, 16)
             } else {
                 SettingsHeader("Updates").padding(.top, 20)
                 SettingsFeatureCard {

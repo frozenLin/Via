@@ -51,8 +51,8 @@ elif [ -n "${VIA_PASSKEYS_PROFILE:-}" ]; then
   exit 2
 fi
 if [ -n "${VIA_BUILD:-}" ]; then
-  VERSION=0.8.1
-  BUILD_NUMBER=9
+  VERSION=0.9.0
+  BUILD_NUMBER=10
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
   SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
   unset VIA_SIGN_IDENTITY
@@ -135,6 +135,9 @@ bootstrap() {
     fi
     "$PB" -c "Add :ViaEngineMode string $VIA_ENGINE" "$APP/Contents/Info.plist" || return 1
     "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" || return 1
+    "$PB" -c "Set :NSAppDataUsageDescription Via reads the browser data you choose to import, including spaces, tabs and bookmarks." \
+          -c "Set :NSBluetoothAlwaysUsageDescription Websites can ask Via to connect to nearby Bluetooth devices." \
+          "$APP/Contents/Info.plist" || return 1
     for key in SUPublicEDKey SUEnableAutomaticChecks SUAutomaticallyUpdate SUScheduledCheckInterval; do
       "$PB" -c "Delete :$key" "$APP/Contents/Info.plist" || return 1
     done
@@ -259,6 +262,12 @@ build() {
   if [ -n "${VIA_BUILD:-}" ]; then
     python3 -IB scripts/via-markdown-assets.py "$APP/Contents/Resources/mia" || return 1
     scripts/via-app-icons.sh "$APP/Contents/Resources" || return 1
+    local notices="$APP/Contents/Resources/licenses"
+    cp LICENSE "$notices/Cra.txt" || return 1
+    if [ "$VIA_ENGINE" = source ]; then
+      cp "$CHROMIUM_ROOT/src/LICENSE" "$notices/Chromium.txt" || return 1
+      cp "$ENGINE_OUT/gen/components/resources/about_credits.html" "$notices/Chromium-Credits.html" || return 1
+    fi
   fi
   sign_app --entitlements "$APP_ENTITLEMENTS" "$APP" || return 1
   if [ -n "${VIA_BUILD:-}" ]; then codesign --verify --deep --strict "$APP"; fi

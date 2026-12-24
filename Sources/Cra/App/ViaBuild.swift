@@ -5,6 +5,16 @@ enum ViaBuild {
     static let local = Bundle.main.bundleIdentifier == "com.leyontech.via"
     static let testing = Bundle.main.bundleIdentifier == "com.leyontech.via.test"
     static let enabled = local || testing
+    static let distribution = local && Bundle.main.object(forInfoDictionaryKey: "ViaDistribution") as? Bool == true
+    static var releaseSummary: String {
+        let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+        guard distribution else {
+            return chinese ? "开发签名 · 自动更新未启用" : "Development build · Automatic updates disabled"
+        }
+        return chinese
+            ? "Developer ID 发行版 · 从安装包安装的用户请向分发者获取新版。源码安装可另行配置本机更新服务。"
+            : "Developer ID release · Get new versions from your distributor. Source installations can opt into the local update service."
+    }
     static let verifyingStorage = CommandLine.arguments.dropFirst().elementsEqual([ViaLaunch.verifyStorage])
     // Only the isolated, signed command harness can request a background run
     // without visible windows. Screenshot and interactive tests stay unchanged.
@@ -74,8 +84,7 @@ enum ViaBuild {
             let fd = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
             guard fd >= 0 else { refuse("无法访问专用网络过滤目录。") }
             close(fd)
-        } else if !ViaLaunch.permits(args, testing: testing,
-                                     distribution: local && Bundle.main.object(forInfoDictionaryKey: "ViaDistribution") as? Bool == true)
+        } else if !ViaLaunch.permits(args, testing: testing, distribution: distribution)
                     || env["CHROME_USER_DATA_DIR"] != nil {
             refuse("请直接打开 Via.app，当前启动参数不受支持。")
         }

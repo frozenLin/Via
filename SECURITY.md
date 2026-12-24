@@ -1,36 +1,19 @@
-# Security
+# Via 安全反馈 · Security
 
-## Reporting a vulnerability
+## 中文
 
-Please report security problems privately through
-[GitHub's private vulnerability reporting](https://github.com/crabrowser/cra/security/advisories/new),
-not in a public issue. Include the Cra version (Cra ▸ About Cra), your macOS version, and
-the steps or a page that shows the problem.
+请通过收到安装包时的私密渠道联系 Via 维护者。请勿在公开 Issue 留下敏感信息。首次报告只需 Via 版本和构建号、macOS 版本、影响范围，以及使用虚构账号或本机示例复现问题的步骤。
 
-Cra is made by one person, so there is no guaranteed turnaround, but reports are read
-within a few days and fixes ship as a signed update that installs on its own. Reporters
-are credited in the release notes unless they'd rather not be.
+请保留原始资料，不要附上真实网址、屏幕截图、浏览器资料目录、钥匙串、备份、恢复编号、Cookie、密码或验证码。发现网站凭据可能泄露时，先在可信设备上按该网站的安全流程撤销会话。
 
-## Supported versions
+安装时请核验来源与签名。DMG 安装需向分发者获取更新。[本机安全更新服务](docs/Via/SECURITY-UPDATE-CHECKS.md)仅适用于已配置服务的源码安装。请保留 macOS 的安全检查。参阅 [P9 分发说明](docs/Via/P9.md)。
 
-Only the latest release is supported. Cra updates itself, and fixes are not backported.
+## English
 
-## Scope
+Report Via issues privately to the maintainer through the channel that supplied your build. Include the Via version and build number, macOS version, impact and steps to reproduce with a test account or a local example.
 
-In scope: anything Cra adds on top of Chromium, for example
+Keep the original data. Omit browsing URLs, screenshots, profiles, Keychain items, backups, recovery identifiers, cookies, passwords and verification codes. If a site credential may have been exposed, follow the site's account recovery process on a trusted device.
 
-- the `cra://` scheme and what pages or other apps can reach through it
-- import from other browsers, and the passwords and cookies it moves
-- the update feed and signature checks (Sparkle)
-- extensions, native messaging hosts and the Chrome Web Store install flow
-- Cra's layer and patches in the engine (`engine/chromium`) and the switches Cra starts Chromium with
-- passkeys, Safe Storage and other Keychain use
+Verify the origin and signature of an installer. Get DMG updates from the distributor. The [local security service](docs/Via/SECURITY-UPDATE-CHECKS.md) requires a configured source installation. Keep macOS security checks enabled. See the [distribution guide](docs/Via/P9.md).
 
-Out of scope: bugs in Chromium itself, which belong with the
-[Chromium project](https://www.chromium.org/Home/chromium-security/reporting-security-bugs/).
-If Cra ships a Chromium version with a known, fixed vulnerability for longer than a few
-days, that is worth an ordinary issue.
-
-What Cra protects and how is on [crabrowser.app/security](https://crabrowser.app/security).
-Since 0.1.44 Cra has Google Safe Browsing, as Chrome does: a page or download on Google's phishing
-and malware lists shows Chrome's warning instead.
+For issues that also reproduce in an unmodified upstream build, see [Cra security](https://crabrowser.app/security) or [Chromium security](https://www.chromium.org/Home/chromium-security/reporting-security-bugs/). Do not forward Via user data.

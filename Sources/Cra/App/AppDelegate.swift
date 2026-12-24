@@ -1304,7 +1304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for u in urls {
-            if viaDistribution {
+            if ViaBuild.distribution {
                 guard let scheme = u.scheme?.lowercased(), ["https", "http"].contains(scheme),
                       u.host?.isEmpty == false, u.user == nil, u.password == nil else { continue }
             }
@@ -3928,10 +3928,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if let window = main.window { alert.beginSheetModal(for:window) }
         }
     }
-    private var viaDistribution: Bool {
-        ViaBuild.local && Bundle.main.object(forInfoDictionaryKey: "ViaDistribution") as? Bool == true
-    }
-
     @objc private func viaStorage() {
         let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
         let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
@@ -3940,7 +3936,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
         var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
                     "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
-                    viaDistribution ? "Developer ID 发行构建。安全更新由本机更新服务管理，运行时不会强制重启。" : "开发签名，尚未公证。自动更新已关闭。"]
+                    ViaBuild.releaseSummary]
         alert.addButton(withTitle: "完成")
         if ViaBuild.local {
             rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")

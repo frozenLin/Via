@@ -1,241 +1,61 @@
-# Via
+<p align="center">
+  <img src="brand/via.svg" width="100" height="100" alt="Via">
+</p>
 
-Via 是基于 [Cra](https://github.com/crabrowser/cra) 和 Chromium 的 macOS 本地浏览器。当前版本为个人开发构建。应用、资料和测试环境分开，内部保留 Cra 模块名及 P1 资源名。
+<h1 align="center">Via</h1>
+<p align="center"><strong>按项目整理网页，按账号隔离登录。</strong></p>
+<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+<p align="center">
+  <a href="../../releases/latest"><strong>下载 Mac 版</strong></a> ·
+  <a href="docs/Via/INSTALL.txt">安装指南</a> ·
+  <a href="docs/Via/P6.md">从 Arc 迁移</a> ·
+  <a href="docs/Via/P9.md">发行说明</a>
+</p>
+<p align="center">Apple 芯片 · macOS 14 或更高版本 · Developer ID 签名 · Apple 公证</p>
 
-**使用前请读 [0.8.1 升级说明](docs/Via/P8.md) 和 [Arc 迁移与恢复](docs/Via/P6.md)**。源码版本号无法说明本机安装包的签名、公证或更新状态。先核验本机版本并用测试账号体验，保留现有密码管理器和浏览器资料。
+Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保留独立的侧栏，让几个项目共用同一个工作账号，同时把个人账号分开。打开网页、查看本机文档、整理标签，都可以留在当前工作区。
 
-| 操作 | 入口 |
+## 一个项目一个 Space，登录由 Profile 决定
+
+假设你在做一个机器人项目。把传感器文档、代码评审和实验记录放进「机器人」空间，再建一个「团队」空间放日历和协作文档。两个空间可以共用工作 Profile，个人空间用独立的 Profile。
+
+| 想做的事 | 在 Via 里怎么做 |
 |---|---|
-| 按账号找空间、选择共享登录或独立登录 | [顶部彩色入口与底部空间栏](docs/Via/P8.md) |
-| 查看每日安全检查和自动安装状态 | [安全更新服务](docs/Via/SECURITY-UPDATE-CHECKS.md) |
-| 打开中央搜索框并选择搜索或本地 Chat | [⌘T](docs/Via/CHAT.md) |
-| 从 Arc 迁移、隔离演练和核对差异 | [迁移指南](docs/Via/P6.md) |
-| 检查登录、密码与隔离 | [登录测试](docs/Via/LOGIN.md) |
-| 检查更新、验证签名、恢复资料 | [更新](docs/Via/UPDATES.md) · [发行](docs/Via/RELEASE.md) · [加密备份与恢复](docs/Via/RECOVERY.md) |
-| 查看 Chromium 来源、设置启动验证 | Via → 本地存储与安全… |
-| 设置 Profile 颜色、Space 纹理和图标 | Via → 外观与图标… · [空间图标](docs/Via/ICONS.md) · [应用图标](docs/Via/APP-ICONS.md) |
-| 记录笔记与回顾本空间的活动 | [Via → 空间与分屏笔记](docs/Via/NOTES.md) · [Via → 今日回顾](docs/Via/BRIEF.md) |
-| 预览本机文档、工程文件和三维数据 | [⌘O 打开文件](docs/Via/FILES.md) |
-| 整理当前 Space 的临时标签 | [Via → 智能整理当前空间](docs/Via/TIDY.md) |
-| 授权本地工具查看站点或提出分组请求 | [Via → 本地 Agent · 配对或撤销…](docs/Via/AGENT.md) |
+| 切换项目 | 点侧栏底部的 Space。每个空间有自己的固定标签、文件夹、颜色和图标 |
+| 按账号找项目 | 点左上角头像，按 Profile 查看所属空间。能辨认账号时显示本机 Google 头像 |
+| 临时换账号 | 右键头像，更改当前空间的默认 Profile。确认后，新标签使用新账号，已加载的普通标签保留原会话 |
+| 收拾一排临时标签 | 在 Today 有至少 6 个可整理标签时，用 [智能整理](docs/Via/TIDY.md) 在本机分组 |
 
-[Arc 与 Dia 功能对照清单](docs/Via/FEATURES.md) · [构建及验收](docs/Via/P3.md) · [提交和公开前检查](docs/Via/PRIVACY-REVIEW.md) · [MIT 许可](LICENSE)
+[空间与账号](docs/Via/P8.md) · [外观和图标](docs/Via/APP-ICONS.md) · [空间与分屏笔记](docs/Via/NOTES.md)
 
-<details>
-<summary>上游 Cra 的说明、下载链接及贡献方式，仅适用于 Cra</summary>
+## 两个快捷键，留在当前页面
 
-<p align="center">
-  <img src="brand/cra-segments-icon.svg" alt="Cra logo" width="128" height="128">
-</p>
+**⌘T　搜索或本地 Chat**<br>
+在页面中央打开输入框。选择搜索，或让本机模型改写、翻译、提炼你输入的文字。按 Esc 收起。Chat 不读取当前网页，模型不可用时不会把问题自动交给网络搜索。[本地模型要求](docs/Via/CHAT.md)
 
-<h1 align="center">Cra</h1>
+**⌘O　打开本机文件**<br>
+一边查文档，一边预览带行内公式、块公式和 Mermaid 图表的 Markdown。还可以打开 PDF、表格、演示文稿和视频，检查 ROS 接口、MCAP 通道与 ELF 结构，或旋转查看 PCD、PLY、STL、OBJ。Office 预览依赖 Quick Look，视频支持取决于解码器。[格式与限制](docs/Via/FILES.md)
 
-<p align="center">
-  A native macOS browser with a sidebar instead of a tab strip.<br>
-  Free and open-source, built to replace Arc one to one.
-</p>
+## 让本地 Agent 帮忙，权限由你决定
 
-<p align="center">
-  <a href="https://github.com/crabrowser/cra/releases/latest/download/Cra.dmg"><b>Download for macOS</b></a> ·
-  <a href="https://github.com/crabrowser/cra/releases/latest/download/Cra-Intel.dmg">Intel Mac</a> ·
-  <a href="https://apps.apple.com/app/id6834101298">iPhone (App Store)</a> ·
-  <a href="https://crabrowser.app">crabrowser.app</a> ·
-  <a href="https://crabrowser.app/release-notes">What's new</a> ·
-  <a href="https://crabrowser.app/help">Help</a> ·
-  <a href="https://discord.gg/nQMSBTgFRy">Discord</a>
-</p>
+例如，让 Agent 找出当前 Space 里分散的文档标签，提议把它们放进一个组。你在 Via 里核对并确认后，侧栏才会改变。
 
-<p align="center">
-  <a href="https://github.com/crabrowser/cra/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/crabrowser/cra?label=release"></a>
-  <img alt="macOS 14+, Apple silicon and Intel" src="https://img.shields.io/badge/macOS-14%2B%20·%20Apple%20silicon%20%26%20Intel-lightgrey">
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/github/license/crabrowser/cra"></a>
-</p>
+- 默认不监听。配对授权只对一个连接有效，最长 15 分钟。切换空间或休眠会撤销连接。
+- 默认只开放当前空间和符合条件的网页标签。历史与书签按 Profile 单独授权。
+- 站点信息限协议、主机和端口。接口不提供网页正文、完整路径、密码、Cookie 或私密窗口数据。
 
-<p align="center">
-  <a href="https://youtu.be/6S7i6Ilytaw"><img src="docs/screenshots/cra-1-0-video.jpg" alt="This is Cra 1.0, a one-minute video of Cra" width="760"></a><br>
-  <sub><a href="https://youtu.be/6S7i6Ilytaw">Watch the Cra 1.0 video</a></sub>
-</p>
+[配对与接口示例](docs/Via/AGENT.md) · [安全反馈](SECURITY.md)
 
-Arc ends on 22 December 2026. Cra keeps the parts of it worth keeping: spaces, pinned tabs
-that remember where they started, favorites, a command bar that searches everything,
-Today tabs that archive themselves, split view, Little Windows and Arc's keyboard
-shortcuts. Import your Arc sidebar in one go and carry on where you left off.
+## 安装与迁移
 
-The app is Swift (AppKit and SwiftUI) and the engine is Chrome's own framework, with Cra's
-layer built in, so sites and Chrome extensions work as they do in Chrome.
+1. 从[私有发行页](../../releases/latest)下载 **Via-arm64.dmg**，或向分发者取得安装包。把 Via 拖入“应用程序”，推出映像后打开。
+2. 可以从空白空间开始。要从 Arc 迁移，请先保留原资料，在设置的「你的数据」里选择 Arc。核对空间、固定标签、收藏和归档，再按需选择历史和扩展。
+3. **保留原密码管理器。** Via 支持本机密码保存与填充，Arc 的密码、Cookie 和扩展登录状态不会迁入。部分分步登录页面可能需要手动输入密码。系统 Passkeys 暂未启用。
 
-## Install
+浏览资料保存在本机。网页、搜索和扩展仍可能联网。DMG 用户请向分发者获取新版。已配置源码更新服务的用户可在退出 Via 后自动升级。
 
-<p align="center">
-  <a href="https://github.com/crabrowser/cra/releases/latest/download/Cra.dmg"><img alt="Download for Mac" src="docs/assets/download.png" width="272" height="60"></a>
-</p>
+[备份与恢复](docs/Via/RECOVERY.md) · [更新机制](docs/Via/SECURITY-UPDATE-CHECKS.md) · [源码构建](docs/Via/P3.md) · [发行验证](docs/Via/RELEASE.md)
 
-<p align="center">
-  Open the DMG and drag Cra to Applications.<br>
-  It's signed and notarized by Apple, and keeps itself up to date.<br>
-  On an Intel Mac, download <a href="https://github.com/crabrowser/cra/releases/latest/download/Cra-Intel.dmg">Cra-Intel.dmg</a> instead.
-</p>
+---
 
-<p align="center">
-  Or with Homebrew, on either kind of Mac:<br>
-  <code>brew install --cask cra</code>
-</p>
-
-## Coming from Arc
-
-| Arc feature | Cra |
-|---|:---:|
-| Spaces | ✅ |
-| Pinned tabs | ✅ |
-| Today tabs and auto-archive | ✅ |
-| Favorites | ✅ |
-| Folders | ✅ |
-| Command bar | ✅ |
-| Little Arc | ✅ |
-| Split View | ✅ |
-| Picture in Picture | ✅ |
-| Developer Mode | ✅ |
-| Library | ✅ Media, Downloads, Easels, Spaces, Boosts and Archive; screenshots you take show up by themselves in the Library button's downloads list, ready to drag onto a page |
-| Air Traffic Control | ✅ |
-| Live folders | ✅ |
-| Profiles | ✅ |
-| iCloud Passwords and passkeys | ✅ The iCloud Passwords extension fills your saved passwords, and passkeys from iCloud Keychain, 1Password or another passkey app sign you in with Touch ID |
-| Private windows | ✅ |
-| Arc's keyboard shortcuts | ✅ |
-| Import from Arc | ✅ |
-| Easels | ✅ |
-| Boosts | ✅ |
-| Peek | ✅ |
-| Netflix, Disney+, Spotify and other DRM streaming | ✅ In Safari's engine with Apple's FairPlay; Disney+ and Prime Video [confirmed playing signed in](docs/protected-media.md#confirmed-playing). Not only a fixed list: [any site whose Widevine fails](docs/protected-media.md#widevine-that-fails) moves to Safari's engine by itself, signed in |
-| Notes | Left out: Arc itself no longer makes new Notes |
-| Arc Max | Ask on Page, Instant Links, Tidy Tabs, Tidy Tab Titles, Tidy Downloads, Notify Me and 5-Second Previews, on the Mac's Apple Intelligence; only Instant Links' search queries leave the Mac, to the search engine |
-
-The [roadmap](https://crabrowser.app/roadmap) lists what's next.
-
-## Import
-
-On first launch, or later from Cra ▸ Import from Arc or Dia…, Cra brings over:
-
-- **Arc:** spaces, pinned tabs, folders, favorites and the archive, plus passwords and
-  sign-ins.
-- **Yab and Ardia:** spaces, pinned tabs, folders and favorites, plus sign-ins and
-  extensions, and Ardia's passwords. A space with sign-ins of its own lands on a Cra profile.
-- **Phi:** spaces, pinned tabs, folders and favorites, plus passwords, sign-ins and
-  extensions. A space on another Phi profile lands on a Cra profile.
-- **Crest:** spaces, favorites, pinned tabs, folders, open tabs and archived tabs, plus
-  passwords, sign-ins and extensions. Each space after the first lands on a Cra profile, as
-  each Crest space has sign-ins of its own.
-- **Dia, Chrome, Brave, Edge, Opera, Vivaldi, Chromium, Helium:** tabs, bookmarks, history,
-  passwords, sign-ins and extensions.
-- **Zen and Firefox:** open tabs, bookmarks and history, and Zen's spaces, Essentials and
-  pinned tabs.
-- **Safari:** whatever Safari exports itself (File ▸ Export Browsing Data): bookmarks,
-  history and passwords.
-
-Spaces with the same name merge, tabs that are already there are skipped, and every
-step can be skipped.
-
-## Keyboard
-
-Cra uses Arc's defaults, and every one can be changed in Settings ▸ Shortcuts. The ones
-you'll use most:
-
-| Shortcut | Action |
-|---|---|
-| <kbd>⌘</kbd> <kbd>T</kbd> | New tab (command bar) |
-| <kbd>⌘</kbd> <kbd>L</kbd> | Edit the URL |
-| <kbd>⌘</kbd> <kbd>W</kbd> | Close tab |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>T</kbd> | Restore closed tab |
-| <kbd>⌘</kbd> <kbd>D</kbd> | Pin or unpin tab |
-| <kbd>⌘</kbd> <kbd>S</kbd> | Show or hide the sidebar |
-| <kbd>⌃</kbd> <kbd>1</kbd>…<kbd>9</kbd> | Go to space |
-| <kbd>⌘</kbd> <kbd>1</kbd>…<kbd>9</kbd> | Go to tab |
-| <kbd>⌃</kbd> <kbd>Tab</kbd> | Switch to recent tab |
-| <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>=</kbd> | Split view |
-| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>N</kbd> | New Little Window |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>N</kbd> | New incognito window |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Copy URL |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>K</kbd> | Clear Today |
-| <kbd>⌘</kbd> <kbd>Y</kbd> | History and archive |
-| <kbd>⌃</kbd> <kbd>D</kbd> | Developer Mode |
-| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>I</kbd> | DevTools |
-
-To jump to a specific pin or favorite from any space, go to **Settings ▸ Shortcuts ▸
-Pinned Tabs & Favorites**, click the tab's keys and press a combination
-with ⌘ or ⌃. Text fields keep ⌃ and ⌃⇧ for editing. To jump while typing, use ⌃⌥ or a
-shortcut with ⌘. The shortcut follows the tab when you rename it or move it to another space.
-Unpinning the tab pauses its shortcut. You can remove it under **Unavailable Tabs**.
-
-Pages get the first chance at shortcuts Cra doesn't reserve, like in Chrome, so ⌘F in
-Google Docs works. The [full list](https://crabrowser.app/shortcuts) is on the site.
-
-## How Cra is built and tested
-
-Cra is open source and built in the open, with contributors sending everything from small fixes to whole
-features. One rule keeps that pace from breaking things.
-
-- **Every bug fix ships with a test that fails without it.** Once a fix is released, its test is locked in
-  [Tests/promises/](Tests/promises/), and no release goes out while one of them fails.
-- **Unit and UI tests and end-to-end scenarios**, each scenario driving the real app, run on every change.
-- **Before each release**, the release gate tries everything a page can ask the browser for, like uploads, print,
-  dialogs, permission prompts and choosers. See [docs/web-features.md](docs/web-features.md).
-- **Crash reports are opt-in** and go straight into the fix queue. Each fix is locked under a crash ID, like an issue.
-
-The rules are in [docs/testing.md](docs/testing.md).
-
-## Privacy and security
-
-Cra has no account, and it shares nothing about how you use it unless you turn that on:
-anonymous daily usage stats and crash reports, never the sites you visit
-([what they hold](docs/sharing.md)). To count its users, it sends a random ID once a day with
-its version and chip; Settings ▸ Privacy ▸ Send anonymous data to Cra turns that and everything
-else Cra sends off. Spaces, tabs and the archive are plain JSON in
-`~/Library/Application Support/Cra`. A built-in blocker stops
-requests to more than 22,000 ad and tracker domains.
-
-Pages run in Chromium's sandbox with site isolation, passwords and cookies are encrypted
-with a key in your Keychain, and Chrome's security fixes are checked hourly and shipped
-as signed updates. [crabrowser.app/security](https://crabrowser.app/security) says what is
-and isn't covered. To report a vulnerability, see [SECURITY.md](SECURITY.md).
-
-## Support Cra
-
-Cra is free and open source and has no investors or ads. If it earns a place on your Mac,
-sponsoring it pays for the Chromium updates, the Apple signing and the time it takes to
-keep a browser going. It unlocks nothing in the app, and every feature stays free for
-everyone.
-
-<p align="center">
-  <a href="https://github.com/sponsors/VictorKildahl"><img alt="Sponsor on GitHub" src="docs/assets/sponsor.png" width="272" height="60"></a>
-</p>
-
-<p align="center"><a href="https://crabrowser.app/support">Where the money goes</a></p>
-
-### iPhone
-
-Cra for iPhone, the open-source take on Arc Search, is free on the
-[App Store](https://apps.apple.com/app/id6834101298) for iPhone and iPad
-([crabrowser.app/iphone](https://crabrowser.app/iphone)). New builds reach the
-[TestFlight beta](https://testflight.apple.com/join/e7SdnNEr) first. It needs iOS 17; Browse for Me
-and Summarize run on the iPhone's own Apple Intelligence. Its code is in [`iOS/`](iOS) and its
-status in [docs/ios-parity.md](docs/ios-parity.md).
-
-## Build from source
-
-    scripts/build.sh          # fetches the engine on first run, builds build/Cra.app
-    scripts/run.sh            # build if needed, then open
-    scripts/dev.sh            # dev loop: debug CraDev.app, rebuilds + relaunches on save
-
-Needs Xcode 16+. The engine is Chrome's own framework with Cra's layer built into it
-([docs/chromium-engine.md](docs/chromium-engine.md)); the build downloads a published copy, and
-`scripts/build-chromium.sh` builds it from Chrome's source. The iPhone app builds with
-`scripts/ios.sh build` (Xcode 26 with the iOS platform, no Chromium). [CONTRIBUTING.md](CONTRIBUTING.md)
-covers sending a change, and [docs/development.md](docs/development.md) covers the code
-layout, scripting hooks and test instances.
-
-## Licence
-
-MIT, see [LICENSE](LICENSE). Arc is a trademark of The Browser Company. Cra is an
-independent project and is not affiliated with it.
-
-</details>
+Via 基于 [Cra](https://crabrowser.app/) 和 [Chromium](https://www.chromium.org/) 开发，保留了 Cra 的部分内部模块名。感谢上游项目与贡献者。参阅 [MIT 许可](LICENSE) 和应用「关于」页面中的第三方许可。

@@ -1,0 +1,17 @@
+Via for Mac · Apple silicon · macOS 14+
+
+中文
+
+1. 退出已有的 Via。首次安装请将 Via 拖到 Applications，推出磁盘映像，再从“应用程序”打开 Via。
+2. 如果 Mac 提示签名无效、文件损坏或开发者无法验证，请停止并向分发者核对文件。不要绕过系统安全检查。
+3. 第一次使用可以从空白空间开始。按 ⌘T 搜索，按 ⌘O 预览文件。迁移前请保留原浏览器资料。Via 不会从 Arc 导入密码或 Cookie。
+4. 空间可以共用一个 Profile。需要独立登录时请选择独立 Profile。更改空间的 Profile 后，已载入的普通标签保留原登录，新标签使用新选择。
+5. DMG 安装不附带更新服务。请向分发者获取新版，备份并退出后再替换应用。已使用源码版更新工具的用户请继续使用原通道，避免同时运行两份 Via。
+
+English
+
+1. Quit Via if it is running. Drag Via to Applications, eject the disk image, then open Via from Applications.
+2. Stop if your Mac reports a damaged file, an invalid signature or an unverified developer. Check the download with your distributor. Keep macOS security checks enabled.
+3. Start with an empty space. Press ⌘T to search or ⌘O to preview files. Keep the original browser data before importing. Via does not import passwords or cookies from Arc.
+4. Spaces can share a profile. Choose a separate profile for a different sign-in. When you change a space’s profile, loaded regular tabs keep their original session and new tabs use the new profile.
+5. This disk image does not install an update service. Get updates from your distributor, back up your data and quit before replacing the app. If you already use the source checkout’s updater, stay on that channel and keep one copy of Via running at a time.

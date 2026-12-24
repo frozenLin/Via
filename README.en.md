@@ -1,0 +1,65 @@
+<p align="center">
+  <img src="brand/via.svg" width="100" height="100" alt="Via">
+</p>
+
+<h1 align="center">Via</h1>
+<p align="center"><strong>Organize tabs by project. Keep sign-ins separate by account.</strong></p>
+<p align="center"><a href="README.md">简体中文</a> · English</p>
+<p align="center">
+  <a href="../../releases/latest"><strong>Download for Mac</strong></a> ·
+  <a href="docs/Via/INSTALL.txt">Installation</a> ·
+  <a href="#moving-from-arc">Move from Arc</a> ·
+  <a href="../../releases">Release notes</a>
+</p>
+<p align="center">Apple silicon · macOS 14 or later · Developer ID signed · Notarized by Apple</p>
+
+Via is a Chromium browser for macOS. Give each project its own sidebar, share a work sign-in across projects and keep personal accounts separate. Browse the web, inspect local files and organize tabs in the same workspace.
+
+## Spaces hold your work. Profiles hold your sign-ins.
+
+Say you’re building a robot. Keep sensor specs, code reviews and lab notes in a Robotics space. Put calendars and shared documents in a Team space. Both can use your work profile while your personal space uses a separate profile.
+
+| To do this | In Via |
+|---|---|
+| Switch projects | Pick a space at the bottom of the sidebar. Each space has its own pins, folders, colors and icon. |
+| Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Via shows a local Google avatar when it can identify one. |
+| Change accounts mid-task | Right-click the avatar and change the space’s default profile. After confirmation, new tabs use that profile. Loaded regular tabs keep their original session. |
+| Sort a busy sidebar | With at least six eligible tabs in Today, use Tidy to group them on your Mac. |
+
+## Two shortcuts that keep your place
+
+**⌘T　Search or chat locally**<br>
+Open a small panel over the current page. Search the web or ask a local model to translate, rewrite or summarize text you enter. Press Esc to dismiss it. Chat cannot read the current page. If the local model is unavailable, Via never falls back to a web search. Chat requires a supported on-device Apple model or a compatible local Ollama installation.
+
+**⌘O　Preview local files**<br>
+Read Markdown with inline and display math, code and Mermaid diagrams. Open PDFs, spreadsheets, presentations and videos alongside your research. Inspect ROS interfaces, MCAP channels and ELF structures, or rotate PCD, PLY, STL and OBJ files. Office support depends on Quick Look. Video playback depends on available codecs.
+
+## Give a local agent a specific job
+
+Ask an agent to find scattered documentation tabs and propose a group. Via changes your sidebar only after you review and approve the proposal.
+
+- The interface starts closed. Pairing grants one connection up to 15 minutes. Switching spaces or putting your Mac to sleep revokes it.
+- Access starts with the current space and eligible web tabs. History and bookmarks require separate permissions for the selected profile.
+- Site details are limited to scheme, host and port. The interface excludes page contents, full paths, passwords, cookies and private windows.
+
+[Pairing and API examples](docs/Via/AGENT.md) · [Report a security issue](SECURITY.md)
+
+## Install Via
+
+Get **Via-arm64.dmg** from [private releases](../../releases/latest) or your distributor. Drag Via into Applications, eject the disk image and open Via. You can start with an empty space.
+
+Browser data lives on your Mac. Websites, web searches and extensions can still use the network. Get disk image updates from your distributor. A configured source installation can automatically apply verified updates while Via is closed.
+
+## Moving from Arc
+
+1. Keep the original Arc data and back up any existing Via profile. Quit Arc, open Via’s data settings and select Arc as the import source.
+2. Check spaces, pins, favorites and archives before adding optional history or extensions. History is shared across spaces in the same profile.
+3. **Keep your password manager.** Via saves and fills local passwords. Arc passwords, cookies and extension sessions stay behind. Some split sign-in forms may require manual password entry. System passkeys are currently disabled.
+
+[Installation guide](docs/Via/INSTALL.txt) · [Releases](../../releases) · [Security](SECURITY.md)
+
+Technical guides in Chinese include [file formats](docs/Via/FILES.md), [local models](docs/Via/CHAT.md), [recovery](docs/Via/RECOVERY.md), [source builds](docs/Via/P3.md) and [release verification](docs/Via/P9.md).
+
+---
+
+Via builds on [Cra](https://crabrowser.app/) and [Chromium](https://www.chromium.org/). Some internal modules retain their Cra names. Thanks to the upstream projects and their contributors. See the [MIT license](LICENSE) and third-party notices in About.

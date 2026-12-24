@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Via">
+  <defs>
+    <linearGradient id="ocean" x1="0" y1="0" x2=".47" y2="1">
+      <stop stop-color="#5cadd4"/><stop offset=".5" stop-color="#007fbc"/><stop offset="1" stop-color="#00405e"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2=".32" y2="1">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#8cc5e1"/><stop offset="1" stop-color="#2491c5"/>
+    </linearGradient>
+    <linearGradient id="face" x1="1" y1="1" x2=".6" y2="0">
+      <stop stop-color="#b8dbec"/><stop offset=".5" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <rect x="6.25" y="6.25" width="51.5" height="51.5" rx="11.5" fill="url(#ocean)"/>
+  <g transform="translate(0 64) scale(1 -1)" stroke="#fff" stroke-opacity=".25" stroke-width=".55">
+    <path fill="url(#fold)" d="M15.5 40C12.6 46.6 22 51.1 25 44.5L37.2 20.5C37.3 14.8 29 14.2 26.8 18.6Z"/>
+    <path fill="url(#face)" d="M26.8 18.6C28.9 14.1 35.1 14.1 37.2 18.6L48.5 40C51.4 46.6 42 51.1 39 44.5L28.6 23C27.8 21.4 27.4 20.2 26.8 18.6Z"/>
+  </g>
+</svg>
