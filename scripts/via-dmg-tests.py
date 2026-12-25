@@ -50,6 +50,15 @@ class Distribution(unittest.TestCase):
                     dmg.main()
                 tool.assert_not_called()
 
+    def test_codesign_uses_the_verified_system_selector(self):
+        selector = "ab" * 20
+        with patch.dict(dmg.os.environ, VIA_SIGN_IDENTITY=selector), \
+                patch.object(dmg.release, "identity", return_value=("cd" * 32, "team")) as validate, \
+                patch.object(dmg, "run") as tool, patch.object(dmg.os, "link"):
+            dmg.create(self.app, self.image)
+            validate.assert_called_once_with()
+            self.assertEqual(tool.call_args.args[:3], ("/usr/bin/codesign", "--sign", selector.upper()))
+
     def test_no_replace_image(self):
         self.image.write_bytes(b"previous")
         with patch.object(dmg.release, "identity", return_value=("fake", "team")), patch.object(dmg, "run") as tool:
