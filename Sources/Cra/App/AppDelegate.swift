@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var startUpPages: ExtensionStartUpPages?
     /// The front window's page offered to the user's iPhone through Handoff (#745).
     lazy var handoff = HandoffPublisher { [weak self] in self?.handoffPage() }
-    private var pendingURLs: [String] = []
+    private var pendingURLs: [URL] = []
     var settingsWindow: NSWindow?
     var settingsController: SettingsWindowController?
     private var isRelaunching = false
@@ -201,7 +201,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         store.tabPinned = { [unowned self] in TidyTitlesService.shared.tabPinned($0, store: self.store) }
         // The commands of Open folders on cards and their keys only while cards are on (⌥⌘T goes to the page with them off).
         bindings.offers = { [unowned self] in
-            if ViaBuild.enabled && ["rebuildArcProfiles", "shareCra", "setDefaultBrowser", "checkForUpdates"].contains($0) { return false }
+            if $0 == "setDefaultBrowser" { return SystemIntegration.canChangeBrowser }
+            if ViaBuild.enabled && ["rebuildArcProfiles", "shareCra", "checkForUpdates"].contains($0) { return false }
             return TabGroupEdits.offers(action: $0, cards: self.store.settings.folderCards)
         }
         bindings.textFieldHasKey = { [weak self] event in
@@ -580,7 +581,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         let urls = pendingURLs
         pendingURLs = []
-        for u in urls { openExternalURL(u) }
+        openIncoming(urls)
         Perf.phase("windowsShown")
     }
 
@@ -1288,7 +1289,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func handleGetURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue else { return }
-        if let url = URL(string: s) { application(NSApp, open: [url]) }
+        // A URL event from a website is never a Finder document-open request.
+        guard let url = URL(string: s), !ViaBuild.distribution || ViaDefaultHandlers.acceptsLink(url) else { return }
+        application(NSApp, open: [url])
     }
 
     /// The zone's subscription (CloudSync.subscriptionID): another Mac saved, so a sync round runs now.
@@ -1306,13 +1309,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for u in urls {
-            if ViaBuild.distribution {
-                guard let scheme = u.scheme?.lowercased(), ["https", "http"].contains(scheme),
-                      u.host?.isEmpty == false, u.user == nil, u.password == nil else { continue }
-            }
-            if bootstrapped { openExternalURL(u.absoluteString) } else { pendingURLs.append(u.absoluteString) }
-        }
+        let accepted = ViaBuild.distribution ? urls.filter {
+            ViaDefaultHandlers.acceptsLink($0) || SystemIntegration.documents.accepts($0)
+        } : urls
+        if bootstrapped && !mainWindows.isEmpty { openIncoming(accepted) }
+        else { pendingURLs.append(contentsOf: accepted) }
+    }
+
+    /// Keep documents out of the web navigation, command and external link routing paths.
+    private func openIncoming(_ urls: [URL]) {
+        for url in urls where !url.isFileURL { openExternalURL(url.absoluteString) }
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
+        let target = useNormalWindow()
+        target.openLocalFiles(files)
+        target.showWindow(nil)
     }
 
     /// The Dock icon clicked, or Cra opened again by a launcher (Raycast, Spotlight, `open -a`): the window with the
@@ -1587,10 +1598,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func openExternalURL(_ url: String) {
-        if let file = URL(string: url), file.isFileURL {
-            let target = useNormalWindow()
-            target.openLocalFiles([file])
-            target.showWindow(nil)
+        if ViaBuild.distribution {
+            guard let link = URL(string: url), ViaDefaultHandlers.acceptsLink(link) else { return }
+        } else if let file = URL(string: url), file.isFileURL {
+            openIncoming([file])
             return
         }
         // A link from another app soon after starting on a new tab: its tab is what the window
@@ -2696,7 +2707,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case "setDefaultBrowser":
             // Only the default browser: the rest of `refresh` held the Cra menu up for seconds on some Macs (#1584).
             SystemIntegration.shared.refreshDefaultBrowser()
-            return !SystemIntegration.shared.isDefaultBrowser
+            return SystemIntegration.canChangeBrowser && !SystemIntegration.shared.isDefaultBrowser
+                && !SystemIntegration.shared.isPromptingDefault
         case "pictureInPicture":
             let browser = keyLittleWindow.map { $0.browser } ?? main.currentBrowser
             item.title = browser?.isInPictureInPicture == true ? L10n.tr("Exit Picture in Picture") : L10n.tr("Picture in Picture")
@@ -3714,7 +3726,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard !ViaBuild.enabled else { return }
             ArcProfileRebuilder.run(store: store) { [weak self] in self?.relaunch() }
         case "setDefaultBrowser":
-            if !ViaBuild.enabled { Task { await SystemIntegration.shared.makeDefaultBrowser() } }
+            guard SystemIntegration.canChangeBrowser else { return }
+            Task {
+                let system = SystemIntegration.shared
+                if await !system.makeDefaultBrowser(), let notice = system.browserNotice {
+                    let alert = NSAlert()
+                    alert.messageText = "未设为默认浏览器"
+                    alert.informativeText = notice
+                    alert.runModal()
+                }
+            }
         case "checkForUpdates": SoftwareUpdater.shared.checkForUpdates(nil)
         case "languageSettings":
             // Chromium's page edits the profile of the space it opens in.
@@ -4000,7 +4021,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Arc's rows and sections (AppMenu): Settings…, Share Arc, Set as Default Browser, then the import and updates.
         for (i, section) in AppMenu.sections.enumerated() {
             for id in section {
-                if ViaBuild.enabled && ["shareCra", "setDefaultBrowser", "connectAgent", "checkForUpdates"].contains(id) { continue }
+                if id == "setDefaultBrowser" && !SystemIntegration.canChangeBrowser { continue }
+                if ViaBuild.enabled && ["shareCra", "connectAgent", "checkForUpdates"].contains(id) { continue }
                 let row = item(id)
                 if id == "setDefaultBrowser", row.keyEquivalent.isEmpty { row.keyEquivalent = "♡"; row.keyEquivalentModifierMask = .command }
                 appMenu.addItem(row)

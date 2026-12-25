@@ -184,12 +184,14 @@ public enum ViaSidebarLayout {
         navigation ? width < 262 : SidebarHeaderLayout.isNarrow(width: width)
     }
 
-    /// Even centre spacing. Keep a separate hit target clear of the traffic lights.
+    /// In a window, split the first 30 pt beyond the 190 pt header between
+    /// extra space after the lights (10 pt) and a wider trailing margin (20 pt).
     public static func centres(width: Double, fullscreen: Bool) -> [Double] {
+        let extra = fullscreen ? 0 : min(30, max(0, width - 190))
         let start = fullscreen ? 4.0 : 74.0
-        let pitch = min(38, (width - 4 - start) / 4)
+        let pitch = min(fullscreen ? 38 : 34, (width - 4 - start - extra) / 4)
         guard pitch >= 28 else { return [] }
-        let end = width - 4 - pitch / 2
+        let end = width - 4 - 2 * extra / 3 - pitch / 2
         return (0..<4).map { (end - Double(3 - $0) * pitch).rounded() }
     }
 }

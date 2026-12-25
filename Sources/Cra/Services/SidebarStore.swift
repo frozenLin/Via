@@ -1430,13 +1430,18 @@ extension SidebarStore {
                                        containerProfile: self.container(chosen)?.profileID)
     }
 
+    /// Use the same container choice as createTab when granting a local preview or looking for an existing tab.
+    func profilePathForNewTab(in space: Space, referrer: UUID? = nil, fresh: Bool) -> String? {
+        let container = newTabContainer(in: space, referrer: referrer, fresh: fresh).flatMap { self.container($0) }
+        return container.map { containerPath($0) } ?? profilePath(space: space.id)
+    }
+
     /// Only new-tab entry points ask this; duplication, navigation, Peek and split creation stay unchanged.
     func reusableTab(for url: String, in spaceID: UUID, referrer: UUID? = nil, fresh: Bool = false,
                      window: UUID? = nil) -> UUID? {
         guard settings.reuseExistingTabs, !isStandalone(window: window), !isStandalone(space: spaceID),
               let space = spaces[spaceID] else { return nil }
-        let container = newTabContainer(in: space, referrer: referrer, fresh: fresh).flatMap { self.container($0) }
-        let profile = container.map { containerPath($0) } ?? profilePath(space: spaceID)
+        let profile = profilePathForNewTab(in: space, referrer: referrer, fresh: fresh)
         let candidates = visibleTabs(in: spaceID).compactMap { item -> TabReuse.Candidate? in
             guard let tab = item.tab else { return nil }
             return TabReuse.Candidate(id: item.id, url: tab.url, profile: profilePath(item: item.id))
@@ -5099,6 +5104,7 @@ extension SidebarStore {
     func deleteProfile(_ id: UUID) {
         guard let p = profile(id), spaces.values.allSatisfy({ $0.profileID != id }) else { return }
         guard !hasRetainedTabs(id) else { return }
+        if AppPaths.usesViaStorage && !ViaGoogleAccounts.remove(profile: id, in: self) { return }
         let previousAskProfiles = askProfileOwnership(of: profileFavorites.filter { $0.profileID == id }
             .flatMap { tabs(under: $0.containerID).map(\.id) })
         defer { notifyAskProfileChanges(previousAskProfiles) }

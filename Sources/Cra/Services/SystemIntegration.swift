@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import ServiceManagement
+import UniformTypeIdentifiers
 
 /// Default browser and login item: what Dia's onboarding step (NewDefaultBrowserController: DefaultBrowserClient,
 /// LaunchAtLoginClient) and Arc's "Set as Default Browser" menu item change, and whether the Dock keeps Cra. Dia's
@@ -11,7 +12,15 @@ import ServiceManagement
 final class SystemIntegration {
     static let shared = SystemIntegration()
 
+    static var canChangeBrowser: Bool {
+        ViaBuild.distribution || (!ViaBuild.enabled && Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") != nil)
+    }
+    nonisolated static let documents = ViaDefaultHandlers(ViaBuild.distribution ? Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") : nil)
+
     private(set) var isDefaultBrowser = false
+    private(set) var browserNotice: String?
+    private(set) var assignedDocuments = Set<String>()
+    private(set) var documentNotice: String?
     /// The app that opens web links now, when it is not Cra.
     private(set) var defaultBrowserURL: URL?
     private(set) var isInDock = false
@@ -63,20 +72,21 @@ final class SystemIntegration {
         let id = Bundle.main.bundleIdentifier ?? ""
         let started = newest
         Task.detached(priority: .userInitiated) { [weak self] in
-            let handler = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
-            let handlerID = handler.flatMap { Bundle(url: $0)?.bundleIdentifier }
+            let browser = Self.browserStatus()
+            let assigned = Self.assignedTypes()
             let docked = Dock.contains(bundleID: id, in: Dock.persistentApps())
             let login = SMAppService.mainApp.status == .enabled
-            await self?.took(handler: handler, isCra: handlerID == id, docked: docked, login: login, started: started)
+            await self?.took(browser: browser, assigned: assigned, docked: docked, login: login, started: started)
         }
     }
 
-    private func took(handler: URL?, isCra: Bool, docked: Bool, login: Bool, started: (browser: Int, rest: Int)) {
+    private func took(browser: (URL?, Bool), assigned: Set<String>, docked: Bool, login: Bool, started: (browser: Int, rest: Int)) {
         looks.browser += 1
         looks.dock += 1
         looks.loginItem += 1
-        if started.browser == newest.browser { setDefaultBrowser(handler, isCra: isCra) }
+        if started.browser == newest.browser { setDefaultBrowser(browser.0, isCra: browser.1) }
         guard started.rest == newest.rest else { return }
+        if assignedDocuments != assigned { assignedDocuments = assigned; documentNotice = nil }
         if isInDock != docked { isInDock = docked }
         if launchesAtLogin != login { launchesAtLogin = login }
     }
@@ -88,52 +98,83 @@ final class SystemIntegration {
     func refreshDefaultBrowser() {
         newest.browser += 1
         looks.browser += 1
-        let handler = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
-        setDefaultBrowser(handler, isCra: handler.flatMap { Bundle(url: $0)?.bundleIdentifier } == Bundle.main.bundleIdentifier)
+        let (handler, current) = Self.browserStatus()
+        setDefaultBrowser(handler, isCra: current)
+    }
+
+    private nonisolated static let links = [URL(string: "http://example.com")!, URL(string: "https://example.com")!]
+
+    private nonisolated static func browserStatus() -> (URL?, Bool) {
+        let app = Bundle.main.bundleURL
+        for link in links.reversed() {
+            let handler = NSWorkspace.shared.urlForApplication(toOpen: link)
+            if !ViaDefaultHandlers.matches(handler, app: app) { return (handler, false) }
+        }
+        return (app, true)
     }
 
     private func setDefaultBrowser(_ handler: URL?, isCra: Bool) {
         if isDefaultBrowser != isCra { isDefaultBrowser = isCra }
+        if isCra { browserNotice = nil }
         let other = isCra ? nil : handler
         if defaultBrowserURL != other { defaultBrowserURL = other }
     }
 
-    /// Asks macOS to make Cra the default browser; the system shows its own
-    /// confirmation, and declining it leaves the old browser in place.
-    @discardableResult
-    func makeDefaultBrowser() async -> Bool {
-        refreshDefaultBrowser()
-        guard !isDefaultBrowser, !isPromptingDefault else { return isDefaultBrowser }
+    /// Recheck each scheme: one macOS confirmation may already have assigned both.
+    private func requestBrowser(_ app: URL) async -> Bool {
+        guard Self.canChangeBrowser, !isPromptingDefault else { return false }
         isPromptingDefault = true
-        defer { isPromptingDefault = false }
-        let app = Bundle.main.bundleURL
-        do {
-            // One confirmation covers http, https and HTML files; https is asked
-            // for separately only if LaunchServices left it behind.
-            try await NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "http")
-            if NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)?.standardizedFileURL != app.standardizedFileURL {
-                try await NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https")
-            }
-        } catch {
-            NSLog("Cra: default browser not changed: \(error.localizedDescription)")
+        defer { refreshDefaultBrowser(); isPromptingDefault = false }
+        let workspace = NSWorkspace.shared
+        return await ViaDefaultHandlers.assign(Self.links, to: app, current: { workspace.urlForApplication(toOpen: $0) }) {
+            try await workspace.setDefaultApplication(at: app, toOpenURLsWithScheme: $0.scheme!)
         }
-        refreshDefaultBrowser()
-        return isDefaultBrowser
     }
 
-    /// Gives web links back to `app` (the home page's Switch Back, after a week's try); macOS confirms as for Cra.
+    @discardableResult
+    func makeDefaultBrowser() async -> Bool {
+        guard !isPromptingDefault else { return false }
+        browserNotice = nil
+        let changed = await requestBrowser(Bundle.main.bundleURL)
+        if ViaBuild.distribution && !isDefaultBrowser {
+            browserNotice = "macOS 尚未把两种网页链接都交给这份 Via。可在「系统设置 → 桌面与程序坞 → 默认网页浏览器」中检查。"
+        }
+        return changed && isDefaultBrowser
+    }
+
+    /// Gives web links back to the chosen app after a trial.
     @discardableResult
     func makeDefaultBrowser(_ app: URL) async -> Bool {
-        do {
-            try await NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "http")
-            if NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)?.standardizedFileURL != app.standardizedFileURL {
-                try await NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https")
-            }
-        } catch {
-            NSLog("Cra: default browser not given back: \(error.localizedDescription)")
+        await requestBrowser(app)
+    }
+
+    private nonisolated static func assignedTypes() -> Set<String> {
+        Set(documents.identifiers.filter { id in
+            guard let type = UTType(id) else { return false }
+            return ViaDefaultHandlers.matches(NSWorkspace.shared.urlForApplication(toOpen: type), app: Bundle.main.bundleURL)
+        })
+    }
+
+    /// Only the signed release's declared groups are selectable. Never continue prompting after a refusal.
+    func makeDefaultViewer(group: String? = nil) async {
+        guard ViaBuild.distribution, !isPromptingDefault else { return }
+        let ids = Self.documents.groups.filter { group == nil || $0.name == group }.flatMap(\.identifiers)
+        guard !ids.isEmpty else { return }
+        isPromptingDefault = true
+        documentNotice = nil
+        defer { isPromptingDefault = false }
+        let workspace = NSWorkspace.shared, app = Bundle.main.bundleURL
+        let types = ids.compactMap { UTType($0) }.filter { !$0.isDynamic }
+        let applied = await ViaDefaultHandlers.assign(types, to: app, current: { workspace.urlForApplication(toOpen: $0) }) {
+            try await workspace.setDefaultApplication(at: app, toOpen: $0)
         }
-        refreshDefaultBrowser()
-        return !isDefaultBrowser
+        newest.rest += 1
+        assignedDocuments = Self.assignedTypes()
+        let count = assignedDocuments.intersection(ids).count
+        documentNotice = "本次所选类型已有 \(count)/\(ids.count) 项由 Via 打开。"
+        if count < ids.count {
+            documentNotice? += applied ? "当前系统未识别部分文件类型。" : "macOS 未确认更改，已停止后续请求。"
+        }
     }
 
     /// Returns an error message when macOS refused the change.

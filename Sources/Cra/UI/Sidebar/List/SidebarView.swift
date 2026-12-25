@@ -1079,6 +1079,19 @@ final class SidebarTopBarView: NSView {
             menu.performActionForItem(at: index)
             return true
         }
+        if ViaBuild.quietTest, key == "viaBoundPhoto" {
+            return canSwitchViaSpace && portrait.usesBoundPhoto && buttons["profiles"]?.debugGlyphHeight == 22
+        }
+        if ViaBuild.quietTest, ["viaPrimary", "viaOwner", "viaForget"].contains(where: { key.hasPrefix($0) }),
+           let menu = viaProfileMenu() {
+            for sub in menu.items.compactMap({ $0.submenu }) {
+                if let index = sub.items.firstIndex(where: { $0.identifier?.rawValue == key && $0.isEnabled }) {
+                    sub.performActionForItem(at: index)
+                    return true
+                }
+            }
+            return false
+        }
         if ViaBuild.quietTest, key == "viaUnbind", let menu = viaProfileMenu(),
            let index = menu.items.firstIndex(where: { $0.identifier?.rawValue == key }) {
             menu.performActionForItem(at: index)
@@ -1605,7 +1618,7 @@ private extension SidebarTopBarView {
         if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != current {
             menu.addItem(.sectionHeader(title: "此页面仍使用 " + store.profileName(store.profileID(item: tab))))
         }
-        menu.addItem(.sectionHeader(title: "新标签使用所选账号，已打开的页面保留原登录"))
+        menu.addItem(.sectionHeader(title: "新标签使用所选 Profile 的登录，已打开的页面保留原登录"))
         let ids: [UUID?] = [nil] + store.profiles.map(\.id)
         let titles = ViaSpaceMenu.labels(ids.map { SpaceMenuTitle.plain(store.profileName($0)).title })
         func valid(_ bar: SidebarTopBarView) -> Bool {
@@ -1624,7 +1637,7 @@ private extension SidebarTopBarView {
                 item.setVisibleImage(ViaProfilePortrait.badge(photo, ring: profileColor(id)))
             }
             if let account = ViaProfilePortrait.bound(id) {
-                item.title += " · " + account.label
+                item.title += " · Google 入口 " + account.label
             }
         }
         if includeAccounts {
@@ -1636,7 +1649,7 @@ private extension SidebarTopBarView {
             guard let self, valid(self) else { return }
             actions.newProfile(space.id)
         }
-        MenuItems.add(menu, "选择本机头像…") { [weak self] in
+        MenuItems.add(menu, "选择本机头像…", enabled: ViaGoogleAccounts.primary(current) == nil) { [weak self] in
             guard let self, valid(self) else { return }
             ViaProfilePortrait.choose(for: current) { valid(self) }
             portrait.invalidate()
@@ -1661,19 +1674,66 @@ private extension SidebarTopBarView {
                 && bar.store.space(space)?.profileID == profile
         }
         let bound = ViaProfilePortrait.bound(profile)
-        if let bound { menu.addItem(.sectionHeader(title: "主账号标识 · " + bound.label)) }
+        if let bound { menu.addItem(.sectionHeader(title: "主 Google 账号 · " + bound.label)) }
+        let accounts = ViaGoogleAccounts.choices(store)
+        let selected = ViaGoogleAccounts.primary(profile)
+        if !accounts.isEmpty {
+            func add(_ title: String, prefix: String, markPrimary: Bool = false,
+                     perform: @escaping (SidebarTopBarView, ViaGoogleAccounts.Choice) -> Void) {
+                let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                let sub = NSMenu()
+                sub.autoenablesItems = false
+                for (index, choice) in accounts.enumerated() {
+                    let active = selected == choice.id
+                    let row = MenuItems.add(sub, choice.title, enabled: !(markPrimary && active), on: active) { [weak self] in
+                        guard let self, valid(self), ViaGoogleAccounts.choices(store).contains(choice) else { return }
+                        perform(self, choice)
+                    }
+                    row.identifier = NSUserInterfaceItemIdentifier(prefix + String(index + 1))
+                }
+                item.submenu = sub
+                menu.addItem(item)
+            }
+            add("切换主 Google 账号", prefix: "viaPrimary", markPrimary: true) { bar, choice in
+                if ViaGoogleAccounts.select(choice.id, for: profile, in: bar.store) {
+                    bar.sync()
+                    bar.actions.showToast("已更换主账号头像和入口，网页登录保持不变")
+                }
+            }
+            add("在原 Profile 打开 Google", prefix: "viaOwner") { bar, choice in
+                bar.actions.openGoogleShortcut(choice.id, nil)
+            }
+            if let page = actions.portraitPage(), let site = ViaGoogleDirectory.home(page.browser.currentURL) {
+                let navigation = page.navigationRevision
+                add("在原 Profile 打开本站首页", prefix: "viaHome") { [weak page] bar, choice in
+                    guard let page, page === bar.actions.portraitPage(), page.navigationRevision == navigation else { return }
+                    bar.actions.openGoogleShortcut(choice.id, site)
+                }
+            }
+            add("从本机移除账号入口…", prefix: "viaForget") { bar, choice in
+                let alert = NSAlert()
+                alert.messageText = "移除「" + choice.title + "」？"
+                alert.informativeText = "所有使用此入口的 Profile 都会解除绑定。网站仍保留登录。"
+                alert.addButton(withTitle: "移除入口")
+                alert.addButton(withTitle: "取消")
+                guard ViaBuild.quietTest || alert.runModal() == .alertFirstButtonReturn,
+                      valid(bar), ViaGoogleAccounts.choices(bar.store).contains(choice) else { return }
+                ViaGoogleAccounts.forget(choice.id, in: bar.store)
+                bar.sync()
+            }
+        }
         MenuItems.add(menu, "登录或切换 Google 账号…") { [weak self] in
             guard let self, valid(self) else { return }
             actions.googleAccount()
         }
         let available = !ui.isLoading && ViaProfilePortrait.eligible(actions.portraitPage())
-        MenuItems.add(menu, bound == nil ? "使用当前 Google 账号…" : "更新当前 Google 标识与头像…", enabled: available) { [weak self] in
+        MenuItems.add(menu, bound == nil ? "使用当前 Google 账号…" : "保存当前账号或更新头像…", enabled: available) { [weak self] in
             guard let self, valid(self), let rt = actions.portraitPage() else { return }
             let navigation = rt.navigationRevision
             portrait.observe(rt, folder: store.profileDirectoryName(space: space), current: actions.portraitPage,
                              refresh: { [weak self] in self?.sync() }) { [weak self, weak rt] data, label in
                 guard let self, let rt else { return }
-                portrait.confirm(picture: data, label: label, for: profile, name: name) {
+                portrait.confirm(picture: data, label: label, for: profile, name: name, store: store) {
                     valid(self) && self.actions.portraitPage() === rt && rt.navigationRevision == navigation
                 }
                 sync()
@@ -1684,7 +1744,7 @@ private extension SidebarTopBarView {
             for source in ImportSource.allCases where ["arc", "dia", "chrome"].contains(source.id) {
                 MenuItems.add(imports, source.name) { [weak self] in
                     guard let self, valid(self) else { return }
-                    portrait.importAccount(from: source, for: profile, name: name) { valid(self) }
+                    portrait.importAccount(from: source, for: profile, name: name, store: store) { valid(self) }
                     sync()
                 }
             }
@@ -1695,7 +1755,7 @@ private extension SidebarTopBarView {
         if bound != nil {
             let remove = MenuItems.add(menu, "解除主账号标识（不退出网站）") { [weak self] in
                 guard let self, valid(self), ViaProfilePortrait.bound(profile) == bound else { return }
-                guard unlink(AppPaths.viaGoogleIdentity(profile).path) == 0 else { NSSound.beep(); return }
+                guard ViaGoogleAccounts.select(nil, for: profile, in: store) else { return }
                 portrait.invalidate()
                 sync()
             }

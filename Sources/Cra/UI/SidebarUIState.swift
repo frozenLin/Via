@@ -406,6 +406,7 @@ final class SidebarActions {
     var pageEngine: (UUID) -> (current: PageEngine, choose: (PageEngine) -> Void)? = { _ in nil }
     var newProfile: (UUID) -> Void = { _ in }
     var googleAccount: () -> Void = {}
+    var openGoogleShortcut: (UUID, String?) -> Void = { _, _ in }
     var reviewTidy: (UUID) -> Void = { _ in }
     var portraitPage: () -> TabRuntime? = { nil }
     var manageSpaces: () -> Void = {}

@@ -217,8 +217,8 @@ extension MainWindowController {
     /// Settings ▸ Profiles ▸ Create Profile…: the same dialog over Settings, no space ticked.
     func showNewProfileDialog(over window: NSWindow, ticked: Set<UUID> = []) {
         DialogPanel.present(over: window) { close in
-            NewProfileDialog(spaces: profileSpaces, ticked: ticked, syncOn: syncOn, onCreate: { [weak self] name, ids in
-                self?.createProfile(name: name, forSpaces: ids)
+            NewProfileDialog(spaces: profileSpaces, ticked: ticked, syncOn: syncOn, accounts: profileAccounts, onCreate: { [weak self] name, ids, account in
+                self?.createProfile(name: name, forSpaces: ids, account: account)
                 close()
             }, onCancel: close)
         }
@@ -229,11 +229,12 @@ extension MainWindowController {
         guard let window, let space = store.space(id) else { return }
         let store = self.store
         DialogPanel.present(over: window) { close in
-            ChangeProfileDialog(space: space, profiles: store.profiles, defaultName: store.profileName(nil), spaces: profileSpaces, syncOn: syncOn, onChange: { p in
+            ChangeProfileDialog(space: space, profiles: store.profiles, defaultName: store.profileName(nil), spaces: profileSpaces,
+                                syncOn: syncOn, accounts: profileAccounts, onChange: { p in
                 store.setProfile(p, forSpace: id)
                 close()
-            }, onCreate: { [weak self] name, ids in
-                self?.createProfile(name: name, forSpaces: ids)
+            }, onCreate: { [weak self] name, ids, account in
+                self?.createProfile(name: name, forSpaces: ids, account: account)
                 close()
             }, onCancel: close)
         }
@@ -245,8 +246,15 @@ extension MainWindowController {
     /// The spaces a profile can be given to: every space but incognito ones, in sidebar order.
     private var profileSpaces: [Space] { store.orderedSpaces.filter { !store.isIncognito(space: $0.id) } }
 
-    private func createProfile(name: String, forSpaces ids: Set<UUID>) {
+    private var profileAccounts: [ViaGoogleAccounts.Choice] {
+        ViaBuild.enabled && !isStandalone ? ViaGoogleAccounts.choices(store) : []
+    }
+
+    private func createProfile(name: String, forSpaces ids: Set<UUID>, account: UUID?) {
         let p = store.createProfile(name: name)
+        if let account, ViaBuild.enabled, !isStandalone {
+            ViaGoogleAccounts.select(account, for: p.id, in: store)
+        }
         for s in profileSpaces where ids.contains(s.id) { store.setProfile(p.id, forSpace: s.id) }
     }
     /// Manage Spaces…: the Library on its Spaces page, every space side by side.

@@ -50,12 +50,13 @@ def profiles():
         prefs.update(toolbarDefaultMigrated=True, showToolbar=False)
         settings.write_text(json.dumps(prefs))
         with SidebarBrowser(root) as app:
-            layout(app, "header=222 centres=92,128,164,200")
+            minimum = "222 centres=98,127,155,184"
+            layout(app, "header=" + minimum)
             press(app, "viaPortrait")
             press(app, "viaUnbind")
             assert not badge.exists()
             press(app, "viaPortrait", False)
-            for width, expected in [(250, "250 centres=113,151,189,227"), (190, "222 centres=92,128,164,200")]:
+            for width, expected in [(250, "250 centres=107,141,175,209"), (261, "261 centres=118,152,186,220"), (190, minimum)]:
                 app.debug(sidebarWidth=width)
                 time.sleep(.4)
                 layout(app, "header=" + expected)

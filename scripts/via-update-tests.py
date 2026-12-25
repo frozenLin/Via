@@ -57,7 +57,8 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(update.manifest(good), ((0, 4, 0), 4, False))
         for change in [dict(CFBundleIdentifier="com.leyontech.via.test"), dict(CFBundleExecutable="ViaTest"),
                        dict(ViaEngineMode="compat"), dict(ViaDistribution="yes"),
-                       dict(CFBundleURLTypes=[{}]), dict(NSAppleScriptEnabled=True), dict(SUFeedURL="x")]:
+                       dict(CFBundleURLTypes=[{}]), dict(CFBundleDocumentTypes=[{}]),
+                       dict(NSAppleScriptEnabled=True), dict(SUFeedURL="x")]:
             with self.assertRaises(update.Refusal):
                 update.manifest(dict(good, **change))
 

@@ -186,7 +186,7 @@ final class MiaFileView: NSView {
                     let scene = result.geometry != nil
                     self.mode.setLabel(scene ? "3D" : "预览", forSegment:0)
                     self.mode.setLabel(result.kind == .summary ? "摘要" : "源码", forSegment:1)
-                    self.mode.isHidden = !scene && sections == nil && result.kind != .markdown && result.kind != .sheet
+                    self.mode.isHidden = !scene && sections == nil && ![.markdown, .html, .sheet].contains(result.kind)
                     self.mode.selectedSegment = 0
                     self.render(result,source:false)
                 }
@@ -223,6 +223,9 @@ final class MiaFileView: NSView {
                 return
             }
             detail.stringValue = doc.kind == .summary ? "结构摘要" : doc.note
+        }
+        if doc.kind == .html {
+            detail.stringValue = source ? doc.note : "静态预览 · 已停用脚本与外部资源 · " + doc.note
         }
         let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file, ros:ros) { [weak self] web, rows in
             self?.showOutline(web,rows:rows)

@@ -75,7 +75,8 @@ def manifest(info):
     require(info["CFBundleIdentifier"] == APP_ID and info["CFBundleExecutable"] == "Via"
             and info["ViaEngineMode"] == "source" and type(distribution) is bool
             and not info.get("SUFeedURL") and not info.get("NSAppleScriptEnabled")
-            and (distribution or not info.get("CFBundleURLTypes")), "Unexpected product, mode or launch surface")
+            and (distribution or not (info.get("CFBundleURLTypes") or info.get("CFBundleDocumentTypes"))),
+            "Unexpected product, mode or launch surface")
     return version(info["CFBundleShortVersionString"], 3), version(info["CFBundleVersion"], 1)[0], distribution
 
 

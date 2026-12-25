@@ -205,8 +205,13 @@ private struct ImportLogins: View {
             Toggle("选择 Via 登录环境", isOn: $model.usesLoginChoices)
                 .toggleStyle(.switch).controlSize(.small)
             if model.usesLoginChoices, let plan = model.selectedPlan {
-                Text(model.viaDia ? "沿用已有登录时，收藏放在新空间的 Favorites 文件夹中，不改原收藏栏。" : "仅导入空间和标签。同一来源 Profile 的空间共用登录。跳过收藏、历史、归档、设置和扩展。")
+                let accounts = model.googleAccounts
+                Text(model.viaDia ? "共享已有 Profile 时，收藏放在新空间的 Favorites 文件夹中，不改原收藏栏。" : "仅导入空间和标签。同一来源 Profile 的空间共用登录。跳过收藏、历史、归档、设置和扩展。")
                     .font(.system(size: 12)).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
+                if !accounts.isEmpty {
+                    Text("选择 Google 入口会新建独立 Profile。使用该入口时，网站在账号原来的 Profile 中打开。")
+                        .font(.caption).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
+                }
                 let targets = model.localLogins
                 let sources = plan.loginSources
                 let names = ViaSpaceMenu.labels(sources.map(\.name))
@@ -219,18 +224,25 @@ private struct ImportLogins: View {
                             set: { model.loginChoices[source.folder] = $0 }
                         )) {
                             Text("新建独立 Profile").tag(ViaImportLogin.fresh)
+                            if !accounts.isEmpty {
+                                Divider()
+                                ForEach(accounts) { account in
+                                    Text("Google 入口 · " + account.title).tag(ViaImportLogin.google(account.id))
+                                }
+                            }
+                            Divider()
                             ForEach(targets, id: \.id) { target in
-                                Text(target.label).tag(ViaImportLogin.existing(target.id))
+                                Text("共享全部网站登录 · " + target.label).tag(ViaImportLogin.existing(target.id))
                             }
                         }
-                        .labelsHidden().frame(maxWidth: 208)
+                        .labelsHidden().frame(maxWidth: 254)
                     }
                 }
                 if !model.hasAnythingSelected {
-                    Text("不同来源请选择不同的有效 Profile。").font(.caption).foregroundStyle(c.caption)
+                    Text("请核对账号入口。不同来源不能共享同一个已有 Profile。").font(.caption).foregroundStyle(c.caption)
                 }
             } else {
-                Text("已有 Via 登录？开启后为所选空间指定已有或独立的 Profile。")
+                Text("为新 Profile 选择本机 Google 入口，或沿用已有 Profile 的全部网站登录。")
                     .font(.system(size: 12)).foregroundStyle(c.caption).fixedSize(horizontal: false, vertical: true)
             }
         }

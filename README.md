@@ -31,7 +31,7 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 | 切换项目 | 点侧栏底部的 Space。每个空间有自己的固定标签、文件夹、颜色和图标 |
 | 编辑后进入 Space | 在空间管理页双击标题或卡片空白处，保存改名并直接进入。也可点卡片底部的箭头 |
 | 导入 Dia 分组 | 在 Dia 的 Settings → Advanced → Export Data 导出 Markdown，选 Via → 导入 Dia 工作区…。每次新增全部空间，保留嵌套分组和收藏，同名空间自动编号。[登录与收藏的处理方式](docs/Via/GOOGLE.md) |
-| 按账号找项目 | 点左上角头像，按 Profile 查看所属空间。[确认主 Google 账号](docs/Via/GOOGLE.md)后，共用它的空间显示同一头像 |
+| 按账号找项目 | 点左上角头像，[选择主 Google 账号](docs/Via/GOOGLE.md)或在原 Profile 打开网站。共用该 Profile 的空间显示同一主头像 |
 | 临时换账号 | 右键头像，更改当前空间的默认 Profile。切换后，新标签使用新账号，已加载的普通标签保留原会话 |
 | 收拾一排临时标签 | Today 有至少 6 个标签时，[预览本机整理建议](docs/Via/TIDY.md)，勾选要移动的组 |
 
@@ -46,6 +46,10 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 
 **⌘O　打开本机文件**<br>
 一边查文档，一边预览带行内公式、块公式和 Mermaid 图表的 Markdown。还可以打开 PDF、表格、演示文稿和视频，检查 ROS 接口、MCAP 通道与 ELF 结构，或旋转查看 PCD、PLY、STL、OBJ。Office 预览依赖 Quick Look，视频支持取决于解码器。[格式与限制](docs/Via/FILES.md)
+
+## 选择默认浏览器和文件类型
+
+在正式版的「设置 → 通用」把网页链接交给 Via。再从「默认文件预览」单独选择 HTML、PDF、Markdown、CSV、Office、图片或视频。macOS 可能逐项要求确认。HTML 在隔离视图里静态显示，脚本、表单和外部资源不会运行。代码和开发文件继续由原编辑器打开。
 
 ## 让本地 Agent 帮忙，权限由你决定
 

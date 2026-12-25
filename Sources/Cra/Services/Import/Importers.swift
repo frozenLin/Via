@@ -226,7 +226,7 @@ struct ImportPlan {
             guard space.arcID == nil, !space.historySource.isEmpty, let target = bindings[space.historySource],
                   valid(space.favorites), valid(space.pinned), valid(space.today) else { return nil }
             // The favorites grid only draws tabs. Never merge into a user's existing shared grid.
-            if !space.favorites.isEmpty && (target != .fresh || space.favorites.contains(where: \.isFolder)) {
+            if !space.favorites.isEmpty && (target.reusesProfile || space.favorites.contains(where: \.isFolder)) {
                 let folder = ImportedItem(pageTitle: "Favorites", isFolder: true, children: space.favorites)
                 plan.spaces[index].pinned.insert(folder, at: 0)
                 plan.spaces[index].favorites = []
@@ -754,6 +754,8 @@ extension SidebarStore {
     struct ImportResult {
         var failed = false
         var loginConflict = false
+        var freshProfiles: [String: UUID] = [:]
+        var googleShortcuts = 0
         var spaces = 0; var tabs = 0; var folders = 0; var archived = 0; var spaceIDs: [UUID] = []
         /// The Cra profile each source profile of an imported space landed in.
         var profiles = ImportProfileMap()
@@ -769,6 +771,21 @@ extension SidebarStore {
     /// including when the user renamed the imported space after the first run.
     @discardableResult
     func apply(_ plan: ImportPlan, includeArchive: Bool, includeSettings: Bool, replacing: [UUID] = []) -> ImportResult {
+        var result = importWorkspace(plan, includeArchive: includeArchive, includeSettings: includeSettings, replacing: replacing)
+        // Account preferences are local and outside the workspace journal. Bind
+        // only profiles created by this import, after the batch has committed.
+        guard !result.failed, let bindings = plan.loginBindings else { return result }
+        var assignments: [UUID: UUID] = [:]
+        for (source, profile) in result.freshProfiles {
+            if case .google(let account) = bindings[source] { assignments[profile] = account }
+        }
+        if !assignments.isEmpty, ViaGoogleAccounts.select(assignments, in: self) {
+            result.googleShortcuts = assignments.count
+        }
+        return result
+    }
+
+    private func importWorkspace(_ plan: ImportPlan, includeArchive: Bool, includeSettings: Bool, replacing: [UUID]) -> ImportResult {
         if plan.diaExport {
             guard let snapshot = plan.diaWorkspace() else { return ImportResult(failed: true) }
             return applyingWorkspaceImport(arc: false) { unused in
@@ -818,7 +835,7 @@ extension SidebarStore {
             switch binding {
             case .existing(let target):
                 guard space.profileID == target else { return false }
-            case .fresh:
+            case .fresh, .google:
                 guard let profile = space.profileID, fresh.insert(profile).inserted,
                       matches(source.favorites, in: space.favoritesContainerID) else { return false }
             }
@@ -1027,7 +1044,6 @@ extension SidebarStore {
             return "\(title) \(n)"
         }
 
-        var freshProfiles: [String: UUID] = [:]
         // Display names are editable and may coincide, so only a recorded folder mapping
         // can identify an Arc profile. Other importers keep their existing name matching.
         for sp in plan.spaces {
@@ -1035,10 +1051,10 @@ extension SidebarStore {
             if let target = plan.loginBindings?[sp.historySource] {
                 switch target {
                 case .existing(let id): profileID = id
-                case .fresh:
+                case .fresh, .google:
                     let name = plan.source + " · " + (sp.profile?.name ?? sp.title)
-                    let id = freshProfiles[sp.historySource] ?? createProfile(name: name).id
-                    freshProfiles[sp.historySource] = id
+                    let id = result.freshProfiles[sp.historySource] ?? createProfile(name: name).id
+                    result.freshProfiles[sp.historySource] = id
                     profileID = id
                 }
             } else if let source = sp.profile {

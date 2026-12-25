@@ -83,6 +83,12 @@ if __name__ == "__main__":
             (r"单独的行内公式 $x_2$ 和代码 `$x$`", dict(math=1, display=0, diagrams=0)),
             (SAMPLE, dict(math=6, display=3, diagrams=3, images=3, outline=1, folds=3)),
         ]):
+            if i == 1:
+                # A fresh preview must be readable in the space's actual default container.
+                browser.debug(tabContainersEnabled=1)
+                containers = browser.debug("containers preview: ", containers="preview")
+                name = containers.split("containers preview: ")[1].split(",")[0]
+                assert name and browser.debug("space container ", spaceContainer=name).endswith(": " + name)
             file = root / f"preview-{i}.md"
             file.write_text(text)
             verify(browser, file, expected)

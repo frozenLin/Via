@@ -1405,6 +1405,10 @@ extension MainWindowController {
         creationOrigin = nil
         creationDone = nil
         let profileID = draft.profileChoice == .new ? store.createProfile(name: draft.createdTitle).id : draft.profile
+        if ViaBuild.enabled, !isStandalone, draft.profileChoice == .new, let account = draft.googleShortcut,
+           !ViaGoogleAccounts.select(account, for: profileID, in: store) {
+            showToast("未设置 Google 入口，可在 Profile 设置中重新选择")
+        }
         let inherited = ViaAppearancePreferences.enabled ? store.viaProfileTheme(profileID) : draft.theme
         let id = store.createSpace(title: draft.createdTitle, chosenIcon: draft.icon,
                                    tintsIconImage: draft.icon.image.map(SpaceIconImage.tintsByDefault) ?? false,

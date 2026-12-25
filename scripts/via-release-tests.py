@@ -85,6 +85,7 @@ class DistributionTests(unittest.TestCase):
         self.contents.mkdir(parents=True)
         self.info = self.contents / "Info.plist"
         self.info.write_bytes(plistlib.dumps({"CFBundleIdentifier": release.BUNDLE, "ViaEngineMode": "source",
+                                               "CFBundleShortVersionString": "0.11.0", "CFBundleVersion": "14",
                                                "CFBundleExecutable": "Via", "NSAppleScriptEnabled": False}))
         stage = patch.dict(release.check_stage.__globals__, BUILD=self.app.parent.parent)
         stage.start()
@@ -101,6 +102,42 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(info["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["http", "https"])
         self.assertFalse((self.contents / "embedded.provisionprofile").exists())
         self.assertNotIn(release.BROWSER, plistlib.loads((self.app.parent / "Via.entitlements").read_bytes()))
+
+    def test_only_explicit_preview_formats(self):
+        self.prepare()
+        info = plistlib.loads(self.info.read_bytes())
+        types = info["CFBundleDocumentTypes"]
+        self.assertEqual([row["CFBundleTypeName"] for row in types],
+                         ["HTML", "PDF", "Markdown", "CSV", "Office", "Images", "Videos"])
+        for row in types:
+            self.assertEqual(row["CFBundleTypeRole"], "Viewer")
+            self.assertEqual(row["LSHandlerRank"], "Alternate")
+        extensions = [ext for row in types for ext in row["CFBundleTypeExtensions"]]
+        self.assertCountEqual(extensions, ("html htm shtml shtm pdf md markdown csv doc docx xls xlsx ppt pptx "
+                                           "png jpg jpeg jpe gif bmp dib tiff tif webp heic heif hif avif mov qt mp4 mpg4 m4v webm avi vfw mpg mpeg mpe m75 m15").split())
+        identifiers = [uti for row in types for uti in row["LSItemContentTypes"]]
+        self.assertEqual(len(identifiers), len(set(identifiers)))
+        self.assertFalse(set(identifiers) & {"public.data", "public.content", "public.item", "public.text",
+                                             "public.source-code", "public.plain-text", "public.image", "public.movie"})
+        self.assertEqual(types[2]["LSItemContentTypes"], ["net.daringfireball.markdown"])
+        self.assertEqual(types[3]["LSItemContentTypes"], ["public.comma-separated-values-text"])
+
+    def test_document_policy_across_upgrade(self):
+        self.prepare()
+        info = plistlib.loads(self.info.read_bytes())
+        release.verify_metadata(info)
+        previous = dict(info, CFBundleShortVersionString="0.10.1", CFBundleVersion="13")
+        with self.assertRaises(release.Refusal):
+            release.verify_metadata(previous)
+        del previous["CFBundleDocumentTypes"]
+        release.verify_metadata(previous)
+        for change in [dict(CFBundleVersion="14"), dict(CFBundleVersion="invalid"),
+                       dict(CFBundleURLTypes=[]), dict(NSAppleScriptEnabled=True)]:
+            with self.subTest(change=change), self.assertRaises(release.Refusal):
+                release.verify_metadata(dict(previous, **change))
+        info["CFBundleDocumentTypes"][0]["LSItemContentTypes"].append("public.data")
+        with self.assertRaises(release.Refusal):
+            release.verify_metadata(info)
 
     def test_distribution_only_in_dedicated_source_stage(self):
         for mode, engine, flag in [("local", "source", "--bundle"), ("test", "source", "--stage"),
