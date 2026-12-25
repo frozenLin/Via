@@ -341,7 +341,8 @@ if __name__ == '__main__':
         print(f'Second fixtures: http://127.0.0.1:{second.server_port}', flush=True)
     if options.tls_cert:
         secure = ThreadingHTTPServer(('127.0.0.1', options.tls_port), PopupHandler)
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(options.tls_cert, options.tls_key)
         secure.socket = context.wrap_socket(secure.socket, server_side=True)
         threading.Thread(target=secure.serve_forever, daemon=True).start()

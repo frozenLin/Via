@@ -25,8 +25,12 @@
   if (/^[0-9]+$/.test(query.get('latecss') || '')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'boost-dark.css?delay=' + query.get('latecss') }));
   // ?slowimg=<s>: an image served that many seconds late, so the page's load event waits for it (#1741).
   if (/^[0-9]+$/.test(query.get('slowimg') || '')) document.body.append(Object.assign(document.createElement('img'), { src: 'icon-blue.png?delay=' + query.get('slowimg') }));
-  // ?go=<address>: answers, then sends the tab on to that address, as a link shortener (t.co) does (#597).
-  if (query.get('go')) location.replace(query.get('go'));
+  // Only the two destinations used by the shortener and link-routing scenarios.
+  const go = query.get('go');
+  const landing = 'http://landing.example:' + Number(location.port) + '/page.html?n=landed';
+  const route = '/redirect?to=%2Fpage.html%3Fn%3Droutedjs';
+  if (location.hostname === 'short.example' && go === landing) location.replace(landing);
+  if (location.hostname === '127.0.0.1' && go === route) location.replace(route);
   const rows = document.getElementById('rows');
   for (let i = 0; i < 200; i++) { const d = document.createElement('div'); d.className = 'row'; d.textContent = 'Row ' + i; rows.appendChild(d); }
 </script>

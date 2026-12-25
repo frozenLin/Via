@@ -135,6 +135,17 @@ test('failed update of an existing registration restores its exact host exclusio
     assert.deepEqual(state.scripts[0].excludeMatches, ['*://second.example/*']);
 });
 
+test('recovery requires an exact loader domain in the request domain array', async () => {
+    const state = worker();
+    const rule = requestDomains => ({ ...loaderRule, condition: { requestDomains } });
+    await state.apply('similar', [rule(['html-load.com.example', 'other.example'])]);
+    assert.deepEqual(state.scripts, []);
+    await state.apply('scalar', [rule('html-load.com')]);
+    assert.deepEqual(state.scripts, []);
+    await state.apply('mixed', [rule(['other.example', 'html-load.com'])]);
+    assert.equal(state.scripts.length, 1);
+});
+
 test('an allow rule with only excluded initiators keeps recovery on those sites', async () => {
     const state = worker();
     const except = (...domains) => ({

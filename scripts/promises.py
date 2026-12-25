@@ -164,6 +164,19 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
 
+PREFIX = re.compile(r"\s+|//[^\n]*|@\w+|(?:private|fileprivate|static|public|internal|nonisolated)(?=\s)")
+FUNCTION = re.compile(r"func\s+(\w+)")
+
+
+def promise_function(s, pos):
+    """Consume each prefix once, including balanced Swift attribute arguments."""
+    while token := PREFIX.match(s, pos):
+        pos = token.end()
+        if s[token.start()] == "@" and s.startswith("(", pos):
+            pos = balanced(s, pos, "(", ")")
+    return FUNCTION.match(s, pos)
+
+
 def promises(rev=None):
     """(issue, test id, hash) for every tagged test."""
     found = []
@@ -179,7 +192,7 @@ def promises(rev=None):
                 found.append((issue, rel, digest(body)))
             continue
         for m in marks:
-            fn = re.compile(r"(?:\s*(?://[^\n]*|@\w+(?:\([^)]*\))?))*\s*(?:(?:private|fileprivate|static|public|internal|nonisolated)\s+)*func\s+(\w+)").match(s, m.end())
+            fn = promise_function(s, m.end())
             if not fn:
                 sys.exit(f"promises: {rel}: a `// promise:` line with no func right below it")
             body_end = balanced(s, s.index("{", fn.end()), "{", "}")
@@ -191,7 +204,7 @@ def promises(rev=None):
             elif len(re.findall(r"\b%s\s*\(" % fn.group(1), re.sub(r"//[^\n]*", "", s))) < 2:
                 sys.exit(f"promises: {rel}::{fn.group(1)} is a promise that nothing calls")
             for issue in sorted(set(TAG.findall(m.group(1))), key=order):
-                found.append((issue, f"{rel}::{fn.group(1)}", digest(s[fn.start():body_end])))
+                found.append((issue, f"{rel}::{fn.group(1)}", digest(s[m.end():body_end])))
         for m in re.finditer(r"@Test\s*\(", s):
             attr_end = balanced(s, m.end() - 1, "(", ")")
             attr = s[m.start():attr_end]

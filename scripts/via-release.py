@@ -45,8 +45,7 @@ def tool(*args, data=None, details=False):
 
 
 def fingerprint(cert):
-    # Match the selector printed by security find-identity. codesign enforces the actual trust policy.
-    return hashlib.sha1(cert, usedforsecurity=False).hexdigest().upper()
+    return hashlib.sha256(cert).hexdigest().upper()
 
 
 def identity():
@@ -56,7 +55,15 @@ def identity():
     require(valid, "No valid Developer ID Application signing identity. Apple Development cannot be substituted.")
     selected = os.environ.get("VIA_SIGN_IDENTITY", "").upper()
     require(selected in valid, "Set VIA_SIGN_IDENTITY to the selected Developer ID Application fingerprint.")
-    return selected, valid[selected]
+    # Keep the short macOS selector for codesign only. Match the signed leaf and
+    # provisioning profile against the SHA-256 of the selected public certificate.
+    certificates = tool("/usr/bin/security", "find-certificate", "-a", "-Z", "-p",
+                        "-c", "Developer ID Application:").decode()
+    pairs = re.findall(r"^SHA-256 hash: ([A-Fa-f0-9]{64})\nSHA-1 hash: ([A-Fa-f0-9]{40})$",
+                       certificates, re.M)
+    matches = {digest.upper() for digest, selector in pairs if selector.upper() == selected}
+    require(len(matches) == 1, "Could not uniquely resolve the selected Developer ID certificate.")
+    return matches.pop(), valid[selected]
 
 
 def claims(profile, team, signer):

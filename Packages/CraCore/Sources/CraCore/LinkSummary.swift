@@ -236,22 +236,63 @@ public enum LinkSummaryContent {
         let description = metaContent(in: head, names: ["description", "og:description", "twitter:description"])
         let image = metaContent(in: head, names: ["og:image", "og:image:url", "og:image:secure_url", "twitter:image"])
 
-        var body = headEnd.map { String(source[$0.upperBound...]) } ?? source
-        // Prefer the article when the page marks one: navigation and footers say little.
-        for tag in ["article", "main"] {
-            if let r = body.range(of: "(?is)<\(tag)[\\s>].*</\(tag)>", options: .regularExpression) {
-                body = String(body[r])
-                break
+        let body = source[(headEnd?.upperBound ?? source.startIndex)...]
+        let text = String(cleanHTMLText(visibleText(in: body)).prefix(maxContentLength))
+        return Extracted(title: title, description: description, bodyText: text, image: image)
+    }
+
+    /// Extract plain text without rendering a page or loading its resources. A truncated
+    /// hidden element stays hidden through the end of the bounded input.
+    private static func visibleText(in html: Substring) -> String {
+        var rest = html, text = ""
+        var hidden: [String] = []
+        var preferred: String?, depth = 0
+        while !rest.isEmpty {
+            let open = rest.firstIndex(of: "<") ?? rest.endIndex
+            let visible = hidden.isEmpty && (preferred == nil || depth > 0)
+            if visible { text += rest[..<open] }
+            guard open != rest.endIndex else { break }
+            rest = rest[rest.index(after: open)...]
+            let closing = rest.first == "/"
+            // Only an end tag has meaning in a script or stylesheet.
+            if !closing && (hidden.last == "script" || hidden.last == "style") { continue }
+            if rest.hasPrefix("!--") {
+                guard let end = rest.range(of: "-->") else { break }
+                rest = rest[end.upperBound...]
+                if visible { text += " " }
+                continue
+            }
+            if closing { rest.removeFirst() }
+            guard let first = rest.first, (first.isASCII && first.isLetter) || first == "!" || first == "?" else {
+                if visible { text += closing ? "</" : "<" }
+                continue
+            }
+            let name = rest.prefix { !$0.isWhitespace && $0 != "/" && $0 != ">" }.lowercased()
+            var quote: Character?
+            while let c = rest.popFirst() {
+                if let q = quote {
+                    if c == q { quote = nil }
+                } else if c == "\"" || c == "'" {
+                    quote = c
+                } else if c == ">" { break }
+            }
+            if visible { text += " " }
+            if !closing && name == "svg" && html[..<rest.startIndex].hasSuffix("/>") { continue }
+            if closing && hidden.last == name {
+                hidden.removeLast()
+            } else if !closing && ["script", "style", "svg", "noscript", "template"].contains(name) {
+                hidden.append(name)
+            } else if hidden.isEmpty && (name == "article" || name == "main") {
+                // Prefer articles, then main, then the whole body.
+                if !closing && (preferred == nil || preferred == "main" && name == "article") {
+                    preferred = name
+                    depth = 0
+                    text = ""
+                }
+                if name == preferred { depth = max(0, depth + (closing ? -1 : 1)) }
             }
         }
-        for pattern in ["(?is)<script[^>]*>.*?</script>", "(?is)<style[^>]*>.*?</style>", "(?is)<svg[^>]*>.*?</svg>",
-                        "(?is)<noscript[^>]*>.*?</noscript>", "(?is)<template[^>]*>.*?</template>", "(?s)<!--.*?-->"] {
-            body = body.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
-        }
-        body = body.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-        var text = cleanHTMLText(body)
-        if text.count > maxContentLength { text = String(text.prefix(maxContentLength)) }
-        return Extracted(title: title, description: description, bodyText: text, image: image)
+        return text
     }
 
     /// The content of the first `<meta>` whose name or property is one of `names`, in that order.
@@ -360,7 +401,7 @@ public enum LinkSummaryPrompt {
     public static func fitted(url: String, content: LinkSummaryContent.Extracted, searchQuery: String?, language: String,
                               compact: Bool = false) -> Input {
         let scale = compact ? 2 : 1
-        func field(_ value: String, _ limit: Int) -> String { clip(value, characters: limit / scale, bytes: limit / scale) }
+        func field(_ value: String, _ limit: Int) -> String { clip(value, bytes: limit / scale) }
         let url = field(url, 256)
         let title = content.title.map { field($0, 160) }
         let description = content.description.map { field($0, 160) }
@@ -371,14 +412,14 @@ public enum LinkSummaryPrompt {
         let overhead = render(url: url, content: metadata, searchQuery: query, language: language).utf8.count
         // Adding the body inserts one newline in the page's field list.
         let room = max(0, maximumPromptBytes / scale - overhead - 1)
-        let body = clip(content.bodyText, characters: room, bytes: room)
+        let body = clip(content.bodyText, bytes: room)
         return Input(url: url, content: .init(title: title, description: description, bodyText: body), searchQuery: query, language: language)
     }
 
     /// Never splits a Character, including a combining sequence or joined emoji.
-    private static func clip(_ value: String, characters: Int, bytes: Int) -> String {
+    private static func clip(_ value: String, bytes: Int) -> String {
         var output = "", used = 0
-        for character in value.prefix(max(0, characters)) {
+        for character in value {
             let size = String(character).utf8.count
             guard size <= bytes - used else { break }
             output.append(character)

@@ -87,11 +87,12 @@ enum LiveFolderProviderTests {
         check(draft.details == .init(draft: true, commentCount: 2, labels: [.init(name: "ui", color: "D97757"), .init(name: "tests", color: "00AA00")],
                                      tasks: .init(done: 2, total: 4)), "confirmed dashboard details")
         check(open.details == .init(draft: false, commentCount: 0, labels: []) && open.details?.tasks == nil, "zero comments, labels and tasks")
-        let plain = #"{"payload":{"pullsDashboardSurfaceContentRoute":{"results":[{"number":3,"title":"Plain","permalink":"https://github.com/example/widget/pull/3"}]}}}"#
+        let highlighted = #"{"payload":{"pullsDashboardSurfaceContentRoute":{"results":[{"number":3,"title":"<em>First</em><em>second</em> &amp; third","permalink":"https://github.com/example/widget/pull/3"}]}}}"#
         let without = try refresh(github, executable: executable, origins: origins, filters: ["authored"]) { request in
-            LiveFolderPluginResponse(status: 200, url: request.url, body: request.headers?["Accept"] == "application/json" ? plain : "<html></html>")
+            LiveFolderPluginResponse(status: 200, url: request.url, body: request.headers?["Accept"] == "application/json" ? highlighted : "<html></html>")
         }.get().items[0]
         check(without.updatedAt == nil && without.revision == nil && without.details == nil, "absent dashboard fields stay absent")
+        check(without.title == "First second & third", "adjacent highlights preserve separate words in native labels")
         var filter = 0
         let merged = try refresh(github, executable: executable, origins: origins, filters: ["authored", "review"]) { request in
             if request.headers?["Accept"] != "application/json" { return LiveFolderPluginResponse(status: 200, url: request.url, body: "<html></html>") }
@@ -813,12 +814,20 @@ enum LiveFolderProviderTests {
               "RSS exposes Item Limit and Time Range option groups")
 
         // Auto-discovery from a standard site URL, RSS 2.0 parsing, and reusing the discovered feed URL via state.
-        let siteHTML = #"<html><head><link rel="alternate" type="application/rss+xml" title="Blog" href="/feed.xml"></head></html>"#
+        let siteHTML = #"""
+        <html><head>
+          <!-- <link rel="alternate" type="application/rss+xml" href="/old.xml"> -->
+          <![CDATA[<link rel="alternate" type="application/rss+xml" href="/sample.xml">]]>
+          <link rel="alternate" type="application/rss+xml" title="Blog" href="/feed.xml">
+        </head></html>
+        """#
         let rssXML = #"""
         <?xml version="1.0" encoding="UTF-8"?>
         <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
           <channel>
-            <title>Example Blog</title>
+            <title>Example<!-- hidden note -->Blog</title>
+            <!-- <item><title>Retired</title><link>/old</link></item> -->
+            <description><![CDATA[<item><link>/sample</link></item>]]></description>
             <item>
               <title>First &amp; Oldest</title>
               <link>https://example.test/posts/1</link>
@@ -827,7 +836,7 @@ enum LiveFolderProviderTests {
             </item>
             <item>
               <title><![CDATA[Second <b>Newest</b>]]></title>
-              <link>/posts/2</link>
+              <link><![CDATA[/posts/2]]></link>
               <author>Bob</author>
               <pubDate>Fri, 06 Nov 2026 12:00:00 GMT</pubDate>
             </item>

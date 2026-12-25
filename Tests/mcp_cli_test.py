@@ -201,7 +201,9 @@ with tempfile.TemporaryDirectory(prefix="cra-mcp-cli-", dir="/tmp") as folder:
     assert net_payload["result"] == {"requests": [{"url": "https://example.com"}]}, net_payload
     assert net_payload["structuredContent"] == {"notices": ["Header override rules changed."]}, net_payload
     net_plain = cli("page_network", "tabId=N")
-    assert net_plain.returncode == 0 and "https://example.com" in net_plain.stdout and "Header override rules changed." in net_plain.stdout, net_plain
+    assert net_plain.returncode == 0, net_plain
+    requests, notice = net_plain.stdout.splitlines()
+    assert json.loads(requests) == net_payload["result"] and notice == "Header override rules changed.", net_plain
 
     close_json = cli("--json", "tab_close", "tabId=N")
     close_payload = json.loads(close_json.stdout)

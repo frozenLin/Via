@@ -142,6 +142,25 @@ struct LinkSummaryTests {
         #expect(e.bodyText == "Welcome to Cra — fast.")
     }
 
+    @Test func extractsPlainTextAcrossHiddenAndQuotedMarkup() {
+        let html = """
+        <main>Navigation
+          <!-- <article>Comment</article> -->
+          <article title="a > b">First <b>line</b>
+            <template><template>draft</template>still hidden</template>
+            <svg><svg>drawing</svg>caption</svg><svg/>
+            <noscript>fallback</noscript><STYLE>body { color: blue }</STYLE >
+            <Script>if (a < b) show("example")</SCRIPT >
+            <p>2 < 3 &amp; 4 &gt; 1</p>
+          </article>
+          <article>Second</article>Footer
+        </main>
+        """
+        #expect(LinkSummaryContent.extractText(from: html).bodyText == "First line 2 < 3 & 4 > 1 Second")
+        #expect(LinkSummaryContent.extractText(from: "Visible<style>unfinished").bodyText == "Visible")
+        #expect(LinkSummaryContent.extractText(from: "Visible<!-- unfinished").bodyText == "Visible")
+    }
+
     @Test func bannerPictureIsThePagesShareImage() {
         let page = u("https://foldableflight.com/planes/")
         let html = #"<html><head><meta property="og:image" content="/img/hero.png?w=1&amp;h=2"><meta name="twitter:image" content="https://x.example/t.png"></head><body></body></html>"#
@@ -256,6 +275,19 @@ struct LinkSummaryTests {
                                             searchQuery: giantCharacter, language: giantCharacter)
         #expect(giant.url.isEmpty && giant.content.title == "" && giant.content.bodyText.isEmpty && giant.searchQuery == nil)
         #expect(giant.language == "English", "an unrepresentable bounded language uses the existing fallback")
+    }
+
+    @Test func clipsWholeCharactersAtExactByteBoundaries() {
+        let cluster = "👩🏽‍💻"
+        for compact in [false, true] {
+            let budget = compact ? 80 : 160
+            let fill = String(repeating: "a", count: budget - cluster.utf8.count)
+            let content = LinkSummaryContent.Extracted(title: fill + cluster + "é", description: fill + "a" + cluster)
+            let input = LinkSummaryPrompt.fitted(url: "https://example.test", content: content,
+                                                 searchQuery: nil, language: "中文", compact: compact)
+            #expect(input.content.title == fill + cluster)
+            #expect(input.content.description == fill + "a")
+        }
     }
 
     @Test func theFirstAttemptKeepsAWholePageOfText() {

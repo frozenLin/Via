@@ -35,7 +35,8 @@ function entities(text) {
                 ? String.fromCodePoint(value) : original;
         }).replace(/&amp;/g, "&");
 }
-function plain(text) { return entities(text.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim(); }
+// Native labels only. Keep a word boundary between adjacent markup fragments.
+function plain(text) { return entities(text.replace(/<[^<>]+>/g, " ")).replace(/\s+/g, " ").trim(); }
 function login(value) { return value?.login || value?.displayLogin || value?.display_login || null; }
 function date(value) {
     const seconds = typeof value === "number" ? (value > 1e11 ? value / 1000 : value) : Date.parse(value) / 1000;

@@ -44,6 +44,11 @@ checks = []
 seen_paths = set()
 download_hits = {}
 download_hits_lock = threading.Lock()
+observed_downloads = {
+    "/download/" + name: name
+    for name in ("observed-once.txt", "observed-quiet.txt", "observed-batch.txt",
+                 "observed-cli.txt", "observed-hidden.txt", "observed-other.txt")
+}
 slow_download_started = threading.Event()
 slow_download_release = threading.Event()
 slow_download_finished = threading.Event()
@@ -283,15 +288,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 '<button id="release-slow" type="button" onclick="fetch(\'/download/release-slow\')">Release slow</button>'
                 '<button id="wait-other" type="button" onclick="fetch(\'/download/wait-other\')">Wait other</button>'
             )
-        if self.path in (
-            "/download/observed-once.txt",
-            "/download/observed-quiet.txt",
-            "/download/observed-batch.txt",
-            "/download/observed-cli.txt",
-            "/download/observed-hidden.txt",
-            "/download/observed-other.txt",
-        ):
-            name = self.path.rsplit("/", 1)[-1]
+        name = observed_downloads.get(self.path)
+        if name is not None:
             with download_hits_lock:
                 download_hits[self.path] = download_hits.get(self.path, 0) + 1
             self.send_response(200)
@@ -1442,11 +1440,15 @@ try:
 
     fake_dir = folder / "fake-endpoint"
     fake_dir.mkdir(mode=0o700)
-    secret_marker = "secret-agent-token-path"
-    (fake_dir / "mcp.json").write_text(json.dumps({
-        "allowsScripts": True, "approvesAgents": True,
-        "agents": [{"id": f"x|path:/Users/{secret_marker}/bin/tool", "name": "SecretTool", "via": "Term", "allowed": True, "decided": "2026-01-01T00:00:00Z"}]
-    }))
+    fixture_marker = "doctor-fixture-agent"
+    fixture_config = fake_dir / "mcp.json"
+    with fixture_config.open("x") as config:
+        os.fchmod(config.fileno(), 0o600)
+        json.dump({
+            "allowsScripts": True, "approvesAgents": True,
+            "agents": [{"id": f"x|path:/tmp/{fixture_marker}/bin/tool", "name": fixture_marker,
+                        "via": "Term", "allowed": True, "decided": "2026-01-01T00:00:00Z"}]
+        }, config)
     fake_sock = socket.socket(socket.AF_UNIX)
     fake_sock.bind(str(fake_dir / "mcp.sock"))
     fake_sock.listen(1)
@@ -1464,11 +1466,12 @@ try:
         check("doctor --mcp makes zero connections to fake listener, keeps socket, and leaks no secrets",
               doc_fake.returncode == 3 and fake_payload["ok"] is False and fake_payload["code"] == "unreachable"
               and not accepted_fake and (fake_dir / "mcp.sock").exists() and cra_pids() == pids_stopped
-              and str(fake_dir) not in doc_fake.stdout and secret_marker not in doc_fake.stdout
+              and str(fake_dir) not in doc_fake.stdout and fixture_marker not in doc_fake.stdout
               and "approvesAgents" not in doc_fake.stdout, doc_fake)
     finally:
         fake_sock.close()
         os.unlink(fake_dir / "mcp.sock")
+        fixture_config.unlink()
 
     (fake_dir / "mcp.sock").write_text("fake file")
     doc_reg = doctor("doctor", "--mcp", data_dir=fake_dir)
