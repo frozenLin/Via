@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// Inspect only regular local files. Reading the front of an unknown file never invokes its default application.
 struct MiaDocument {
-    enum Kind: Equatable { case pdf, system, media, markdown, code, sheet, summary, bytes, raster(Int, Int, Data) }
+    enum Kind: Equatable { case pdf, system, media, markdown, html, code, sheet, summary, bytes, raster(Int, Int, Data) }
     let kind: Kind
     let text: String
     let language: String
@@ -63,9 +63,13 @@ struct MiaDocument {
                 text = String(data: utf8, encoding: .utf8) ?? (length > limit ? String(decoding: utf8, as: UTF8.self) : nil)
             }
             if let text {
+                let note = length > limit ? "只显示前 2 MiB，共 \(size)" : size
+                if ["html", "htm", "shtml", "shtm"].contains(ext) {
+                    return Self(.html, text, language: "html", note: note)
+                }
                 let lang = aliases[ext] ?? (url.lastPathComponent == "CMakeLists.txt" ? "cmake" : ext)
                 let kind: Kind = markdown.contains(ext) ? .markdown : ["csv","tsv","psv"].contains(ext) ? .sheet : .code
-                var doc = Self(kind, text, language: lang, note: length > limit ? "只显示前 2 MiB，共 \(size)" : size)
+                var doc = Self(kind, text, language: lang, note: note)
                 if ext == "obj" { doc.geometry = try? ViaGeometry(file:url) }
                 return doc
             }

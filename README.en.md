@@ -31,7 +31,7 @@ Say you’re building a robot. Keep sensor specs, code reviews and lab notes in 
 | Switch projects | Pick a space at the bottom of the sidebar. Each space has its own pins, folders, colors and icon. |
 | Enter a space after editing | In Manage Spaces, double-click its title or the empty area of its card to save and enter. The arrow at the bottom works too. |
 | Bring over Dia groups | In Dia, choose Settings → Advanced → Export Data. Open the Markdown file from Via → 导入 Dia 工作区…。 Each import adds all spaces, preserving nested groups and favorites. Matching names get a number. [How profiles and favorites work](docs/Via/GOOGLE.md) |
-| Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Choose a [primary Google badge](docs/Via/GOOGLE.md) for each profile and see it across its spaces. |
+| Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Choose a [primary Google shortcut](docs/Via/GOOGLE.md) for each profile, or open a website in the profile where you signed in. |
 | Change accounts mid-task | Right-click the avatar and change the space’s default profile. New tabs use that profile. Loaded regular tabs keep their original session. |
 | Sort a busy sidebar | With six or more tabs in Today, [review suggested groups](docs/Via/TIDY.md) on your Mac and select which to apply. |
 
@@ -44,6 +44,10 @@ Press Esc to dismiss the panel. Type `%` then Tab to find open tabs across space
 
 **⌘O　Preview local files**<br>
 Read Markdown with inline and display math, code and Mermaid diagrams. Open PDFs, spreadsheets, presentations and videos alongside your research. Inspect ROS interfaces, MCAP channels and ELF structures, or rotate PCD, PLY, STL and OBJ files. Office support depends on Quick Look. Video playback depends on available codecs.
+
+## Choose which links and files open in Via
+
+In the release build, open Settings → General to make Via your default browser. Select HTML, PDF, Markdown, CSV, Office, image or video files separately. macOS may ask you to confirm each change. HTML previews use a static view with scripts, forms and external resources disabled. Source files keep their existing editors.
 
 ## Give a local agent a specific job
 

@@ -83,6 +83,19 @@ enum ViaFilePreviewTests {
             precondition(doc.kind == .sheet && doc.text == "a,b\n1,2" && doc.language == ext)
         }
         print("PASS local delimited table routing and UTF-8 BOM")
+        for ext in ["html", "HTM"] {
+            let file = input.appendingPathComponent("report." + ext)
+            let markup = "<h1>本地报告</h1>"
+            try Data(markup.utf8).write(to: file)
+            let page = try MiaDocument.inspect(file)
+            precondition(page.kind == .html && page.language == "html" && page.text == markup)
+            let hex = try MiaDocument.inspect(file, asBytes: true)
+            precondition(hex.kind == .bytes)
+            try Data([0, 1, 2]).write(to: file)
+            let binary = try MiaDocument.inspect(file)
+            precondition(binary.kind == .bytes)
+        }
+        print("PASS HTML and HTM preview, source text, binary and HEX routing")
         let outside = dir.appendingPathComponent("secret.md")
         let inside = input.appendingPathComponent("本地 笔记.md")
         try Data().write(to:outside)

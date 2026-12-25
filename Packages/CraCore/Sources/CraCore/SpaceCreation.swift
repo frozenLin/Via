@@ -28,7 +28,15 @@ public struct SpaceCreationDraft: Equatable {
     public var theme: SpaceTheme
     /// Whether the theme was picked in Choose a Theme, not the one the page opened with.
     public var themeChosen = false
-    public var profileChoice: SpaceProfileChoice
+    public var profileChoice: SpaceProfileChoice {
+        didSet { googleShortcut = nil }
+    }
+    public private(set) var googleShortcut: UUID?
+
+    public mutating func chooseIndependentProfile(shortcut: UUID) {
+        profileChoice = .new
+        googleShortcut = shortcut
+    }
     public var profile: UUID? {
         if case .existing(let id) = profileChoice { return id }
         return nil

@@ -113,7 +113,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         create.isOn = draft.canCreate
         switch draft.profileChoice {
         case .undecided: pill.title = "请选择"
-        case .new: pill.title = "独立登录"
+        case .new: pill.title = draft.googleShortcut == nil ? "独立登录" : "独立 · Google 入口"
         case .existing(let id): pill.title = (ViaBuild.enabled ? "共享 · " : "") + store.profileName(id)
         }
         let engines = engineChoices(for: draft)
@@ -292,9 +292,23 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         menu.addItem(.separator())
         let new = NSMenuItem(title: ViaBuild.enabled ? "独立登录 · 新建同名 Profile" : L10n.tr("New Profile…"),
                              action: #selector(newProfile), keyEquivalent: "")
-        new.state = current == .new ? .on : .off
+        new.state = current == .new && ui.spaceCreation?.googleShortcut == nil ? .on : .off
         new.target = self
         menu.addItem(new)
+        if ViaBuild.enabled, !ui.isIncognito, !store.isStandalone(window: ui.windowID) {
+            let choices = ViaGoogleAccounts.choices(store)
+            if !choices.isEmpty {
+                let entry = NSMenuItem(title: "独立登录 · 选择 Google 入口", action: nil, keyEquivalent: "")
+                let sub = NSMenu()
+                for choice in choices {
+                    MenuItems.add(sub, choice.title, on: ui.spaceCreation?.googleShortcut == choice.id) { [weak self] in
+                        self?.ui.spaceCreation?.chooseIndependentProfile(shortcut: choice.id)
+                    }
+                }
+                entry.submenu = sub
+                menu.addItem(entry)
+            }
+        }
         menu.popUp(positioning: nil, at: NSPoint(x: pill.frame.minX, y: pill.frame.maxY + 4), in: profileRow)
     }
 

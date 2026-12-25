@@ -985,6 +985,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             guard let self, ViaBuild.enabled, !isIncognito, !isStandalone else { return }
             openTab("https://myaccount.google.com/")
         }
+        sidebarActions.openGoogleShortcut = { [weak self] id, site in
+            guard let self, ViaBuild.enabled, !isStandalone,
+                  let choice = ViaGoogleAccounts.choices(store).first(where: { $0.id == id }) else { return }
+            let url: String
+            if let site {
+                guard let page = self.sidebarActions.portraitPage(),
+                      ViaGoogleDirectory.home(page.browser.currentURL) == site else { return }
+                url = site
+            } else {
+                url = ViaBuild.quietTest ? "about:blank" : "https://accounts.google.com/AccountChooser"
+            }
+            // No opener, referrer, authentication parameters or default container cross the boundary.
+            let (target, space) = app.useContainerSpace(containerProfile: choice.owner)
+            guard !target.isStandalone, let destination = store.space(space),
+                  destination.profileID == choice.owner, !store.isStandalone(space: space) else { return }
+            store.focusSpace(space, window: target.windowID)
+            _ = store.createTab(url: url, in: space, window: target.windowID)
+            target.showWindow(nil)
+            target.showToast("已在「" + store.profileName(choice.owner) + "」中打开，请在网站确认账号")
+        }
         sidebarActions.reviewTidy = { [weak self] id in
             guard let self, self.focusedSpaceID == id else { return }
             self.viaTidy()
@@ -2270,6 +2290,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
     /// Dia-style import window (UI/Onboarding): browser, spaces, extensions, progress.
     /// `firstRun` makes it the onboarding: shown instead of this window, not closable.
     func showImport(firstRun: Bool = false, dia: Bool = false) {
+        guard !ViaBuild.enabled || !isStandalone else { return }
         if let existing = importWindow { existing.window?.makeKeyAndOrderFront(nil); return }
         let controller = ImportWindowController(store: store, favicons: app.favicons, firstRun: firstRun,
                                                 onFinish: { [weak self] outcome in self?.app.importFinished(outcome, firstRun: firstRun) },

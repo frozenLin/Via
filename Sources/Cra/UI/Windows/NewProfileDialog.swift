@@ -1,6 +1,27 @@
 import AppKit
 import SwiftUI
 
+/// Both creation and Settings select an entry by ID, independent of names and addresses.
+struct ViaPrimaryAccountPicker: View {
+    let accounts: [ViaGoogleAccounts.Choice]
+    @Binding var selection: UUID?
+
+    static let note = "只设置头像和入口，登录保留在原 Profile。"
+
+    var body: some View {
+        Picker("主 Google 账号", selection: $selection) {
+            Text("不绑定").tag(UUID?.none)
+            ForEach(accounts) { account in
+                Text(verbatim: account.title).tag(Optional(account.id))
+            }
+        }
+        .labelsHidden()
+        .lineLimit(1).truncationMode(.middle)
+        .frame(maxWidth: 210, alignment: .trailing)
+        .privacySensitive()
+    }
+}
+
 /// Arc 1.171's "Create a new Profile" dialog (Set Profile ▸ New Profile…), measured from a 2x
 /// capture (1 Nov): a 450 × 426 pt navy card centred on the window, which dims behind it. Next
 /// goes on to "Which Spaces should use this Profile?" (3 Nov), with the space it was opened for
@@ -9,9 +30,11 @@ struct NewProfileDialog: View {
     let spaces: [Space]
     /// Settings ▸ General ▸ Sync is on: the line under the name says what reaches the other Macs (#1453).
     var syncOn = false
-    let onCreate: (String, Set<UUID>) -> Void
+    let accounts: [ViaGoogleAccounts.Choice]
+    let onCreate: (String, Set<UUID>, UUID?) -> Void
     let onCancel: () -> Void
     @State private var name = ""
+    @State private var account: UUID?
     @State private var ticked: Set<UUID>
     @State private var choosingSpaces = false
     @FocusState private var focused: Bool
@@ -20,9 +43,11 @@ struct NewProfileDialog: View {
     static let body = DialogTheme.body
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
 
-    init(spaces: [Space], ticked: Set<UUID>, syncOn: Bool = false, onCreate: @escaping (String, Set<UUID>) -> Void, onCancel: @escaping () -> Void) {
+    init(spaces: [Space], ticked: Set<UUID>, syncOn: Bool = false, accounts: [ViaGoogleAccounts.Choice],
+         onCreate: @escaping (String, Set<UUID>, UUID?) -> Void, onCancel: @escaping () -> Void) {
         self.spaces = spaces
         self.syncOn = syncOn
+        self.accounts = accounts
         self.onCreate = onCreate
         self.onCancel = onCancel
         _ticked = State(initialValue: ticked)
@@ -30,7 +55,8 @@ struct NewProfileDialog: View {
 
     var body: some View {
         if choosingSpaces {
-            ProfileSpacesStep(spaces: spaces, ticked: $ticked, onBack: { choosingSpaces = false }) { onCreate(trimmed, ticked) }
+            ProfileSpacesStep(spaces: spaces, ticked: $ticked, hasGoogleAccount: account != nil,
+                              onBack: { choosingSpaces = false }) { onCreate(trimmed, ticked, account) }
         } else {
             nameStep
         }
@@ -38,7 +64,7 @@ struct NewProfileDialog: View {
 
     private func next() {
         guard !trimmed.isEmpty else { return }
-        if spaces.isEmpty { onCreate(trimmed, []) } else { choosingSpaces = true }
+        if spaces.isEmpty { onCreate(trimmed, [], account) } else { choosingSpaces = true }
     }
 
     private var nameStep: some View {
@@ -79,6 +105,15 @@ struct NewProfileDialog: View {
             .font(.system(size: 11))
             .foregroundStyle(Color(hex: "#8F929E"))
             .padding(.top, 4)
+            if !accounts.isEmpty {
+                HStack {
+                    Text("主 Google 账号").foregroundStyle(Self.body)
+                    Spacer()
+                    ViaPrimaryAccountPicker(accounts: accounts, selection: $account)
+                }
+                .padding(.top, 16)
+                Text(ViaPrimaryAccountPicker.note).font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+            }
             HStack(spacing: 8.5) {
                 Spacer()
                 DialogButton(title: L10n.tr("Cancel"), key: "ESC", enabled: true, primary: false, action: onCancel)
@@ -89,7 +124,7 @@ struct NewProfileDialog: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 38.5)
-        .frame(width: 450, height: 426)
+        .frame(width: 450, height: accounts.isEmpty ? 426 : 492)
         .modifier(DialogSurface())
         .onAppear {
             focused = true

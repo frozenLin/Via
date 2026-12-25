@@ -20,11 +20,12 @@ final class ViaProfilePortrait {
     private weak var page: TabRuntime?
     private var revision: UInt = 0
     private var generation = 0
+    private(set) var usesBoundPhoto = false
     private(set) var identity: ViaGoogleIdentity?
 
     func image(for profile: UUID?, directory name: String, ring: NSColor) -> NSImage? {
         let now = ProcessInfo.processInfo.systemUptime
-        let change = Self.changes.revision
+        let change = Self.changes.revision &+ ViaGoogleAccounts.revision
         if folder != name || now - refreshed > 15 || lastChange != change {
             folder = name
             refreshed = now
@@ -32,8 +33,10 @@ final class ViaProfilePortrait {
             lastChange = change
             icon = nil
             identity = Self.bound(profile)
-            let local = Self.read(AppPaths.viaPortrait(profile)) ?? identity?.picture.flatMap(Self.decode)
-                ?? (identity == nil ? Self.googlePhoto(name) : nil)
+            let primary = identity?.picture.flatMap(Self.decode)
+            usesBoundPhoto = primary != nil
+            let local = primary
+                ?? (identity == nil ? Self.read(AppPaths.viaPortrait(profile)) ?? Self.googlePhoto(name) : nil)
             localPhoto = local != nil || identity != nil
             photo = local ?? identity.map(Self.initial) ?? pagePhotos[name]
         }
@@ -188,19 +191,8 @@ final class ViaProfilePortrait {
         }
     }
 
-    private static func bytes(_ url: URL, limit: Int) -> Data? {
-        let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW_ANY | O_NONBLOCK)
-        guard fd >= 0 else { return nil }
-        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        defer { try? file.close() }
-        var s = stat()
-        guard fstat(fd, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_nlink == 1,
-              s.st_uid == getuid(), s.st_size > 0, s.st_size <= limit else { return nil }
-        return try? file.read(upToCount: Int(s.st_size))
-    }
-
     private static func read(_ url: URL) -> NSImage? {
-        bytes(url, limit: 1024 * 1024).flatMap(decode)
+        ViaGoogleAccounts.read(url, limit: 1024 * 1024).flatMap(decode)
     }
 
     private static func decode(_ data: Data) -> NSImage? {
@@ -215,16 +207,16 @@ final class ViaProfilePortrait {
 
     static func bound(_ profile: UUID?) -> ViaGoogleIdentity? {
         _ = changes.revision
-        return bytes(AppPaths.viaGoogleIdentity(profile), limit: 384 * 1024).flatMap(ViaGoogleIdentity.decode)
+        return ViaGoogleAccounts.bound(profile)
     }
 
     static func menuPhoto(_ id: UUID?) -> NSImage? {
         _ = changes.revision
-        return read(AppPaths.viaPortrait(id)) ?? bound(id).map { $0.picture.flatMap(decode) ?? initial($0) }
+        return bound(id).map { $0.picture.flatMap(decode) ?? initial($0) } ?? read(AppPaths.viaPortrait(id))
     }
 
     private static func records(_ root: URL) -> [ViaGoogleIdentity.Source] {
-        guard let data = bytes(root.appendingPathComponent("Local State"), limit: 4 * 1024 * 1024) else { return [] }
+        guard let data = ViaGoogleAccounts.read(root.appendingPathComponent("Local State"), limit: 4 * 1024 * 1024) else { return [] }
         return ViaGoogleIdentity.sources(data)
     }
 
@@ -242,7 +234,7 @@ final class ViaProfilePortrait {
     }
 
     /// Source metadata is read only after the user picks a browser. Never open its keychain or session databases.
-    func importAccount(from source: ImportSource, for id: UUID?, name: String, valid: () -> Bool) {
+    func importAccount(from source: ImportSource, for id: UUID?, name: String, store: SidebarStore, valid: () -> Bool) {
         guard ViaBuild.local, valid() else { return }
         let profiles = Self.records(source.dataDir).filter { $0.email != nil }
         guard !profiles.isEmpty else {
@@ -263,7 +255,7 @@ final class ViaProfilePortrait {
         guard choice.runModal() == .alertFirstButtonReturn, valid(), profiles.indices.contains(picker.indexOfSelectedItem) else { return }
         let record = profiles[picker.indexOfSelectedItem]
         guard Self.records(source.dataDir).contains(record) else { return }
-        confirm(picture: Self.picture(record, in: source.dataDir), label: record.email, for: id, name: name, valid: valid)
+        confirm(picture: Self.picture(record, in: source.dataDir), label: record.email, for: id, name: name, store: store, valid: valid)
     }
 
     static func message(_ title: String, _ details: String) {
@@ -273,7 +265,7 @@ final class ViaProfilePortrait {
         alert.runModal()
     }
 
-    func confirm(picture: Data?, label: String?, for id: UUID?, name: String, valid: () -> Bool) {
+    func confirm(picture: Data?, label: String?, for id: UUID?, name: String, store: SidebarStore, valid: () -> Bool) {
         guard valid() else { return }
         guard picture != nil || label != nil else {
             Self.message("未识别到唯一的 Google 头像", "请在此空间的新标签中打开 Google，选择账号并等待头像出现。也可以选择本机头像。")
@@ -281,24 +273,20 @@ final class ViaProfilePortrait {
         }
         let alert = NSAlert()
         alert.messageText = "为「" + name + "」设置主 Google 账号标识？"
-        alert.informativeText = "请核对当前账号。标识和头像仅保存在这台 Mac，供使用此 Profile 的所有空间显示。此操作不切换网站登录，也不启用 Chrome 同步。"
+        alert.informativeText = "请核对账号和头像。保存后，所有普通 Profile 都能选择这个本机入口，打开时使用「" + name + "」的登录环境。不会复制登录或更改 Google 默认账号。"
         if let photo = picture.flatMap(Self.decode) { alert.icon = photo }
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 310, height: 24))
         field.placeholderString = "输入便于识别的账号名称"
         field.stringValue = label ?? ""
         alert.accessoryView = field
-        alert.addButton(withTitle: "保存到此 Profile")
+        alert.addButton(withTitle: "保存并设为主账号")
         alert.addButton(withTitle: "取消")
         guard alert.runModal() == .alertFirstButtonReturn, valid() else { return }
         guard let item = ViaGoogleIdentity(label: field.stringValue, picture: picture) else {
             Self.message("未保存账号标识", "请输入简短、非空的账号名称。")
             return
         }
-        do {
-            try JSONEncoder().encode(item).write(to: AppPaths.viaGoogleIdentity(id), options: .atomic)
-            if picture != nil { _ = unlink(AppPaths.viaPortrait(id).path) }
-            invalidate()
-        } catch { Self.message("未保存账号标识", "请检查本机资料目录的写入权限。") }
+        if ViaGoogleAccounts.remember(item, owner: id, in: store) { invalidate() }
     }
 
     static func choose(for id: UUID?, valid: () -> Bool) {

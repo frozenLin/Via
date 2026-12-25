@@ -40,18 +40,22 @@ struct ViaGoogleIdentityTests {
         }
     }
 
-    @Test func toolbarWidthAndNavigationGeometry() {
+    @Test func toolbarWidthAndNavigationGeometry() throws {
         #expect(ViaSidebarLayout.width(190, toolbar: false) == 222)
         #expect(ViaSidebarLayout.width(190, toolbar: true) == 190)
         #expect(ViaSidebarLayout.width(300, toolbar: false) == 300)
-        for width in 190...261 {
-            let w = Double(width)
+        #expect(ViaSidebarLayout.centres(width: 222, fullscreen: true) == [85, 123, 161, 199])
+        #expect(ViaSidebarLayout.centres(width: 222, fullscreen: false) == [98, 127, 155, 184])
+        for w in stride(from: 190.0, to: 262, by: 0.5) {
             #expect(ViaSidebarLayout.compact(width: w, navigation: true))
             let centres = ViaSidebarLayout.centres(width: w, fullscreen: false)
-            #expect(centres.count == 4)
+            try #require(centres.count == 4)
             #expect(centres[0] - 13 >= 74 && centres[3] + 14 <= w - 4)
+            if w >= 222 {
+                #expect(centres[0] - 13 >= 84 && centres[3] + 14 <= w - 24)
+            }
             let gaps = zip(centres, centres.dropFirst()).map { $1 - $0 }
-            #expect(gaps.min()! >= 28 && gaps.max()! - gaps.min()! <= 1)
+            #expect(gaps.min()! >= 28 && gaps.max()! <= 34 && gaps.max()! - gaps.min()! <= 1)
         }
         #expect(!ViaSidebarLayout.compact(width: 262, navigation: true))
     }

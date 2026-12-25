@@ -28,6 +28,34 @@ DEVELOPER_ID = ("anchor apple generic and certificate 1[field.1.2.840.113635.100
                 "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists")
 
 
+def document(name, types):
+    # Launch Services uses UTIs. Via uses the narrower extension list for local open events.
+    return {"CFBundleTypeName": name, "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": " ".join(types).split(), "LSItemContentTypes": list(types.values())}
+
+
+DOCUMENTS = [
+    document("HTML", {"html htm shtml shtm": "public.html"}),
+    document("PDF", {"pdf": "com.adobe.pdf"}),
+    document("Markdown", {"md markdown": "net.daringfireball.markdown"}),
+    document("CSV", {"csv": "public.comma-separated-values-text"}),
+    document("Office", {
+        "doc": "com.microsoft.word.doc", "docx": "org.openxmlformats.wordprocessingml.document",
+        "xls": "com.microsoft.excel.xls", "xlsx": "org.openxmlformats.spreadsheetml.sheet",
+        "ppt": "com.microsoft.powerpoint.ppt", "pptx": "org.openxmlformats.presentationml.presentation",
+    }),
+    document("Images", {
+        "png": "public.png", "jpg jpeg jpe": "public.jpeg", "gif": "com.compuserve.gif",
+        "bmp dib": "com.microsoft.bmp", "tiff tif": "public.tiff", "webp": "org.webmproject.webp",
+        "heic": "public.heic", "heif hif": "public.heif", "avif": "public.avif",
+    }),
+    document("Videos", {
+        "mov qt": "com.apple.quicktime-movie", "mp4 mpg4": "public.mpeg-4", "m4v": "com.apple.m4v-video",
+        "webm": "org.webmproject.webm", "avi vfw": "public.avi", "mpg mpeg mpe m75 m15": "public.mpeg",
+    }),
+]
+
+
 class Refusal(Exception):
     pass
 
@@ -131,7 +159,8 @@ def prepare(app):
     entry = plistlib.loads(info.read_bytes())
     require(entry["CFBundleIdentifier"] == BUNDLE and entry["ViaEngineMode"] == "source",
             "Distribution requires a Via source build.")
-    entry.update(ViaDistribution=True, CFBundleURLTypes=URLS)
+    entry.update(ViaDistribution=True, CFBundleURLTypes=URLS, CFBundleDocumentTypes=DOCUMENTS)
+    verify_metadata(entry)
     info.write_bytes(plistlib.dumps(entry))
     if profile is not None:
         with (app / "Contents/embedded.provisionprofile").open("xb") as file:
@@ -140,16 +169,25 @@ def prepare(app):
         plistlib.dump(ent, file)
 
 
+def verify_metadata(info):
+    require(info.get("CFBundleIdentifier") == BUNDLE and info.get("CFBundleExecutable") == "Via"
+            and info.get("ViaEngineMode") == "source" and info.get("ViaDistribution") is True
+            and info.get("CFBundleURLTypes") == URLS and not info.get("NSAppleScriptEnabled")
+            and "UTExportedTypeDeclarations" not in info and "UTImportedTypeDeclarations" not in info
+            and not any(key.startswith("SU") for key in info), "Unexpected distribution metadata.")
+    # The updater verifies both sides of the swap. Releases through 0.10.1 (13) had no file handlers.
+    number = info.get("CFBundleVersion")
+    require(isinstance(number, str) and re.fullmatch(r"[1-9][0-9]{0,8}", number), "Invalid build number.")
+    require(info.get("CFBundleDocumentTypes") == DOCUMENTS if int(number) >= 14 else "CFBundleDocumentTypes" not in info,
+            "Unexpected Via document handlers.")
+
+
 def verify(app, ticket):
     require(app.name == "Via.app" and app.is_dir() and app.resolve() == app, "Expected a standalone Via.app.")
     tool("/usr/bin/codesign", "--verify", "--deep", "--strict", "--all-architectures",
          '-R=identifier "' + BUNDLE + '"', app)
     contents = app / "Contents"
-    info = plistlib.loads((contents / "Info.plist").read_bytes())
-    require(info.get("CFBundleIdentifier") == BUNDLE and info.get("CFBundleExecutable") == "Via"
-            and info.get("ViaEngineMode") == "source" and info.get("ViaDistribution") is True
-            and info.get("CFBundleURLTypes") == URLS and not info.get("NSAppleScriptEnabled")
-            and not any(key.startswith("SU") for key in info), "Unexpected distribution metadata.")
+    verify_metadata(plistlib.loads((contents / "Info.plist").read_bytes()))
     receipt = json.loads((contents / "Resources/engine-source").read_bytes())
     require(receipt.get("mode") == "source" and receipt.get("product") == "Via"
             and receipt.get("arch") == "arm64", "Wrong engine build record.")

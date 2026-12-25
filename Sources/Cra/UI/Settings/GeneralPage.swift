@@ -59,21 +59,27 @@ struct GeneralPage: View {
 
             SettingsHeader("Browsing").padding(.top, 20)
             SettingsFeatureCard {
-                SettingsPlainRow("Default browser",
-                                 detail: system.isDefaultBrowser
-                                     ? L10n.tr("Links you click in other apps open in Cra.")
-                                     : L10n.tr("Links you click in other apps open in \(system.defaultBrowserName ?? L10n.tr("another browser")). Cra works best as your default browser."),
-                                 trailing: {
-                    if system.isDefaultBrowser {
-                        Label(L10n.tr("Default"), systemImage: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(.secondary)
-                    } else {
-                        Button(system.isPromptingDefault ? L10n.tr("Confirm in the Dialog…") : L10n.tr("Make Default")) {
-                            Task { await system.makeDefaultBrowser() }
+                if SystemIntegration.canChangeBrowser {
+                    SettingsPlainRow("Default browser",
+                                     detail: ViaBuild.distribution ? (system.browserNotice ?? "其他应用中的 HTTP 和 HTTPS 链接。") : system.isDefaultBrowser
+                                         ? L10n.tr("Links you click in other apps open in Cra.")
+                                         : L10n.tr("Links you click in other apps open in \(system.defaultBrowserName ?? L10n.tr("another browser")). Cra works best as your default browser."),
+                                     trailing: {
+                        if system.isDefaultBrowser {
+                            Label(L10n.tr("Default"), systemImage: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(.secondary)
+                        } else {
+                            Button(system.isPromptingDefault ? L10n.tr("Confirm in the Dialog…") : L10n.tr("Make Default")) {
+                                Task { await system.makeDefaultBrowser() }
+                            }
+                            .disabled(system.isPromptingDefault)
                         }
-                        .disabled(system.isPromptingDefault)
-                    }
-                })
-                SettingsCardDivider()
+                    })
+                    SettingsCardDivider()
+                }
+                if ViaBuild.distribution && !SystemIntegration.documents.groups.isEmpty {
+                    ViaDefaultViewerRow()
+                    SettingsCardDivider()
+                }
                 // Arc: Settings ▸ Profiles ▸ Default Search Engine, each profile its own (#1057). Here the Default
                 // profile's; Profiles sets the others'.
                 SettingsPlainRow("Search engine",

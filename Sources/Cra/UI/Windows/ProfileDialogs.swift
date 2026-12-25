@@ -6,6 +6,7 @@ import SwiftUI
 struct ProfileSpacesStep: View {
     let spaces: [Space]
     @Binding var ticked: Set<UUID>
+    let hasGoogleAccount: Bool
     let onBack: () -> Void
     let onCreate: () -> Void
 
@@ -16,7 +17,9 @@ struct ProfileSpacesStep: View {
                 .font(.system(size: 17.5, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.top, 19)
-            Text(L10n.tr("These Spaces will start fresh in your brand new Profile — so you’ll have to log back in to websites, re-save your passwords, add extensions, etc. You can always switch back to your previous Profile though if you forgot something!"))
+            Text(hasGoogleAccount
+                 ? "所选空间会显示这个 Google 账号的头像。通过账号入口打开网站时使用原 Profile。新标签使用独立登录，已打开的页面保留原登录。"
+                 : L10n.tr("These Spaces will start fresh in your brand new Profile — so you’ll have to log back in to websites, re-save your passwords, add extensions, etc. You can always switch back to your previous Profile though if you forgot something!"))
                 .font(.system(size: 14))
                 .lineSpacing(0.7)
                 .foregroundStyle(NewProfileDialog.body)
@@ -108,20 +111,23 @@ struct ChangeProfileDialog: View {
     let others: [Space]
     /// Sync is on, for Create a new Profile's line (#1453).
     var syncOn = false
+    let accounts: [ViaGoogleAccounts.Choice]
     let onChange: (UUID?) -> Void
-    let onCreate: (String, Set<UUID>) -> Void
+    let onCreate: (String, Set<UUID>, UUID?) -> Void
     let onCancel: () -> Void
     @State private var choice: SpaceProfileChoice
     @State private var creating = false
     @State private var pill = CGRect.zero
 
-    init(space: Space, profiles: [BrowserProfile], defaultName: String = ProfileNames.defaultName, spaces: [Space], syncOn: Bool = false, onChange: @escaping (UUID?) -> Void,
-         onCreate: @escaping (String, Set<UUID>) -> Void, onCancel: @escaping () -> Void) {
+    init(space: Space, profiles: [BrowserProfile], defaultName: String = ProfileNames.defaultName, spaces: [Space], syncOn: Bool = false,
+         accounts: [ViaGoogleAccounts.Choice], onChange: @escaping (UUID?) -> Void,
+         onCreate: @escaping (String, Set<UUID>, UUID?) -> Void, onCancel: @escaping () -> Void) {
         self.space = space
         self.profiles = profiles
         self.defaultName = defaultName
         self.others = spaces
         self.syncOn = syncOn
+        self.accounts = accounts
         self.onChange = onChange
         self.onCreate = onCreate
         self.onCancel = onCancel
@@ -130,7 +136,7 @@ struct ChangeProfileDialog: View {
 
     var body: some View {
         if creating {
-            NewProfileDialog(spaces: others, ticked: [space.id], syncOn: syncOn, onCreate: onCreate, onCancel: onCancel)
+            NewProfileDialog(spaces: others, ticked: [space.id], syncOn: syncOn, accounts: accounts, onCreate: onCreate, onCancel: onCancel)
         } else {
             picker
         }

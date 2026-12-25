@@ -17,6 +17,12 @@ def review(app, choice):
     app.debug("Via import session verified=true", viaImportSession=choice)
 
 
+def seed_accounts(browser):
+    profiles = json.loads((browser.data / "sidebar.json").read_bytes())["profiles"]
+    for label, owner in [("Home", "Default"), ("Work", profiles[0]["id"])]:
+        (browser.data / f"ViaGoogle-{owner}.json").write_text(json.dumps(dict(label=label)))
+
+
 def check(root, http, first, second):
     def verify(app, stage):
         app.page(http.url + "start?session=" + stage)
@@ -24,6 +30,7 @@ def check(root, http, first, second):
         app.page(http.url + "start?control=" + stage, first)
         fixture["state"](app, http, stage + ".original_separate", "a")
 
+    seed_accounts(Browser(root))
     with Browser(root) as app:
         for space, account in [(first, "a"), (second, "b")]:
             fixture["visit"](app, http, space, "before_" + account)
@@ -36,6 +43,15 @@ def check(root, http, first, second):
     with AfterImport(root) as app:
         review(app, "retry")
         verify(app, "restart")
+        review(app, "google")
+        app.page(http.url + "start?google")
+        fixture["state"](app, http, "google.independent")
+        app.page(http.url + "start?work", second)
+        fixture["state"](app, http, "google.owner", "b")
+    with AfterImport(root) as app:
+        review(app, "google-restart")
+        app.page(http.url + "start?google-restart")
+        fixture["state"](app, http, "google.independent_after_restart")
     print("PASS import login mapping, conflict rejection, separate sessions and restart")
 
 
@@ -44,6 +60,7 @@ def check_dia(root):
     source.parent.mkdir(mode=0o700)
     browser = Browser(root)
     before = browser.seed_two_profiles()
+    seed_accounts(browser)
 
     def preview(action):
         return app.debug("import preview dia-" + action + ":", importPreview="dia-" + action)
@@ -63,13 +80,16 @@ def check_dia(root):
         preview("load")
         wait_for("failed=true")
         source.write_text("# One\n## Tabs\n### Docs\n#### Guides\n- https://example.test/\n# Two\n## Tabs")
-        for _ in range(2):
+        for attempt in range(2):
             preview("load")
             wait_for("spaces=2 groups=2 tabs=1")
             assert "step=spaces" in preview("review")
+            if attempt:
+                assert "ready=true" in preview("google")
             assert "step=progress" in preview("apply")
             wait_for("finished=true failed=false")
     with AfterImport(root) as app:
+        review(app, "google-restart")
         doc = json.loads((app.data / "sidebar.json").read_bytes())
         assert doc["spaceOrder"][:len(before)] == before
         by_id = {s["id"]: s for s in doc["spaces"]}

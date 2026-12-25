@@ -101,7 +101,7 @@ final class ImportFlowModel {
     private(set) var loginStatus: String?
 
     var offersLoginChoices: Bool {
-        guard ViaBuild.enabled, let source, !selectedSpaces.isEmpty else { return false }
+        guard ViaBuild.enabled, let source, !selectedSpaces.isEmpty, !store.isStandalone(space: store.focusedSpaceID) else { return false }
         return [.arc, .dia, .chromium].contains(source.kind)
     }
 
@@ -112,12 +112,14 @@ final class ImportFlowModel {
         return selected.forLogins(bindings)
     }
 
+    var googleAccounts: [ViaGoogleAccounts.Choice] {
+        offersLoginChoices ? ViaGoogleAccounts.choices(store) : []
+    }
+
     var localLogins: [(id: UUID?, label: String)] {
         let ids: [UUID?] = [nil] + store.profiles.map(\.id)
-        let labels = ViaSpaceMenu.labels(ids.map { id in
-            let name = SpaceMenuTitle.plain(store.profileName(id)).title
-            return ViaProfilePortrait.bound(id).map { name + " · " + $0.label } ?? name
-        })
+        // A profile's primary shortcut may belong to another login environment.
+        let labels = ViaSpaceMenu.labels(ids.map { SpaceMenuTitle.plain(store.profileName($0)).title })
         return zip(ids, labels).map { (id: $0.0, label: $0.1) }
     }
 
@@ -736,8 +738,14 @@ extension ImportFlowModel {
         importedSpaceID = result.spaceIDs.first
         importedProfiles = result.profiles
         if let bindings = selection.loginBindings {
-            let fresh = bindings.values.filter { $0 == .fresh }.count
-            loginStatus = "已关联 \(bindings.count - fresh) 个已有 Profile，新建 \(fresh) 个。仅沿用 Via 中仍有效的登录，未迁入网站会话。"
+            let fresh = result.freshProfiles.count
+            let shortcuts = fresh - bindings.values.filter { $0 == .fresh }.count
+            let summary = "沿用 \(bindings.count - fresh) 个已有 Profile，新建 \(fresh) 个独立 Profile。"
+            if result.googleShortcuts < shortcuts {
+                loginStatus = summary + "Google 入口未保存，请在 Profile 设置中重新选择。"
+            } else {
+                loginStatus = summary + (shortcuts > 0 ? "已设置 \(shortcuts) 个 Google 入口，仍在原 Profile 登录。" : "未迁入其他浏览器的网站登录。")
+            }
         }
         if viaArc {
             arcOutcome = "新增 \(result.tabs) 个标签（含收藏）、\(result.folders) 个文件夹、\(result.archived) 条归档。"
@@ -945,6 +953,12 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
                 beginDiaExport()
                 model.readExport(DiaImporter.supportDir.appendingPathComponent("Workspace.md"))
             case "dia-review": model.continueFromExport()
+            case "dia-google" where model.step == .spaces:
+                guard let account = model.googleAccounts.first(where: { $0.owner != nil }),
+                      let sources = model.plan?.loginSources else { return "ready=false" }
+                model.usesLoginChoices = true
+                for source in sources { model.loginChoices[source.folder] = .google(account.id) }
+                return "ready=\(model.hasAnythingSelected)"
             case "dia-apply" where model.step == .spaces && model.hasAnythingSelected: model.continueFromSpaces()
             default: break
             }

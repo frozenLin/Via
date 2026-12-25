@@ -55,12 +55,13 @@ extension MainWindowController {
 
     func openLocalFiles(_ files: [URL]) {
         if commandBar.isOpen { commandBar.close() }
-        let space = store.focusedSpaceID(window: windowID)
+        let spaceID = focusedSpaceID
         for file in files where file.isFileURL {
+            guard let space = store.space(spaceID), store.isIncognito(space: spaceID) == isIncognito else { return }
             do {
-                let url = try MiaFileReference.grant(file, profile: store.profilePath(space: space),
-                                                     incognito: store.isIncognito(space: space))
-                store.createTab(url: url, title: file.lastPathComponent, in: space, window: windowID, fresh: true)
+                let profile = store.profilePathForNewTab(in: space, fresh: true)
+                let url = try MiaFileReference.grant(file, profile: profile, incognito: isIncognito)
+                store.createTab(url: url, title: file.lastPathComponent, in: spaceID, window: windowID, fresh: true)
             } catch { window?.presentError(error) }
         }
     }

@@ -17,6 +17,8 @@ struct ProfilesPane: View {
     /// Bumped when the spell check switch writes Chromium's pref, so the row reads it again (#715).
     @State private var spellCheckChanges = 0
 
+    private var showsGoogleAccounts: Bool { ViaBuild.enabled && !store.isStandalone(window: nil) }
+
     var body: some View {
         @Bindable var store = store
         let current = store.profiles.contains { $0.id == selected } ? selected : nil
@@ -78,7 +80,7 @@ struct ProfilesPane: View {
         return Button { selected = id } label: {
             HStack {
                 if ViaAppearancePreferences.enabled {
-                    if let photo = ViaProfilePortrait.menuPhoto(id) {
+                    if showsGoogleAccounts, let photo = ViaProfilePortrait.menuPhoto(id) {
                         Image(nsImage: photo).resizable().scaledToFill().frame(width: 19, height: 19)
                             .clipShape(Circle()).accessibilityHidden(true)
                     } else {
@@ -113,6 +115,28 @@ struct ProfilesPane: View {
 
     private enum DownloadChoice: Hashable { case folder, ask, other }
 
+    private func googleAccountRow(_ profileID: UUID?) -> some View {
+        let accounts = ViaGoogleAccounts.choices(store)
+        let primary = ViaGoogleAccounts.primary(profileID)
+        return SettingsCardRow {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("主 Google 账号")
+                Text(accounts.isEmpty ? "在已登录的 Google 页面，点侧栏头像添加账号。" : ViaPrimaryAccountPicker.note)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } trailing: {
+            if accounts.isEmpty {
+                Text("未绑定").foregroundStyle(.secondary)
+            } else {
+                ViaPrimaryAccountPicker(accounts: accounts, selection: Binding(get: { primary }, set: { account in
+                    guard showsGoogleAccounts else { return }
+                    ViaGoogleAccounts.select(account, for: profileID, in: store)
+                }))
+            }
+        }
+    }
+
     @ViewBuilder private func detail(for profileID: UUID?) -> some View {
         @Bindable var store = store
         let path = store.profilePath(profile: profileID)
@@ -126,13 +150,10 @@ struct ProfilesPane: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsCard {
                 if ViaAppearancePreferences.enabled {
-                    SettingsCardRow { Text("主 Google 账号") } trailing: {
-                        let label = ViaProfilePortrait.bound(profileID)?.label
-                        Text(label ?? "未绑定").foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle)
-                            .help(label ?? "在这个 Profile 的空间中点击左上角头像，选择要使用的 Google 账号")
+                    if showsGoogleAccounts {
+                        googleAccountRow(profileID)
+                        SettingsCardDivider()
                     }
-                    SettingsCardDivider()
                     SettingsCardRow { Text("Profile 颜色") } trailing: {
                         Button("调整颜色与纹理…") { showingPalette = true }
                             .sheet(isPresented: $showingPalette) {
