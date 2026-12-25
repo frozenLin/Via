@@ -2,8 +2,13 @@
 <title>Dark site, slow stylesheet</title>
 <!-- A dark site whose colours come in its stylesheet, which comes ?cssDelay=<s> late. -->
 <script>
-const delay = new URLSearchParams(location.search).get("cssDelay");
-document.write('<link rel="stylesheet" href="dark-site.css' + (delay ? "?delay=" + delay : "") + '">');
+const delay = Number(new URLSearchParams(location.search).get("cssDelay"));
+const sheet = document.createElement("link");
+sheet.rel = "stylesheet";
+// Dynamic stylesheets need explicit render blocking for the first-paint scenario.
+sheet.setAttribute("blocking", "render");
+sheet.href = "dark-site.css" + (delay > 0 && delay <= 60 ? "?delay=" + delay : "");
+document.head.appendChild(sheet);
 </script>
 <body>
 <p>A dark site whose stylesheet comes late.</p>

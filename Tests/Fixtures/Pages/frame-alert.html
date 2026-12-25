@@ -13,24 +13,31 @@
 <script>
   var said = [];
   var params = new URLSearchParams(location.search);
-  if (params.get('role') == 'child') {
+  // The scenario maps nts.live to the same loopback server as the parent.
+  const port = Number(location.port);
+  const parentOrigin = 'http://127.0.0.1:' + port;
+  const childOrigin = 'http://nts.live:' + port;
+  const childURL = childOrigin + '/frame-alert.html?role=child';
+  if (location.origin === childOrigin && params.get('role') === 'child') {
     document.getElementById('what').textContent = 'Child frame';
     addEventListener('message', function (e) {
-      if (e.data == 'alert') {
+      if (e.source === parent && e.origin === parentOrigin && e.data === 'alert') {
         alert('Alert from the frame');
-        parent.postMessage('answered', '*');
+        parent.postMessage('answered', parentOrigin);
       }
     });
-  } else if (params.get('child')) {
+  } else if (location.origin === parentOrigin && params.get('child') === childURL) {
     var frame = document.createElement('iframe');
-    frame.src = params.get('child');
+    frame.src = childURL;
     frame.onload = function () { said.push('loaded'); };
     document.body.appendChild(frame);
-    addEventListener('message', function (e) { said.push(e.data); });
+    addEventListener('message', function (e) {
+      if (frame && e.source === frame.contentWindow && e.origin === childOrigin) said.push(e.data);
+    });
   }
   // The iframe shows its alert, and a moment later the parent takes the iframe out while the alert is up.
   function alertThenRemove(ms) {
-    frame.contentWindow.postMessage('alert', '*');
+    frame.contentWindow.postMessage('alert', childOrigin);
     setTimeout(function () { frame.remove(); frame = null; said.push('removed'); }, ms);
     return 'alert asked';
   }

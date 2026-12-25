@@ -64,13 +64,10 @@ function decodeEntities(text) {
         .replace(/&amp;/gi, "&");
 }
 
-function unwrapCDATA(text) {
-    return String(text ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-}
+function stripTags(text) { return text.replace(/<[^<>]+>/g, " "); }
 
 function cleanText(text) {
-    const raw = unwrapCDATA(text).replace(/<[^>]+>/g, " ");
-    return decodeEntities(raw).replace(/\s+/g, " ").trim();
+    return decodeEntities(stripTags(text)).replace(/\s+/g, " ").trim();
 }
 
 function parseAttributes(raw) {
@@ -167,10 +164,12 @@ function parseDate(raw) {
     return Number.isFinite(ms) ? ms / 1000 : null;
 }
 
-function stripMarkupOutsideTags(xml) {
-    return String(xml ?? "")
-        .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+// Parse only visible markup. Comments separate tokens, and CDATA may supply
+// a field's text but never a feed element or an auto-discovery link.
+function visibleMarkup(source, keepText) {
+    const sections = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)/g;
+    return String(source ?? "").replace(sections, (_, data) =>
+        keepText && data ? " " + stripTags(data).replace(/</g, "&lt;") + " " : " ");
 }
 
 function hasBalancedTag(markup, tagPattern) {
@@ -221,12 +220,11 @@ function tagText(block, names, atomPrefix) {
 }
 
 function parseRSS(xml, baseURL) {
-    const structure = stripMarkupOutsideTags(xml);
-    const rootOpen = /<(rss|rdf:RDF)\b([^>]*)>/i.exec(structure);
-    if (!rootOpen || !/<channel\b/i.test(structure)) return null;
+    const rootOpen = /<(rss|rdf:RDF)\b([^>]*)>/i.exec(xml);
+    if (!rootOpen || !/<channel\b/i.test(xml)) return null;
     const rootTag = escapeRegExp(rootOpen[1]);
-    if (!hasBalancedTag(structure, rootTag) || !hasBalancedTag(structure, "channel") ||
-        (/<item\b/i.test(structure) && !hasBalancedTag(structure, "item"))) {
+    if (!hasBalancedTag(xml, rootTag) || !hasBalancedTag(xml, "channel") ||
+        (/<item\b/i.test(xml) && !hasBalancedTag(xml, "item"))) {
         return null;
     }
 
@@ -244,11 +242,11 @@ function parseRSS(xml, baseURL) {
         const itemBase = resolveXMLBase(parseAttributes(match[1] ?? ""), channelBase);
         const block = match[2];
         const linkNode = tagMatch(block, ["link"]);
-        const rawLink = linkNode ? unwrapCDATA(linkNode.text).trim() : "";
+        const rawLink = linkNode?.text.trim() ?? "";
         const linkBase = linkNode ? resolveXMLBase(linkNode.attrs, itemBase) : itemBase;
         const guidTag = /<guid\b([^>]*)>([\s\S]*?)<\/guid>/i.exec(block);
         const guidAttrs = guidTag ? parseAttributes(guidTag[1]) : {};
-        const rawGuid = guidTag ? unwrapCDATA(guidTag[2]).trim() : "";
+        const rawGuid = guidTag?.[2].trim() ?? "";
         const guidBase = resolveXMLBase(guidAttrs, itemBase);
         const permalinkCandidate = guidAttrs.ispermalink !== "false" ? rawGuid : "";
         const url = rawLink
@@ -264,8 +262,7 @@ function parseRSS(xml, baseURL) {
 }
 
 function parseAtom(xml, baseURL) {
-    const structure = stripMarkupOutsideTags(xml);
-    const feedMatch = /<(?:([a-zA-Z_][\w.-]*):)?feed\b([^>]*)>/i.exec(structure);
+    const feedMatch = /<(?:([a-zA-Z_][\w.-]*):)?feed\b([^>]*)>/i.exec(xml);
     if (!feedMatch) return null;
     const prefix = feedMatch[1] ?? null;
     const rootAttrs = parseAttributes(feedMatch[2] ?? "");
@@ -277,8 +274,8 @@ function parseAtom(xml, baseURL) {
     }
     const feedTagPattern = tagPattern("feed", prefix);
     const entryTagPattern = tagPattern("entry", prefix);
-    if (!hasBalancedTag(structure, feedTagPattern) ||
-        (new RegExp("<" + entryTagPattern + "\\b", "i").test(structure) && !hasBalancedTag(structure, entryTagPattern))) {
+    if (!hasBalancedTag(xml, feedTagPattern) ||
+        (new RegExp("<" + entryTagPattern + "\\b", "i").test(xml) && !hasBalancedTag(xml, entryTagPattern))) {
         return null;
     }
 
@@ -316,7 +313,7 @@ function parseAtom(xml, baseURL) {
             }
         }
         const idNode = tagMatch(block, ["id"], prefix);
-        const rawId = idNode ? unwrapCDATA(idNode.text).trim() : "";
+        const rawId = idNode?.text.trim() ?? "";
         const idBase = idNode ? resolveXMLBase(idNode.attrs, entryBase) : entryBase;
         const url = alternateHref
             ? resolveURL(alternateHref, alternateBase)
@@ -331,12 +328,13 @@ function parseAtom(xml, baseURL) {
     return {title: feedTitle || null, items};
 }
 
-function parseFeed(xml, baseURL) {
+function parseFeed(source, baseURL) {
+    const xml = visibleMarkup(source, true);
     return parseRSS(xml, baseURL) ?? parseAtom(xml, baseURL);
 }
 
 function discoverFeedURLs(html, baseURL) {
-    const cleaned = String(html ?? "").replace(/<!--[\s\S]*?-->/g, "");
+    const cleaned = visibleMarkup(html, false);
     const linkRegex = /<link\b([^>]*)>/gi;
     const primary = [];
     const secondary = [];

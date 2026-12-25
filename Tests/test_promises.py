@@ -69,6 +69,14 @@ class PromisesTests(unittest.TestCase):
         return subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
                               check=True, capture_output=True, text=True).stdout
 
+    def test_attributes_and_modifiers_remain_part_of_the_promise(self):
+        annotated = HARNESS.replace("private static", '@available(macOS 14, *, message: "Size (px)")\n    private static')
+        self.write("Tests/StoreTests.swift", annotated)
+        self.lock()
+        self.assertEqual(self.run_script().returncode, 0)
+        self.write("Tests/StoreTests.swift", HARNESS)
+        self.assertIn("zenFaviconSize changed", self.run_script().stdout)
+
     def test_crash_ids_and_issues_are_locked(self):
         lock = self.lock()
         entries = [line.split()[:2] for line in lock.splitlines() if not line.startswith("# ")]

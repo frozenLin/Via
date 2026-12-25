@@ -9,11 +9,13 @@
   #log { height: 20px; overflow: hidden; }
 </style>
 <script>
-  const stylePort = new URLSearchParams(location.search).get('cross');
-  if (stylePort) {
+  const crossPort = Number(new URLSearchParams(location.search).get('cross'));
+  const crossOrigin = Number.isInteger(crossPort) && crossPort > 0 && crossPort <= 65535
+    ? 'http://localhost:' + crossPort : null;
+  if (crossOrigin) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'http://localhost:' + stylePort + '/styles.css?token=secretcss';
+    link.href = crossOrigin + '/styles.css?token=secretcss';
     document.head.appendChild(link);
   }
 </script>
@@ -147,7 +149,7 @@
 <section>
   <h2>Cross-site iframe</h2>
   <iframe id="cross" width="400" height="90"></iframe>
-  <script>const p = new URLSearchParams(location.search).get('cross'); if (p) document.getElementById('cross').src = 'http://localhost:' + p + '/frame.html';</script>
+  <script>if (crossOrigin) document.getElementById('cross').src = crossOrigin + '/frame.html';</script>
 </section>
 
 <section>

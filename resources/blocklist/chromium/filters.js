@@ -32,7 +32,8 @@ function loaderSettings(snapshot) {
         if (condition.domainType === 'firstParty'
             || (condition.resourceTypes && !condition.resourceTypes.includes('script'))
             || condition.excludedResourceTypes?.includes('script')) continue;
-        const domainRule = condition.requestDomains?.includes('html-load.com');
+        const domainRule = Array.isArray(condition.requestDomains)
+            && condition.requestDomains.some(host => host === 'html-load.com');
         if (action.type === 'allow' && (domainRule || condition.urlFilter?.startsWith('||html-load.com/'))) {
             // Respect an explicit loader exception even if it only allows some SDK paths.
             if (!condition.initiatorDomains?.length) {

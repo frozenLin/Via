@@ -17,7 +17,8 @@ spec = importlib.util.spec_from_file_location("via_release", Path(__file__).with
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 TEAM = "X" * 10
-SELECTOR = release.fingerprint(b"test input")
+SIGNER = release.fingerprint(b"test input")
+SELECTOR = "A" * 40
 
 
 def grants():
@@ -35,12 +36,12 @@ def grants():
 class ProfileTests(unittest.TestCase):
     def test_grant_allowlist_and_exact_groups(self):
         data = grants()
-        ent = release.claims(data, TEAM, SELECTOR)
+        ent = release.claims(data, TEAM, SIGNER)
         self.assertNotIn("unrelated", ent)
         self.assertEqual(len(ent["keychain-access-groups"]), 4)
         self.assertIn(ent[release.APP_ID] + ".webauthn", ent["keychain-access-groups"])
         data["Entitlements"]["keychain-access-groups"] = ent["keychain-access-groups"]
-        self.assertEqual(ent, release.claims(data, TEAM, SELECTOR))
+        self.assertEqual(ent, release.claims(data, TEAM, SIGNER))
 
     def test_reject_unusable_profile(self):
         for field, value in [
@@ -53,7 +54,7 @@ class ProfileTests(unittest.TestCase):
                 data = grants()
                 target = data["Entitlements"] if "." in field or "-" in field else data
                 target[field] = value
-                release.claims(data, TEAM, SELECTOR)
+                release.claims(data, TEAM, SIGNER)
 
     def test_specific_developer_id_required(self):
         def identity(name):
@@ -61,11 +62,18 @@ class ProfileTests(unittest.TestCase):
         with patch.dict(os.environ, VIA_SIGN_IDENTITY=SELECTOR):
             with patch.object(release, "tool", return_value=identity("Apple Development")), self.assertRaises(release.Refusal):
                 release.identity()
-            with patch.object(release, "tool", return_value=identity("Developer ID Application")):
-                self.assertEqual(release.identity(), (SELECTOR, TEAM))
-                os.environ["VIA_SIGN_IDENTITY"] = ""
-                with self.assertRaises(release.Refusal):
+            valid = identity("Developer ID Application")
+            entry = f"SHA-256 hash: {SIGNER}\nSHA-1 hash: {SELECTOR}\n".encode()
+            self.assertEqual(len(SIGNER), 64)
+            with patch.object(release, "tool", side_effect=[valid, entry + entry]):
+                self.assertEqual(release.identity(), (SIGNER, TEAM))
+            other = entry.replace(SIGNER.encode(), b"B" * 64)
+            for records in (b"", entry + other, entry.replace(SELECTOR.encode(), b"C" * 40)):
+                with patch.object(release, "tool", side_effect=[valid, records]), self.assertRaises(release.Refusal):
                     release.identity()
+            os.environ["VIA_SIGN_IDENTITY"] = ""
+            with patch.object(release, "tool", return_value=valid), self.assertRaises(release.Refusal):
+                release.identity()
 
 
 class DistributionTests(unittest.TestCase):
@@ -83,7 +91,7 @@ class DistributionTests(unittest.TestCase):
         self.addCleanup(stage.stop)
 
     def prepare(self):
-        with patch.object(release, "preflight", return_value=(None, release.entitlements(None, TEAM, SELECTOR))):
+        with patch.object(release, "preflight", return_value=(None, release.entitlements(None, TEAM, SIGNER))):
             release.prepare(self.app)
 
     def test_only_web_schemes_and_no_automatic_grants(self):

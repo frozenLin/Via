@@ -59,7 +59,12 @@ mcp_json.write_text(json.dumps({
 commands = folder / "commands"
 commands.touch()
 socket_path = profile / "mcp.sock"
-fixtures = Path(__file__).parent / "Fixtures/MCP"
+# Snapshot only static fixture assets. Requests never select a filesystem path.
+fixtures = {
+    "/" + page.name: page.read_bytes()
+    for page in (Path(__file__).parent / "Fixtures/MCP").iterdir()
+    if page.suffix in {".html", ".css", ".js"} and not page.is_symlink() and page.is_file()
+}
 checks = []
 
 def check(name, condition, detail=None):
@@ -353,15 +358,14 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 '</script>'
             ).encode())
             return
-        name = path.lstrip("/") or "agent.html"
-        page = fixtures / name
-        if not page.is_file():
+        page = fixtures.get("/agent.html" if path == "/" else path)
+        if page is None:
             self.send_response(404); self.end_headers(); return
         self.send_response(200)
-        ctype = "text/css; charset=utf-8" if name.endswith(".css") else "text/html; charset=utf-8"
+        ctype = "text/css; charset=utf-8" if path.endswith(".css") else "text/html; charset=utf-8"
         self.send_header("Content-Type", ctype)
         self.end_headers()
-        self.wfile.write(page.read_bytes())
+        self.wfile.write(page)
     def do_POST(self):
         path = self.path.split("?")[0]
         length = int(self.headers.get("Content-Length") or 0)
