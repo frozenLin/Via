@@ -69,8 +69,10 @@ def notices(app):
 
 
 def create(app, image):
-    signer, _ = release.identity()
     require(not image.exists() and not image.is_symlink(), "Image already exists.")
+    # Validate the selected certificate, then give codesign its macOS keychain selector.
+    release.identity()
+    selector = os.environ["VIA_SIGN_IDENTITY"].upper()
     with tempfile.TemporaryDirectory(dir=app.parent) as folder:
         stage = Path(folder) / "payload"
         stage.mkdir()
@@ -80,7 +82,7 @@ def create(app, image):
         tmp = stage.parent / IMAGE
         run("/usr/bin/hdiutil", "create", "-volname", "Via", "-format", "UDZO", "-fs", "HFS+",
             "-srcfolder", stage, tmp)
-        run("/usr/bin/codesign", "--sign", signer, "--timestamp", "--identifier", release.BUNDLE + ".image", tmp)
+        run("/usr/bin/codesign", "--sign", selector, "--timestamp", "--identifier", release.BUNDLE + ".image", tmp)
         os.link(tmp, image)
 
 
