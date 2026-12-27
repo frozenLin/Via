@@ -1,4 +1,11 @@
-# Chromium engine: Cra on Chrome's own framework, without CEF
+# Via’s Chromium engine
+
+For Via builds, follow the [source build guide](Via/P3.md) and the [Mac signing guide](Via/RELEASE.md).
+The Swift app calls Chromium through [the engine bridge](../Sources/CraEngine/include/CraEngine.h).
+The bridge, source paths and protocol names retain their upstream identifiers for compatibility.
+
+<details>
+<summary>Upstream engine migration history and build experiments</summary>
 
 Decided 13 Nov 2026, merged 15 Nov. Cra runs on Chrome's own `//chrome:chrome_framework` with a thin layer of Cra's
 own code linked in. The Swift app and CraCore drive it through the bridge in `Sources/CraEngine/include/CraEngine.h`,
@@ -672,3 +679,5 @@ on 17 Dec 2026 (#1793); the history below names them as they were.
     opens at launch can't take one (crash-launch-pipe-race). Scenario `launch-opens-files`.
   - Translate "…" on selected text (#2131, notdanna), its popover placed right in another site's frame too. Scenario
     `translate-selection`. An agent's clean session gets an empty off-the-record profile (#2273, Zingzy).
+
+</details>

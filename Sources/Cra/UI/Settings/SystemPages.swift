@@ -27,7 +27,7 @@ struct SystemAboutPage: View {
                             Text("\(ViaBuild.name) \(Self.version)").font(.system(size: 14, weight: .semibold))
                         }
                         .buttonStyle(.plain)
-                        .help(L10n.tr("Copy the Cra version").replacingOccurrences(of: "Cra", with: ViaBuild.name))
+                        .help(L10n.tr("Copy the Via version"))
                         .editorPointer(.link)
                         Text(EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion()))
                             .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -44,7 +44,7 @@ struct SystemAboutPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(ViaBuild.releaseSummary).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if let resources = Bundle.main.resourceURL {
-                        Button("开源许可 · Open source licenses") {
+                        Button(L10n.via("Open source licenses", "开源许可")) {
                             NSWorkspace.shared.open(resources.appendingPathComponent("licenses", isDirectory: true))
                         }
                         .buttonStyle(.link)
@@ -54,7 +54,7 @@ struct SystemAboutPage: View {
                 SettingsHeader("Updates").padding(.top, 20)
                 SettingsFeatureCard {
                     // Arc's General ▸ "Automatically update my Arc".
-                    SettingsToggleRow("Automatically update Cra",
+                    SettingsToggleRow("Automatically update Via",
                                       detail: "Download updates in the background and install them on restart.",
                                       isOn: $updater.automaticallyUpdates)
                         .disabled(!updater.isAvailable).opacity(updater.isAvailable ? 1 : 0.5)
@@ -80,9 +80,9 @@ struct SystemAboutPage: View {
                         // Sparkle never installs an older version: going back to Stable now is a download.
                         if let stable = updater.olderStable, let diskImage = stable.diskImageURL {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(L10n.tr("Stable is Cra \(stable.version). This Mac stays on Cra \(Self.version) until Stable passes it, or you can install Stable now."))
+                                Text(L10n.tr("Stable is Via \(stable.version). This Mac stays on Via \(Self.version) until Stable passes it, or you can install Stable now."))
                                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                                Button(L10n.tr("Download Cra \(stable.version)")) { actions.openURL(diskImage) }
+                                Button(L10n.tr("Download Via \(stable.version)")) { actions.openURL(diskImage) }
                             }
                         }
                     }
@@ -96,7 +96,7 @@ struct SystemAboutPage: View {
             SettingsFeatureCard {
                 // Read only: Cra never rewrites or restarts the Dock (#1962), so the Dock's own Keep in Dock adds it.
                 SettingsPlainRow("Dock",
-                                 detail: system.isInDock ? L10n.tr("Cra is in the Dock.") : DockTiles.keepInDockHint,
+                                 detail: system.isInDock ? L10n.tr("Via is in the Dock.") : DockTiles.keepInDockHint,
                                  trailing: {
                     if system.isInDock {
                         Label(L10n.tr("In the Dock"), systemImage: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(.secondary)
@@ -117,14 +117,14 @@ struct SystemAboutPage: View {
                 // leave a greyed switch to puzzle over.
                 SettingsToggleRow("Warn before quitting",
                                   detail: store.settings.keepInMenuBar
-                                      ? L10n.tr("Off while Cra stays in the menu bar, where ⌘Q leaves it.")
-                                      : L10n.tr("⌘Q asks “Quit Cra?” first."),
+                                      ? L10n.tr("Off while Via stays in the menu bar, where ⌘Q leaves it.")
+                                      : L10n.tr("⌘Q asks “Quit Via?” first."),
                                   isOn: $store.settings.warnBeforeQuitting)
                     .disabled(store.settings.keepInMenuBar).opacity(store.settings.keepInMenuBar ? 0.5 : 1)
                 SettingsCardDivider()
                 // GitHub #231, not in Arc: ⌘Q puts Cra in the menu bar instead of quitting.
-                SettingsToggleRow("Keep Cra in the menu bar",
-                                  detail: L10n.tr("⌘Q keeps Cra in the menu bar, so \(newLittleWindow) opens at once."),
+                SettingsToggleRow("Keep Via in the menu bar",
+                                  detail: L10n.tr("⌘Q keeps Via in the menu bar, so \(newLittleWindow) opens at once."),
                                   isOn: $store.settings.keepInMenuBar)
             }
 
@@ -152,7 +152,7 @@ struct SystemEnvironmentPage: View {
         SettingsCardPane {
             // Arc's Advanced, its first card.
             SettingsCard {
-                SettingsTileRow("Play Cra sound effects", symbol: "speaker.wave.2.fill", tile: .blue, isOn: $store.settings.soundEffects)
+                SettingsTileRow("Play Via sound effects", symbol: "speaker.wave.2.fill", tile: .blue, isOn: $store.settings.soundEffects)
                 SettingsCardDivider()
                 // #2347: the launch shimmer is a light band over the whole window; a switch for people sensitive to it,
                 // separate from Reduce Motion so the other animations stay.
@@ -289,17 +289,16 @@ private extension SystemEnvironmentPage {
 
     @ViewBuilder func performanceCard(_ policy: ViaPerformancePolicy) -> some View {
         @Bindable var store = store
-        let title = zh ? "性能模式" : "Performance mode"
         let active = modeName(policy.mode)
         let delay = duration(policy.freezeAfter)
         let detail = zh
             ? "当前为\(active)模式。后台标签闲置 \(delay) 后可暂停，最近使用的 \(policy.protectedRecent) 个标签除外。"
             : "\(active) can pause background tabs after \(delay), except the \(policy.protectedRecent) most recently used."
         let off = zh ? "当前为\(active)模式。后台暂停与定时休眠已关闭。" : "\(active). Background pausing and timed sleep are off."
-        SettingsHeader(zh ? "性能" : "Performance").padding(.top, 20)
+        SettingsHeader("Performance").padding(.top, 20)
         SettingsFeatureCard {
-            SettingsPlainRow(title, detail: store.settings.tabSleepTimerEnabled ? detail : off) {
-                Picker(title, selection: $store.settings.viaPerformanceMode) {
+            SettingsPlainRow("Performance mode", detail: store.settings.tabSleepTimerEnabled ? detail : off) {
+                Picker(L10n.lookup("Performance mode"), selection: $store.settings.viaPerformanceMode) {
                     ForEach(ViaPerformanceMode.allCases, id: \.self) { Text(modeName($0)).tag($0) }
                 }
                 .labelsHidden().fixedSize()
@@ -307,13 +306,13 @@ private extension SystemEnvironmentPage {
             if store.settings.viaPerformanceMode == .balanced {
                 let level = PowerSaving.lowBatteryLevel
                 SettingsCardDivider()
-                SettingsToggleRow(zh ? "跟随电源状态" : "Adapt to power source",
+                SettingsToggleRow("Adapt to power source",
                                   detail: zh ? "使用电池时更早暂停后台标签。电量降至 \(level)% 或系统开启低电量模式时，自动切换至省电模式。"
                                       : "Pause tabs sooner on battery. Use Energy Saver at \(level)% battery or below, or in Low Power Mode.",
                                   isOn: $store.settings.viaAdaptivePower)
             }
             SettingsCardDivider()
-            SettingsPlainRow(zh ? "资源监视器" : "Resource monitor",
+            SettingsPlainRow("Resource monitor",
                              detail: zh ? "查看本机 CPU 和内存占用，查找高负荷任务。" : "Check CPU and memory use and identify busy tasks on this Mac.") {
                 Button(zh ? "打开…" : "Open…") { ViaResourcePanel.show() }
             }

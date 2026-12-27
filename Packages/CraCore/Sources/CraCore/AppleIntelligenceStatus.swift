@@ -52,7 +52,7 @@ public enum AppleIntelligenceStatus: Equatable, Sendable {
         case .off: return L10n.tr("Apple Intelligence is off on this Mac.")
         case .preparing: return L10n.tr("Apple Intelligence is still downloading.")
         case .needsAppleSilicon: return L10n.tr("Apple Intelligence needs a Mac with Apple silicon.")
-        case .needsAppleSiliconCopy: return L10n.tr("This Intel copy of Cra can’t use it. Get Cra for Apple silicon.")
+        case .needsAppleSiliconCopy: return L10n.tr("This Intel copy of Via can’t use it. Get Via for Apple silicon.")
         case .notOfferedToApps: return L10n.tr("Apple doesn’t offer its model to apps on this Mac yet.")
         case .needsNewerMacOS: return L10n.tr("Apple Intelligence needs macOS 26 or later.")
         case .unavailable: return L10n.tr("Apple Intelligence isn’t available right now.")

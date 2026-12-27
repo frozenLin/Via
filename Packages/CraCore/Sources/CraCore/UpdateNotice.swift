@@ -28,14 +28,14 @@ public enum UpdateNotice: Equatable, Sendable {
     public var title: String {
         switch self {
         case .ready: L10n.tr("An update is ready!")
-        case .available: L10n.tr("New Cra Version Available")
+        case .available: L10n.tr("New Via Version Available")
         }
     }
 
     public var subtitle: String {
         switch self {
         case .ready: L10n.tr("Click to restart")
-        case .available(let version): L10n.tr("Cra \(version)")
+        case .available(let version): L10n.tr("Via \(version)")
         }
     }
 

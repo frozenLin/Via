@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Cra's counted text in Turkish (Discussion #240). A Turkish noun stays singular after a number, so both forms match. -->
+<!-- Via's counted text in Turkish (Discussion #240). A Turkish noun stays singular after a number, so both forms match. -->
 <plist version="1.0">
 <dict>
 	<key>%lld Spaces</key>

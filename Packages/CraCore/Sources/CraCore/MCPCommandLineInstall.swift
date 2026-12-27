@@ -1,20 +1,22 @@
 import Foundation
 
 /// Settings ▸ AI ▸ Agents ▸ Command line and `cra install`: what goes where. `~/.local/bin/cra` is a two-line script that
-/// runs this Cra with `--cli` (agents' shells don't load aliases, so the alias docs/mcp.md gave didn't reach them), and
+/// runs this Via with `--cli` (agents' shells don't load aliases, so the alias docs/mcp.md gave didn't reach them), and
 /// the skill (MCPCommandLine.skill) goes into each agent's skills folder. Ardia keeps `~/.local/bin/ardia` linked the
 /// same way. Files someone else wrote, with no marker of ours, are left alone.
 public enum MCPCommandLineInstall {
-    /// The script's second line: ours, so Cra may rewrite it.
-    public static let scriptMarker = "# Written by Cra (Settings ▸ AI ▸ Agents ▸ Command line). Cra rewrites this file."
-    /// Earlier markers written by older Cra versions, still recognized as ours so Cra upgrades them cleanly.
+    /// The script's second line: ours, so Via may rewrite it.
+    public static let scriptMarker = "# Written by Via (Settings ▸ AI ▸ Agents ▸ Command line). Via rewrites this file."
+    /// The two previously shipped markers still identify wrappers we can upgrade.
     public static let legacyScriptMarkers: [String] = [
         "# Written by Cra (Settings ▸ Agents ▸ Command line). Cra rewrites this file.",
+        "# Written by Cra (Settings ▸ AI ▸ Agents ▸ Command line). Cra rewrites this file.",
     ]
     /// The skill's first line after its front matter.
-    public static let skillMarker = "<!-- Written by Cra."
+    public static let skillMarker = "<!-- Written by Via."
+    private static let legacySkillMarker = "<!-- Written by Cra."
 
-    /// Whether `text` carries the current or a legacy Cra script marker.
+    /// Whether `text` carries the current or a legacy Via script marker.
     public static func hasScriptMarker(_ text: String) -> Bool {
         text.contains(scriptMarker) || legacyScriptMarkers.contains { text.contains($0) }
     }
@@ -32,7 +34,7 @@ public enum MCPCommandLineInstall {
         return "#!/bin/sh\n\(scriptMarker)\nexec \(quoted) --cli \"$@\"\n"
     }
 
-    /// The command on disk: absent, current (runs this Cra), outdated (ours, another location or older marker) or unreadable (not ours).
+    /// The command on disk: absent, current (runs this Via), outdated (ours, another location or older marker) or unreadable (not ours).
     public static func scriptState(_ existing: Data?, executable: String) -> MCPEntryState {
         guard let existing else { return .absent }
         let text = String(decoding: existing, as: UTF8.self)
@@ -40,7 +42,7 @@ public enum MCPCommandLineInstall {
         return hasScriptMarker(text) ? .outdated : .unreadable
     }
 
-    /// The Cra a script of ours runs, nil for a file that isn't ours.
+    /// The Via a script of ours runs, nil for a file that isn't ours.
     public static func target(of script: Data) -> String? {
         let text = String(decoding: script, as: UTF8.self)
         guard hasScriptMarker(text), let line = text.split(separator: "\n").first(where: { $0.hasPrefix("exec '") }),
@@ -50,9 +52,9 @@ public enum MCPCommandLineInstall {
         return String(quoted.dropFirst().dropLast()).replacingOccurrences(of: "'\\''", with: "'")
     }
 
-    /// At launch: whether this Cra rewrites the installed command. Only a script of ours whose Cra is gone (moved,
+    /// At launch: whether this Via rewrites the installed command. Only a script of ours whose Via is gone (moved,
     /// renamed, deleted) or that already targets this executable with an older marker, so a second copy (a build from
-    /// a worktree, an older Cra) never takes the command over.
+    /// a worktree, an older Via) never takes the command over.
     public static func repoints(_ script: Data?, executable: String, exists: (String) -> Bool) -> Bool {
         guard let script, scriptState(script, executable: executable) == .outdated, let target = target(of: script) else { return false }
         return target == executable || !exists(target)
@@ -86,7 +88,7 @@ public enum MCPCommandLineInstall {
         guard let existing else { return .absent }
         let text = String(decoding: existing, as: UTF8.self)
         if text == skill { return .current }
-        return text.contains(skillMarker) ? .outdated : .unreadable
+        return text.contains(skillMarker) || text.contains(legacySkillMarker) ? .outdated : .unreadable
     }
 
     /// The states of the command and each skill as one: current only when all are.

@@ -222,7 +222,7 @@
 			<string>%lld вкладок</string>
 		</dict>
 	</dict>
-	<key>Cra just blocked %lld trackers</key>
+	<key>Via just blocked %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -233,16 +233,16 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>few</key>
-			<string>Cra заблокировал %lld трекера</string>
+			<string>Via заблокировал %lld трекера</string>
 			<key>many</key>
-			<string>Cra заблокировал %lld трекеров</string>
+			<string>Via заблокировал %lld трекеров</string>
 			<key>one</key>
-			<string>Cra заблокировал %lld трекер</string>
+			<string>Via заблокировал %lld трекер</string>
 			<key>other</key>
-			<string>Cra заблокировал %lld трекеров</string>
+			<string>Via заблокировал %lld трекеров</string>
 		</dict>
 	</dict>
-	<key>Cra scrubbed %lld trackers</key>
+	<key>Via scrubbed %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -253,13 +253,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>few</key>
-			<string>Cra удалил %lld трекера</string>
+			<string>Via удалил %lld трекера</string>
 			<key>many</key>
-			<string>Cra удалил %lld трекеров</string>
+			<string>Via удалил %lld трекеров</string>
 			<key>one</key>
-			<string>Cra удалил %lld трекер</string>
+			<string>Via удалил %lld трекер</string>
 			<key>other</key>
-			<string>Cra удалил %lld трекеров</string>
+			<string>Via удалил %lld трекеров</string>
 		</dict>
 	</dict>
 	<key>Import %lld Extensions</key>
@@ -382,7 +382,7 @@
 			<string>Читаем %lld веб-страниц</string>
 		</dict>
 	</dict>
-	<key>Send the %lld crash reports to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
+	<key>Send the %lld crash reports to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -393,13 +393,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>few</key>
-			<string>Отправить %lld отчёта о сбоях, чтобы помочь найти причину? Cra сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
+			<string>Отправить %lld отчёта о сбоях, чтобы помочь найти причину? Via сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
 			<key>many</key>
-			<string>Отправить %lld отчётов о сбоях, чтобы помочь найти причину? Cra сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
+			<string>Отправить %lld отчётов о сбоях, чтобы помочь найти причину? Via сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
 			<key>one</key>
-			<string>Отправить %lld отчёт о сбое, чтобы помочь найти причину? Cra сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
+			<string>Отправить %lld отчёт о сбое, чтобы помочь найти причину? Via сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
 			<key>other</key>
-			<string>Отправить %lld отчёта о сбоях, чтобы помочь найти причину? Cra сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
+			<string>Отправить %lld отчёта о сбоях, чтобы помочь найти причину? Via сообщит, что происходило в момент сбоя. Сведения о посещённых сайтах и данные, по которым можно узнать вас или этот Mac, не отправляются.</string>
 		</dict>
 	</dict>
 	<key>YEARS</key>

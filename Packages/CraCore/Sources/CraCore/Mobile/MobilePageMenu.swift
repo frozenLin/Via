@@ -185,11 +185,11 @@ public enum MobilePageMenu {
         return percent == 100 ? nil : "\(percent)%"
     }
 
-    /// The footer card's first line, "Cra scrubbed 22 trackers" (the number in bold), or nil
+    /// The footer card's first line, "Via scrubbed 22 trackers" (the number in bold), or nil
     /// when nothing was blocked.
     public static func scrubbedLabel(_ count: Int) -> (text: String, number: String)? {
         guard count > 0 else { return nil }
-        return (L10n.plural("Cra scrubbed %lld trackers", one: "Cra scrubbed %lld tracker", count), "\(count)")
+        return (L10n.plural("Via scrubbed %lld trackers", one: "Via scrubbed %lld tracker", count), "\(count)")
     }
 
     /// The footer card's second line: a tap reloads the page without blockers.

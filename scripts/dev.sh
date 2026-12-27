@@ -51,8 +51,8 @@ elif [ -n "${VIA_PASSKEYS_PROFILE:-}" ]; then
   exit 2
 fi
 if [ -n "${VIA_BUILD:-}" ]; then
-  VERSION=0.12.0
-  BUILD_NUMBER=15
+  VERSION=0.13.0
+  BUILD_NUMBER=16
   : "${VIA_SIGN_IDENTITY:?Select an Apple signing identity by certificate fingerprint}"
   SIGN_IDENTITY="$VIA_SIGN_IDENTITY"
   unset VIA_SIGN_IDENTITY
@@ -134,7 +134,8 @@ bootstrap() {
       python3 -I scripts/via-framework.py "$APP" || return 1
     fi
     "$PB" -c "Add :ViaEngineMode string $VIA_ENGINE" "$APP/Contents/Info.plist" || return 1
-    "$PB" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" || return 1
+    python3 -IB scripts/via-browser-brand.py "$APP" || return 1
+    "$PB" -c "Delete :OSAScriptingDefinition" -c "Set :NSAppleScriptEnabled false" "$APP/Contents/Info.plist" || return 1
     "$PB" -c "Set :NSAppDataUsageDescription Via reads the browser data you choose to import, including spaces, tabs and bookmarks." \
           -c "Set :NSBluetoothAlwaysUsageDescription Websites can ask Via to connect to nearby Bluetooth devices." \
           "$APP/Contents/Info.plist" || return 1
@@ -149,6 +150,11 @@ bootstrap() {
   # As scripts/build.sh: Chrome's helpers take Cra's .icns, not Chromium's icon from their asset catalog, and are
   # signed before the framework. Libraries is a symlink into Versions/<version>, hence the slash.
   for helper in "$FW/Versions/"*/Helpers/*.app; do
+    if [ -n "${VIA_BUILD:-}" ]; then
+      local label="${helper##*/}"
+      label="${label%.app}"
+      "$PB" -c "Set :CFBundleName ${label/Cra/$NAME}" -c "Set :CFBundleDisplayName ${label/Cra/$NAME}" "$helper/Contents/Info.plist" || return 1
+    fi
     rm -f "$helper/Contents/Resources/Assets.car"
     $PB -c "Delete :CFBundleIconName" "$helper/Contents/Info.plist" 2>/dev/null || true
   done
@@ -232,7 +238,7 @@ build() {
   sign_app "$APP/Contents/MacOS/CraPluginHost" || return 1
   sign_app "$dock" || return 1
   sign_app "$APP/Contents/Helpers/CraPinchHelper.app" || return 1
-  [ -f resources/Cra.sdef ] && cp resources/Cra.sdef "$APP/Contents/Resources/Cra.sdef"
+  [ -z "${VIA_BUILD:-}" ] && [ -f resources/Cra.sdef ] && cp resources/Cra.sdef "$APP/Contents/Resources/Cra.sdef"
   # The composed icons' bundles in app-icons, and the pictures of those without a committed one, are built by
   # scripts/compile-layered-app-icons.sh, not kept in resources (#1399): the copy from resources leaves them be, and
   # they are copied in after it, compiled the first time and when the icons change. Without them most of
@@ -248,6 +254,7 @@ build() {
     if [ -e "resources/app-icons/$id.png" ]; then built+=(--exclude "/$id-glass.png"); else built+=(--exclude "/$id.png"); fi
   done
   for d in web brand blocklist browsers app-icons licenses fonts live-folder-plugins l10n mia; do
+    if [ "$d" = brand ] && [ -n "${VIA_BUILD:-}" ]; then continue; fi
     if [ -d "resources/$d" ]; then
       if [ "$d" = app-icons ]; then
         rsync -a --delete "${built[@]}" "resources/$d/" "$APP/Contents/Resources/$d/" || return 1
@@ -263,7 +270,7 @@ build() {
     python3 -IB scripts/via-markdown-assets.py "$APP/Contents/Resources/mia" || return 1
     scripts/via-app-icons.sh "$APP/Contents/Resources" || return 1
     local notices="$APP/Contents/Resources/licenses"
-    cp LICENSE "$notices/Cra.txt" || return 1
+    cp LICENSE "$notices/Upstream-MIT.txt" || return 1
     if [ "$VIA_ENGINE" = source ]; then
       cp "$CHROMIUM_ROOT/src/LICENSE" "$notices/Chromium.txt" || return 1
       cp "$ENGINE_OUT/gen/components/resources/about_credits.html" "$notices/Chromium-Credits.html" || return 1

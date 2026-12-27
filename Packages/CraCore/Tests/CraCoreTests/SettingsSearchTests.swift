@@ -107,6 +107,28 @@ import Testing
         #expect(SettingsSearch.results(for: "plugin").contains { $0.tab == .extensions })
     }
 
+    @Test func viaOffersOnlyLocalDataActions() {
+        let data = SettingsIndex.entries.filter { $0.tab == .sync }
+        #expect(data.allSatisfy { $0.title == "Your data" || $0.section == "Your data" })
+        #expect(data.contains { $0.title == "Import from another browser" })
+        #expect(data.contains { $0.title == "Export spaces and pinned tabs" })
+        #expect(data.contains { $0.title == "Export spaces and tabs as text" })
+        for unavailable in ["Sync", "iCloud", "Passkeys", "Share anonymous usage stats", "Update channel"] {
+            #expect(SettingsSearch.results(for: unavailable).isEmpty, "\(unavailable)")
+        }
+    }
+
+    @Test func viaSearchTargetsGeneralAndPerformanceControls() {
+        for title in ["Language", "Default file viewer"] {
+            let hits = SettingsSearch.results(for: title)
+            #expect(hits.contains { $0.tab == .general && $0.section == "Browsing" && $0.target == title })
+        }
+        for title in ["Performance mode", "Adapt to power source", "Resource monitor"] {
+            let hits = SettingsSearch.results(for: title)
+            #expect(hits.contains { $0.page == .environment && $0.section == "Performance" && $0.target == title })
+        }
+    }
+
     /// The rows that bring Dia's look or behavior, or work only for one that does, on whatever tab they sit.
     private static let diaRows: Set<String> = [
         "New tab opens", "Tab card on hover", "Colorful favorite outline", "Open folders on cards", "Site icons on folders",
@@ -161,11 +183,11 @@ import Testing
     /// Top-of-pane card entries and the bottom guide link sit outside any SettingsHeader section,
     /// card subview buttons carry their section header, and the JavaScript switch indexes its gated capabilities.
     @Test func agentsEntriesKeepAccurateSectionsAndKeywords() {
-        for title in ["Profiles agents can access", "Allow local agents to control Cra", "How agents use Cra"] {
+        for title in ["Profiles agents can access", "Allow local agents to control Via", "How agents use Via"] {
             let entry = SettingsIndex.entries.first { $0.page == .agents && $0.title == title }
             #expect(entry?.section == "", "\(title) should not inherit a section header")
         }
-        for title in ["Copy MCP Configuration", "Remove Cra from …", "Show Settings File in Finder"] {
+        for title in ["Copy MCP Configuration", "Remove Via from …", "Show Settings File in Finder"] {
             let entry = SettingsIndex.entries.first { $0.page == .agents && $0.title == title }
             #expect(entry?.section == "Connect an agent", "\(title) belongs under Connect an agent")
             #expect(entry?.target == "Connect an agent", "\(title) should resolve to a scroll target")

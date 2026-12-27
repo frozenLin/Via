@@ -11,6 +11,7 @@ enum ViaImportPrivacyTests {
     @MainActor static func main() throws {
         let fm = FileManager.default
         precondition(Bundle.main.bundleIdentifier == "com.leyontech.via.test" && !BrowserImportPolicy.legacy)
+        checkImportMessages()
         let folder = DataFolderPath.resolved(URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true))
         precondition(folder.path == AppPaths.supportDir.path && (try? fm.contentsOfDirectory(atPath: folder.path)) == [])
         let profile = folder.appendingPathComponent("Default")
@@ -88,6 +89,22 @@ enum ViaImportPrivacyTests {
         try checkDia(in: folder)
     }
 
+    private static func checkImportMessages() {
+        let errors: [LocalizedError] = [
+            ViaDiaExport.Failure.unreadable, ViaDiaExport.Failure.format, ViaDiaExport.Failure.limit, ViaDiaExport.Failure.address,
+            CredentialImportError.disabled, CredentialImportError.keychainDenied("Test"), CredentialImportError.primaryPassword("Test"),
+            ImportError.notFound("Test"), ImportError.unreadable("Test"), BookmarksFileError.unsupported,
+            SafariExportError.unsupported, SafariExportError.missingFiles, SafariExportError.invalid
+        ]
+        let english = errors.map(\.localizedDescription)
+        precondition(english.allSatisfy { !$0.isEmpty && $0.range(of: #"\p{Han}"#, options: .regularExpression) == nil })
+        L10n.using(L10nCatalog(language: "zh-Hans", strings: [:])) {
+            precondition(errors.allSatisfy { $0.localizedDescription.range(of: #"\p{Han}"#, options: .regularExpression) != nil })
+        }
+        precondition(errors.map(\.localizedDescription) == english)
+        print("PASS English and Chinese import messages")
+    }
+
     @MainActor private static func checkDia(in root: URL) throws {
         let file = root.appendingPathComponent("Workspace.md")
         let url = "https://example.test/same"
@@ -112,6 +129,8 @@ enum ViaImportPrivacyTests {
             return try ViaDiaExport.read(file)
         }
         let plan = try read("\u{feff}" + text.replacingOccurrences(of: "\n", with: "\r\n"))
+        let bilingual = try read("# 示例 Workspace\n## 收藏\n- \(url)\n## 标签页\n### 资料\n- \(url)")
+        precondition(bilingual.spaces.first?.title == "示例 Workspace" && bilingual.folderCount == 1 && bilingual.tabCount == 2)
         precondition(plan.diaExport && plan.spaces.count == 2 && plan.tabCount == 5 && plan.folderCount == 3)
         precondition(plan.spaces[1].skipped.count == 1 && plan.report(includeArchive: false)[.favorites].copied == 2)
         precondition(plan.selecting(spaces: [0], favorites: false).spaces.count == 2)

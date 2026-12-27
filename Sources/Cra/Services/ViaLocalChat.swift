@@ -47,7 +47,7 @@ enum ViaLocalChat {
         let output = try await LocalOllama.answer(question, model: tag, instructions: instructions, json: true)
         try Task.checkCancellation()
         guard let proposals = batch.proposals(output) else { throw ChatFailure.failed }
-        return .init(request: batch.request, proposals: proposals, provider: "本机 Qwen")
+        return .init(request: batch.request, proposals: proposals, provider: L10n.via("On-device Qwen", "本机 Qwen"))
     }
     #endif
 
@@ -89,8 +89,8 @@ private enum ChatFailure: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "本机模型不可用。请检查 Apple 智能或 Ollama 和所选 Qwen 模型。"
-        case .failed: "本机模型未能完成回答，请缩短问题或稍后重试。"
+        case .unavailable: L10n.via("The local model is unavailable. Check Apple Intelligence or Ollama and the selected Qwen model.", "本机模型不可用。请检查 Apple 智能或 Ollama 和所选 Qwen 模型。")
+        case .failed: L10n.via("The local model couldn’t finish the reply. Shorten your question or try again later.", "本机模型未能完成回答，请缩短问题或稍后重试。")
         }
     }
 }

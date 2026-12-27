@@ -14,11 +14,11 @@ struct PrivacyPane: View {
                 // Not in Arc: Cra's own lists, or uBlock Origin (AdBlocker). Never both on a page.
                 SettingsPlainRow("Ad blocker",
                                    detail: store.settings.adBlocker == .cra
-                                       ? L10n.tr("Cra’s own lists, on every page.")
-                                       : L10n.tr("Cra’s lists still block on pages in Safari’s engine, where uBlock Origin can’t run."),
+                                       ? L10n.tr("Via’s own lists, on every page.")
+                                       : L10n.tr("Via’s lists still block on pages in Safari’s engine, where uBlock Origin can’t run."),
                                    trailing: {
                     Picker(L10n.tr("Ad blocker"), selection: $store.settings.adBlocker) {
-                        Text(verbatim: "Cra").tag(AdBlocker.cra)
+                        Text(verbatim: "Via").tag(AdBlocker.cra)
                         Text(verbatim: "uBlock Origin").tag(AdBlocker.uBlockOrigin)
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
@@ -96,7 +96,7 @@ struct PrivacyPane: View {
                                      detail: passkeys.access.explanation, trailing: {
                         switch passkeys.access.action {
                         case .ask:
-                            Button(L10n.tr("Allow Cra to Use Passkeys…")) {
+                            Button(L10n.tr("Allow Via to Use Passkeys…")) {
                                 passkeys.ask()
                             }.disabled(passkeys.isAsking)
                         case .openPrivacySettings, .openAutoFillSettings:
@@ -128,12 +128,12 @@ struct PrivacyPane: View {
                 if !ViaBuild.enabled {
                     SettingsCardDivider()
                     // Discussion #1282: one switch that stops everything Cra itself sends.
-                    SettingsToggleRow("Send anonymous data to Cra",
-                                      detail: "A daily anonymous count. Off, Cra sends nothing about itself.",
+                    SettingsToggleRow("Send anonymous data to Via",
+                                      detail: "A daily anonymous count. Off, Via sends nothing about itself.",
                                       isOn: $store.settings.sendAnonymousData) {
                         HStack(spacing: 12) {
                             Button(L10n.tr("Show What’s Sent")) { SharingService.shared.showCheckIn() }
-                            Link(L10n.tr("How Cra handles your data"), destination: URL(string: SiteLinks.tagged("https://crabrowser.app/privacy", from: .privacy))!)
+                            Link(L10n.tr("How Via handles your data"), destination: URL(string: SiteLinks.tagged("https://github.com/frozenLin/Via/blob/main/SECURITY.md", from: .privacy))!)
                         }
                     }
                     SettingsCardDivider()
@@ -145,7 +145,7 @@ struct PrivacyPane: View {
                     }
                     SettingsCardDivider()
                     SettingsPlainRow("Crash reports",
-                                       detail: "What Cra was doing when it crashed, with nothing that identifies you.",
+                                       detail: "What Via was doing when it crashed, with nothing that identifies you.",
                                        trailing: { EmptyView() }) {
                         // While sending is off this reads Never send (what happens) and keeps the choice underneath.
                         Picker(L10n.tr("Crash reports"), selection: Binding(get: { store.settings.crashReportsInEffect },
@@ -423,7 +423,7 @@ private struct SecureDNSRows: View {
                 return
             }
             editingCustom = false
-            if let prefs = SecureDNSPrefs(new), !dns.apply(prefs) { error = L10n.tr("Cra couldn’t change secure DNS.") }
+            if let prefs = SecureDNSPrefs(new), !dns.apply(prefs) { error = L10n.tr("Via couldn’t change secure DNS.") }
         })
     }
 
@@ -437,7 +437,7 @@ private struct SecureDNSRows: View {
             editingCustom = false
             customText = prefs.templates
         } else {
-            error = L10n.tr("Cra couldn’t change secure DNS.")
+            error = L10n.tr("Via couldn’t change secure DNS.")
         }
     }
 }

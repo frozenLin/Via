@@ -94,7 +94,7 @@ private struct DesignGalleryView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 36) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Cra design system").font(.system(size: Design.TypeSize.dialogTitle, weight: .semibold))
+                Text("Via design system").font(.system(size: Design.TypeSize.dialogTitle, weight: .semibold))
                 Text("Each role's value, written down once in CraCore's Design, with the Arc it was measured on or 'not measured'. "
                      + "New views take them from there: scripts/lint.py fails a new number written in a view. docs/design-system.md")
                     .font(.system(size: Design.TypeSize.body)).foregroundStyle(.secondary)

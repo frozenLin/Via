@@ -108,8 +108,8 @@ struct HomeExtrasTests {
         #expect(figma == FrequentSites.Site(host: "figma.com", url: "https://figma.com/", title: "Figma"))
         // The page as typed, and the name given (11 Dec 2026: a card can open a page, not only a front page).
         #expect(HomePage.site(typed: "http://www.example.org/page?x=1") == FrequentSites.Site(host: "example.org", url: "http://www.example.org/page?x=1", title: "Example"))
-        #expect(HomePage.site(typed: "GitHub.com/VictorKildahl/cra", name: " Cra repo ")
-            == FrequentSites.Site(host: "github.com", url: "https://github.com/VictorKildahl/cra", title: "Cra repo"))
+        #expect(HomePage.site(typed: "GitHub.com/VictorKildahl/cra", name: " Via repo ")
+            == FrequentSites.Site(host: "github.com", url: "https://github.com/VictorKildahl/cra", title: "Via repo"))
         #expect(HomePage.site(typed: "") == nil)
         #expect(HomePage.site(typed: "not a site") == nil)
         #expect(HomePage.site(typed: "word") == nil)
@@ -151,7 +151,7 @@ struct HomeExtrasTests {
 
     /// What's New is the line under the search, Victor's pick of five (10 Dec 2026); the pick the trial kept goes.
     @Test func whatsNewIsOneLineAndAPickFromBeforeIsIgnored() throws {
-        #expect(HomeWhatsNew.text(version: "0.1.71") == "Cra 0.1.71 is here")
+        #expect(HomeWhatsNew.text(version: "0.1.71") == "Via 0.1.71 is here")
         #expect(HomeWhatsNew.seeLabel == "See What's New")
         // A file written while the five designs were tried still loads, its pick left out.
         let old = try JSONDecoder().decode(HomePageChoices.self, from: Data(#"{"whatsNewDesign": "corner", "whatsNew": false}"#.utf8))

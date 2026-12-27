@@ -59,7 +59,7 @@ def contents(app):
 
 def notices(app):
     root = app / "Contents/Resources"
-    require((root / "licenses/Cra.txt").read_bytes() == (ROOT / "LICENSE").read_bytes(), "Cra license missing.")
+    require((root / "licenses/Upstream-MIT.txt").read_bytes() == (ROOT / "LICENSE").read_bytes(), "Cra license missing.")
     for name in ("licenses/Chromium.txt", "licenses/Chromium-Credits.html", "mia/LICENSE-mermaid",
                  "mia/NOTICE-mermaid", "mia/LICENSE-katex", "mia/LICENSE-highlight", "mia/LICENSE-markdown-it"):
         require((root / name).stat().st_size > 0, "Missing third-party notice.")

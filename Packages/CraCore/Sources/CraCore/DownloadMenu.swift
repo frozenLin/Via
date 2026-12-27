@@ -56,7 +56,7 @@ public enum DownloadMenu {
         case .pause: return L10n.tr("Pause Download")
         case .resume: return L10n.tr("Resume Download")
         case .cancel: return L10n.tr("Cancel Download")
-        case .hide: return L10n.tr("Hide from Cra")
+        case .hide: return L10n.tr("Hide from Via")
         case .moveToTrash: return L10n.tr("Move to Trash")
         }
     }

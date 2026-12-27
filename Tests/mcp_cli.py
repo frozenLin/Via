@@ -119,7 +119,7 @@ try:
     check("Cra listens", eventually(listening, 90))
     check("an installed cra from an older place runs this Cra after launch",
           eventually(lambda: f"exec '{exe}' --cli" in (home / ".local/bin/cra").read_text()
-                     and "# Written by Cra (Settings ▸ AI ▸ Agents ▸ Command line). Cra rewrites this file." in (home / ".local/bin/cra").read_text(), 10),
+                     and "# Written by Via (Settings ▸ AI ▸ Agents ▸ Command line). Via rewrites this file." in (home / ".local/bin/cra").read_text(), 10),
           (home / ".local/bin/cra").read_text())
     skill = subprocess.run([exe, "--cli", "skill"], env=env, capture_output=True, text=True).stdout
     check("Cra's older skill is this version's", eventually(lambda: (home / ".claude/skills/cra/SKILL.md").read_text() + "\n" == skill, 10))

@@ -132,7 +132,7 @@ public struct PictureInPictureFront: Equatable, Sendable {
         let places = windows.filter { $0.shown && !$0.attached && $0.takesKeys }
             .compactMap { w in stack.firstIndex { $0.number == w.number } }
             .filter { !WindowCoverage.shown(stack[$0].bounds.standardized, on: displays).isEmpty }
-        var anchors: [Int: Int] = [:]   // Cra's window's place in the stack: its anchor
+        var anchors: [Int: Int] = [:]   // Via's window's place in the stack: its anchor
         for place in places.sorted(by: >) {
             if let anchor = LittleWindowRaise.anchor(for: stack[place].number, in: stack, pid: pid) {
                 anchors[place] = anchor

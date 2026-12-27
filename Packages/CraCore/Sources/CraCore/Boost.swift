@@ -231,7 +231,7 @@ public struct Boost: Codable, Equatable, Identifiable, Sendable {
         let host = URL(string: url)?.host.map(siteHost) ?? ""
         let quoted = (try? JSONEncoder().encode(host)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         return "if ((h => h.startsWith(\"www.\") ? h.slice(4) : h)(location.hostname.toLowerCase().replace(/^\\[|\\]$/g, \"\")) !== \(quoted))"
-            + " throw new Error(\"Cra: this page's boost is for \" + \(quoted) + \", and this page is elsewhere\");\n" + js
+            + " throw new Error(\"Via: this page's boost is for \" + \(quoted) + \", and this page is elsewhere\");\n" + js
     }
 
     /// Every boost on a page's site, on or off: the Site Control Center's Boosts section (#478).

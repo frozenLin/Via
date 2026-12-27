@@ -22,7 +22,7 @@ struct MaxPane: View {
             VStack(alignment: .leading, spacing: 0) {
                 MaxBanner()
                 VStack(alignment: .leading, spacing: 0) {
-                    SettingsBlurb("Let Cra do more for you with Max, so you can do less. Power up your browsing with Apple Intelligence on this Mac and spend time on the things that matter — on or off screen.")
+                    SettingsBlurb("Let Via do more for you with Max, so you can do less. Power up your browsing with Apple Intelligence on this Mac and spend time on the things that matter — on or off screen.")
                         .padding(.top, 20)
                     // Arc's "Enable Max" with its button: Turn On All / Turn On Max / Turn Off Max, by how many are on.
                     SettingsCard {
@@ -139,12 +139,12 @@ struct MaxPane: View {
                 SettingsCardDivider()
                 // Cra's own, after Safari's: pages checked in the background for what you described.
                 SettingsSwitchRow("Notify Me",
-                                  detail: "Cra watches a page for you and tells you when it changes.",
+                                  detail: "Via watches a page for you and tells you when it changes.",
                                   isOn: $store.settings.notifyMe, enabled: available) {
                     NotifyMePicture()
                 } below: {
                     if store.settings.notifyMe, notifier.permission == .denied {
-                        Text(L10n.tr("Notifications for Cra are turned off in System Settings, so matches will show in Cra only."))
+                        Text(L10n.tr("Notifications for Via are turned off in System Settings, so matches will show in Via only."))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

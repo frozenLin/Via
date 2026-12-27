@@ -16,7 +16,7 @@ struct ExtensionActionMenuTests {
         #expect(ExtensionActionMenu.rows(name: "Fixture", hasOptions: true, fromWebStore: false) == [
             .name("Fixture", opensWebStore: false), .separator, .ownItems, .siteAccess, .options, .remove, .unpin, .separator, .manage, .webPermissions, .separator, .icon,
         ])
-        #expect(ExtensionActionMenu.Row.remove.title == "Remove from Cra")
+        #expect(ExtensionActionMenu.Row.remove.title == "Remove from Via")
         #expect(ExtensionActionMenu.Row.manage.title == "Manage Extension")
         #expect(ExtensionActionMenu.Row.webPermissions.title == "View Web Permissions")
         #expect(ExtensionActionMenu.Row.unpin.title == "Unpin")

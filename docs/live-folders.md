@@ -1,6 +1,8 @@
-# Live folders (GitHub pull requests)
+# Live folder design references
 
-How Arc and Dia build their GitHub live folders, and how Cra mirrors them.
+> The comparisons below describe the versions tested by upstream [Cra](https://github.com/crabrowser/cra). For Via’s current provider format, see [Live folder plugins](live-folder-plugins.md).
+
+This study compares GitHub live folders across Arc, Dia and the upstream implementation.
 Targets: Arc 1.170.0 (/Applications/Arc.app), Dia 1.54.2 (/Applications/Dia.app), 27 Oct 2026.
 Method: `strings` on both executables, Arc's own data files in ~/Library/Application Support/Arc,
 Arc's AX tree and screen captures of its real "Pull Requests" folder, and GitHub's responses to
@@ -83,7 +85,7 @@ Legend: [O] observed, [I] inference, [U] unknown.
   "Review Requests", "Team Review Requests". No "My Pull Requests" string exists. "Move to" sits in the shared
   sidebar item menu.
 
-## What Cra does
+## Upstream implementation
 
 The providers now ship as JavaScript packages under `resources/live-folder-plugins`.
 The native sidebar presentation and tab lifecycle remain the same. Package installation,
@@ -152,7 +154,7 @@ session permissions and the provider API are documented in [Live folder plugins]
   (`settings.signInRequired`), ticked by default, and shown while an organisation waits for SSO or while
   it's unticked. Unticked, the folder reads what it can without the key, the SSO rows or the pulls-page read.
 
-## GitLab live folders (Cra only; contributed by STRENCH0, #223)
+## GitLab live folders (contributed upstream by STRENCH0, #223)
 
 Arc has no GitLab source (only `dataSource.github`), so Cra's GitLab folder is Arc's GitHub folder with
 GitLab as the source: the same folder row, menus, dialogs, refresh schedule and hidden items.

@@ -152,14 +152,14 @@ struct SpaceEditorView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Picker(L10n.tr("Profile"), selection: $profile) {
                     if ViaBuild.enabled {
-                        Text("选择登录方式").tag(SpaceProfileChoice.undecided)
+                        Text(L10n.via("Choose sign-in settings", "选择登录方式")).tag(SpaceProfileChoice.undecided)
                     }
-                    Text(ViaBuild.enabled ? "共享 · " + defaultProfileName : defaultProfileName).tag(SpaceProfileChoice.existing(nil))
+                    Text(ViaBuild.enabled ? L10n.via("Shared · ", "共享 · ") + defaultProfileName : defaultProfileName).tag(SpaceProfileChoice.existing(nil))
                     ForEach(profiles) { p in
-                        Text(ViaBuild.enabled ? "共享 · " + p.name : p.name).tag(SpaceProfileChoice.existing(p.id))
+                        Text(ViaBuild.enabled ? L10n.via("Shared · ", "共享 · ") + p.name : p.name).tag(SpaceProfileChoice.existing(p.id))
                     }
                     Divider()
-                    Text(ViaBuild.enabled ? "独立 · 新建 Profile" : L10n.tr("New Profile…")).tag(SpaceProfileChoice.new)
+                    Text(ViaBuild.enabled ? L10n.via("Separate · New Profile", "独立 · 新建 Profile") : L10n.tr("New Profile…")).tag(SpaceProfileChoice.new)
                 }
                 if profile == .new {
                     TextField(L10n.tr("Profile name"), text: $newProfileName).textFieldStyle(.roundedBorder)
@@ -187,7 +187,9 @@ struct SpaceEditorView: View {
     }
 
     private var profileNote: String {
-        if ViaBuild.enabled { return "共享会沿用所选 Profile 的登录、密码和历史。独立将从未登录状态开始。" }
+        if ViaBuild.enabled { return L10n.via(
+            "Shared Spaces use the selected Profile’s sign-ins, passwords, and history. A separate Profile starts signed out.",
+            "共享会沿用所选 Profile 的登录、密码和历史。独立将从未登录状态开始。") }
         if profile == .new {
             return L10n.tr("This Space will start fresh in your brand new Profile, signed out of every website.")
         }

@@ -401,7 +401,7 @@ struct MediaOptInCard: View {
                 .accessibilityHidden(true)
             Text(L10n.tr("Your Media in the Library"))
                 .font(.system(size: Look.titleSize, weight: .bold)).padding(.top, 10)
-            Text(L10n.tr("Quickly grab screenshots, images, and videos from your computer by showing them in the Cra Library!"))
+            Text(L10n.tr("Quickly grab screenshots, images, and videos from your computer by showing them in the Via Library!"))
                 .font(.system(size: Look.bodySize)).tracking(-0.2).lineSpacing(2)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
             Button(action: show) {

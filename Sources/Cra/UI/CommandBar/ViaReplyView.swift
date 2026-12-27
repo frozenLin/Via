@@ -3,7 +3,7 @@ import AppKit
 private extension ViaChat.Model {
     var title: String {
         switch self {
-        case .apple: "Apple 智能"
+        case .apple: L10n.tr("Apple Intelligence")
         case .qwen4: "Qwen 4B"
         case .qwen8: "Qwen 8B"
         }
@@ -18,7 +18,7 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
     private let footer = NSView()
     private let field = CommandInputField(string: "")
     private let templateButton = NSButton()
-    private var templates = ViaChat.Templates()
+    private var templates = ViaChat.Templates(chinese: L10n.language.hasPrefix("zh"))
     private weak var templateMenu: NSMenu?
     private let models = NSPopUpButton()
     private let run = NSButton()
@@ -47,17 +47,17 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
         footer.layer?.cornerCurve = .continuous
         addSubview(footer)
         field.delegate = self
-        field.placeholderString = "继续追问…"
-        field.setAccessibilityLabel("本机追问")
+        field.placeholderString = L10n.via("Ask a follow-up…", "继续追问…")
+        field.setAccessibilityLabel(L10n.via("On-device follow-up", "本机追问"))
         field.isBezeled = false
         field.drawsBackground = false
         field.focusRingType = .none
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
         field.font = answer.font
-        field.toolTip = "按回车发送，最多 3072 个 UTF-8 字节"
-        models.setAccessibilityLabel("本机模型")
-        models.toolTip = "选择追问或重试使用的本机模型"
+        field.toolTip = L10n.via("Press Return to send up to 3,072 UTF-8 bytes", "按回车发送，最多 3072 个 UTF-8 字节")
+        models.setAccessibilityLabel(L10n.via("On-device model", "本机模型"))
+        models.toolTip = L10n.via("Choose the local model for follow-ups and retries", "选择追问或重试使用的本机模型")
         models.font = .systemFont(ofSize: Design.TypeSize.tooltip, weight: .medium)
         for control in [templateButton, models, run, send] {
             control.isBordered = false
@@ -66,15 +66,15 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
         }
         footer.addSubview(field)
         templateButton.action = #selector(showTemplates)
-        templateButton.toolTip = "本机模板 · 仅本次对话"
+        templateButton.toolTip = L10n.via("Local templates · This conversation only", "本机模板 · 仅本次对话")
         templateButton.imagePosition = .imageOnly
-        templateButton.image = NSImage(systemSymbolName: "text.badge.plus", accessibilityDescription: "本机模板")
+        templateButton.image = NSImage(systemSymbolName: "text.badge.plus", accessibilityDescription: L10n.via("Local templates", "本机模板"))
         models.action = #selector(selectModel)
         run.action = #selector(stopOrRetry)
         run.imagePosition = .imageOnly
         send.action = #selector(submit)
         send.imagePosition = .imageOnly
-        send.image = NSImage(systemSymbolName: "arrow.up.circle.fill", accessibilityDescription: "发送追问")
+        send.image = NSImage(systemSymbolName: "arrow.up.circle.fill", accessibilityDescription: L10n.via("Send follow-up", "发送追问"))
     }
 
     required init?(coder: NSCoder) { nil }
@@ -101,11 +101,11 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
             self.close = close
             reply.onClear = { [weak self] in self?.clear() }
             models.removeAllItems()
-            models.addItems(withTitles: reply.models.map { "本机 · " + $0.title })
-            if reply.models.isEmpty { models.addItem(withTitle: reply.remote ? "自定义 API" : "本机 · 无可用模型") }
-            models.setAccessibilityLabel(reply.remote ? "自定义 API" : "本机模型")
-            models.toolTip = reply.remote ? "追问会发送至配置的 API" : "选择追问或重试使用的本机模型"
-            field.setAccessibilityLabel(reply.remote ? "API 追问" : "本机追问")
+            models.addItems(withTitles: reply.models.map { L10n.via("On-device · ", "本机 · ") + $0.title })
+            if reply.models.isEmpty { models.addItem(withTitle: reply.remote ? L10n.via("Custom API", "自定义 API") : L10n.via("No local models available", "本机 · 无可用模型")) }
+            models.setAccessibilityLabel(reply.remote ? L10n.via("Custom API", "自定义 API") : L10n.via("On-device model", "本机模型"))
+            models.toolTip = reply.remote ? L10n.via("Follow-ups go to your configured API", "追问会发送至配置的 API") : L10n.via("Choose the local model for follow-ups and retries", "选择追问或重试使用的本机模型")
+            field.setAccessibilityLabel(reply.remote ? L10n.via("API follow-up", "API 追问") : L10n.via("On-device follow-up", "本机追问"))
             isHidden = false
             window?.makeFirstResponder(field)
         }
@@ -117,12 +117,12 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
         models.isEnabled = !generating && !reply.models.isEmpty
         send.isEnabled = !generating
         run.isEnabled = generating || reply.chat.interrupted != nil || !reply.chat.turns.isEmpty
-        run.toolTip = generating ? "停止生成" : "重新回答"
+        run.toolTip = generating ? L10n.via("Stop generating", "停止生成") : L10n.via("Try again", "重新回答")
         run.image = NSImage(systemSymbolName: generating ? "stop.circle" : "arrow.clockwise", accessibilityDescription: run.toolTip)
-        var blocks = reply.chat.turns.map { "你 · " + $0.prompt + "\n" + $0.model.title + " · " + $0.answer }
+        var blocks = reply.chat.turns.map { L10n.via("You · ", "你 · ") + $0.prompt + "\n" + $0.model.title + " · " + $0.answer }
         if reply.state != .ready {
             let prompt = reply.chat.pending?.prompt ?? reply.chat.interrupted?.prompt
-            blocks.append((prompt.map { "你 · " + $0 + "\n" } ?? "") + message)
+            blocks.append((prompt.map { L10n.via("You · ", "你 · ") + $0 + "\n" } ?? "") + message)
         }
         let transcript = blocks.joined(separator: "\n\n")
         guard answer.string != transcript else { return }
@@ -136,7 +136,7 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
         reply = nil
         close = nil
         templateMenu?.cancelTracking()
-        templates = ViaChat.Templates()
+        templates = ViaChat.Templates(chinese: L10n.language.hasPrefix("zh"))
         field.abortEditing()
         field.stringValue = ""
         (field.cell as? CommandInputCell)?.editor.string = ""
@@ -150,7 +150,7 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
         guard reply != nil, !composing else { return }
         let menu = NSMenu(), remove = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(.sectionHeader(title: "本机模板 · 仅本次对话"))
+        menu.addItem(.sectionHeader(title: L10n.via("Local templates · This conversation only", "本机模板 · 仅本次对话")))
         let text = draft
         for (index, template) in templates.items.enumerated() {
             if index == ViaChat.Templates.customStart { menu.addItem(.separator()) }
@@ -165,11 +165,11 @@ final class ViaReplyView: NSView, NSTextFieldDelegate {
             }
         }
         menu.addItem(.separator())
-        let save = menu.addItem(withTitle: "将当前草稿存为模板", action: #selector(saveTemplate), keyEquivalent: "")
+        let save = menu.addItem(withTitle: L10n.via("Save Draft as Template", "将当前草稿存为模板"), action: #selector(saveTemplate), keyEquivalent: "")
         save.target = self
         save.isEnabled = templates.canSave(text)
         if !remove.items.isEmpty {
-            menu.addItem(withTitle: "删除自定义模板", action: nil, keyEquivalent: "").submenu = remove
+            menu.addItem(withTitle: L10n.via("Delete Custom Template", "删除自定义模板"), action: nil, keyEquivalent: "").submenu = remove
         }
         templateMenu = menu
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: templateButton)

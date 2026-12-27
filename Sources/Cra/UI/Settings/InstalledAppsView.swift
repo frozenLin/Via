@@ -46,7 +46,7 @@ struct InstalledAppsView: View {
             }
             .frame(maxHeight: .infinity)
             Divider()
-            Text(L10n.tr("Apps open on the profile you installed them from, so you stay signed in. Their launchers are in Applications ▸ Cra Apps."))
+            Text(L10n.tr("Apps open on the profile you installed them from, so you stay signed in. Their launchers are in Applications ▸ Via Apps."))
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

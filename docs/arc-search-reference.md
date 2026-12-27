@@ -1,4 +1,6 @@
-# Arc Search for iOS/iPadOS: feature and UI inventory
+# Arc Search on iOS and iPadOS
+
+> Research from upstream [Cra](https://github.com/crabrowser/cra) on Arc Search. Via targets macOS.
 
 Compiled 11 Nov 2026 from published material only (the app was not run). App Store id 6472513080, bundle id company.thebrowser.ArcMobile2, current version 1.49.0.
 

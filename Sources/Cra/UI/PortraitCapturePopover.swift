@@ -187,11 +187,11 @@ enum PortraitCaptureRenderer {
     /// "Captured with Cra": Cra's mark and the words, white, in Arc's 254 × 32 shape (ArcCaptureWatermark).
     static let watermark: NSImage = {
         let font = NSFont.systemFont(ofSize: 22, weight: .semibold)
-        let text = NSAttributedString(string: L10n.tr("Captured with Cra"), attributes: [.font: font, .foregroundColor: NSColor.black])
+        let text = NSAttributedString(string: L10n.tr("Captured with Via"), attributes: [.font: font, .foregroundColor: NSColor.black])
         let textSize = text.size()
         let size = NSSize(width: (40 + textSize.width + 1).rounded(.up), height: 32)
         return NSImage(size: size, flipped: false) { rect in
-            if let url = Bundle.main.url(forResource: "cra-mark-mono", withExtension: "png", subdirectory: "brand"), let mark = NSImage(contentsOf: url) {
+            if let url = Bundle.main.url(forResource: "via-mark-mono", withExtension: "png", subdirectory: "brand"), let mark = NSImage(contentsOf: url) {
                 mark.draw(in: NSRect(x: 0, y: 0, width: 32, height: 32))
             }
             text.draw(at: NSPoint(x: 40, y: (32 - textSize.height) / 2 + 1))
@@ -477,7 +477,7 @@ private final class PortraitWatermarkButton: SiteHoverView {
     private lazy var tip = ArcTooltipAnchorView.attach(to: self, help: "")
     private var slashed = false
     private var ink = NSColor.white
-    private let mark = Bundle.main.url(forResource: "cra-mark-mono", withExtension: "png", subdirectory: "brand").flatMap { NSImage(contentsOf: $0) }
+    private let mark = Bundle.main.url(forResource: "via-mark-mono", withExtension: "png", subdirectory: "brand").flatMap { NSImage(contentsOf: $0) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)

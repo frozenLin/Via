@@ -422,7 +422,7 @@ final class FloatingSidebarController {
         if pointerOverWindow != nil { return "a test's window" }
         let number = coverNumber(at: screenPoint)
         if let w = NSApp.window(withWindowNumber: number) {
-            return "Cra's \(type(of: w)) (level \(w.level.rawValue)\(w.parent == nil ? ", no parent" : ""))"
+            return "Via's \(type(of: w)) (level \(w.level.rawValue)\(w.parent == nil ? ", no parent" : ""))"
         }
         guard let w = windowLayer(number) else { return number > 0 ? "window \(number), owner unknown" : "no window" }
         return "\(w.owner) (layer \(w.layer))"

@@ -137,7 +137,7 @@ private struct LinksHero: View {
                     Text(L10n.tr("Work")).font(.system(size: 6.5)).padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Capsule().fill(Color.white.opacity(0.5)))
                     Spacer(minLength: 0)
-                    HStack(spacing: 3) { Image(systemName: "lock.fill").font(.system(size: 5)); Text("crabrowser.app").font(.system(size: 7.5)) }
+                    HStack(spacing: 3) { Image(systemName: "lock.fill").font(.system(size: 5)); Text("example.org").font(.system(size: 7.5)) }
                     Spacer(minLength: 0)
                     Text(L10n.tr("Open in Work ⌘O")).font(.system(size: 6.5)).padding(.horizontal, 6).padding(.vertical, 3)
                         .background(RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.75)))

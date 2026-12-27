@@ -528,14 +528,14 @@ final class MCPPage {
                 throw MCPCDP.Failure(message: "page_read with ref reads text fields only: a textarea or a plain-text editable element, never an input or a rich editor.", code: .invalidArgument)
             }
             guard !MCPFieldReadback.browserFillable(autocomplete: value["autocomplete"] as? String ?? "", autofilled: value["autofilled"] as? Bool == true) else {
-                throw MCPCDP.Failure(message: "This field takes values the browser can fill in (autocomplete or autofill), so Cra doesn't read it back. Nothing was read.")
+                throw MCPCDP.Failure(message: "This field takes values the browser can fill in (autocomplete or autofill), so Via doesn't read it back. Nothing was read.")
             }
             let result: [String: Any]
             switch fields.read(node: reference.node, document: reference.document, value: value["value"] as? String ?? "") {
             case .notTouched:
                 throw MCPCDP.Failure(message: "page_read with ref reads a field only after page_click or page_type touched it in this document, and no page_press, page_drag, page_fill, page_select, x/y or untargeted input has happened since. Touching it again starts from its current text. Nothing was read.")
             case .originalChanged:
-                throw MCPCDP.Failure(message: "The text that was in this field before the agent first touched it has changed, so Cra can't tell what was added. Nothing was read.")
+                throw MCPCDP.Failure(message: "The text that was in this field before the agent first touched it has changed, so Via can't tell what was added. Nothing was read.")
             case .added(let text, let truncated):
                 var reading: [String: Any] = ["added": text, "contentTrust": "untrusted"]
                 if truncated { reading["truncated"] = true }
@@ -1007,7 +1007,7 @@ final class MCPPage {
 
     private func mock(_ arguments: [String: Any], cdp: MCPCDP, allowsScripts: Bool, owner: UUID?) async throws -> [String: Any] {
         guard !(browser is WebKitBrowser) else {
-            throw MCPCDP.Failure(message: "Network mocking is only available in Cra's Chromium engine.", code: .pageUnavailable)
+            throw MCPCDP.Failure(message: "Network mocking is only available in Via's Chromium engine.", code: .pageUnavailable)
         }
         guard allowsScripts else {
             throw MCPCDP.Failure(message: MCPMock.disabledReason, code: .toolDisabled, setting: "allowsScripts")

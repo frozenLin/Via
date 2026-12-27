@@ -4,7 +4,10 @@
 
 Submit changes in a pull request targeting `main`. Describe your tests and use only synthetic data. [Report vulnerabilities privately](https://github.com/frozenLin/Via/security/advisories/new). The upstream Cra guide below is for reference only. Its CLA process, contacts and workflows do not apply to Via.
 
----
+Via defaults to English. To test a translation, choose **Settings → General → Language** and restart Via. Run `python3 -IB scripts/l10n.py check` and `python3 -IB scripts/settings-index.py --check` when changing settings.
+
+<details>
+<summary>上游历史资料 · Original upstream contribution guide</summary>
 
 # Contributing to Cra
 
@@ -224,3 +227,5 @@ sign the [Contributor License Agreement](CLA.md): a bot asks on the pull request
 by commenting the sentence it gives. It transfers the copyright in your contribution to Cra's
 owner, so all of Cra has one owner, and licenses it back to you so you can keep using your own
 work however you like. You sign once, and it covers everything you've sent, before and after.
+
+</details>

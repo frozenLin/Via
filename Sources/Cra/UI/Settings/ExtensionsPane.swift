@@ -60,7 +60,7 @@ struct ExtensionsPane: View {
             .padding(.top, 7.5)
             if let error { SettingsFootnote(error).foregroundStyle(.red) }
             SettingsFootnote(store.settings.chromeEngine
-                             ? (extensions.needsRestart ? L10n.tr("Restart Cra to apply the change.") : L10n.tr("Extensions load when Cra starts."))
+                             ? (extensions.needsRestart ? L10n.tr("Restart Via to apply the change.") : L10n.tr("Extensions load when Via starts."))
                              : L10n.tr("Extensions need System ▸ Environment ▸ Chrome extensions and DevTools."))
             popups
             sidePanels
@@ -216,7 +216,7 @@ struct ExtensionsPane: View {
     private func confirmShare(_ e: ExtensionStore.Entry) {
         guard let window = AppDialog.parentWindow else { return }
         AppDialog(title: L10n.tr("Share “\(e.name)” with every profile?"),
-                  message: L10n.tr("Cra installs it from the Chrome Web Store in each of your profiles, and in profiles you make later. Each profile keeps its own settings for it.\n\nChrome’s extension manager then shows it as managed by Cra: choose its profiles or remove it here, in Settings."),
+                  message: L10n.tr("Via installs it from the Chrome Web Store in each of your profiles, and in profiles you make later. Each profile keeps its own settings for it.\n\nChrome’s extension manager then shows it as managed by Via: choose its profiles or remove it here, in Settings."),
                   actions: [DialogAction(L10n.tr("Share")), .cancel]).present(over: window) { response in
             if response == .alertFirstButtonReturn { extensions.share(e) }
         }
@@ -281,7 +281,7 @@ struct ExtensionsPane: View {
         panel.allowsMultipleSelection = false
         if let crx = UTType(filenameExtension: "crx") { panel.allowedContentTypes = [crx] }
         panel.prompt = L10n.tr("Install")
-        panel.message = L10n.tr("Choose a signed extension package (.crx). Cra asks before adding it.")
+        panel.message = L10n.tr("Choose a signed extension package (.crx). Via asks before adding it.")
         if panel.runModal() == .OK, let url = panel.url { error = actions.installCrx(url) }
     }
 

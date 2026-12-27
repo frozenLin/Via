@@ -8,7 +8,7 @@ import WebKit
 /// Lists added under Block Lists apply their full rules on the iPhone (#570): #507 kept only their
 /// domains, so EasyList or AdGuard Base gave a fraction of what they block. Path, regex, exception
 /// and element-hiding rules now go through FilterList. The #507 file stays as it was, so an older
-/// Cra still reads it; the list's text is kept in a file of its own beside it.
+/// Via still reads it; the list's text is kept in a file of its own beside it.
 struct AddedListRulesTests {
     static let issue = "https://github.com/crabrowser/cra/issues/570"
 
@@ -44,7 +44,7 @@ struct AddedListRulesTests {
         #expect(!rules.filters.blocks(url: "https://hosts.example/x.js", onPage: "hosts.example"))
         #expect(rules.appliedRules == 7)
         #expect(rules.skippedRules == 1)
-        #expect(CustomBlocklist.summary(rules) == "7 rules · 1 rule Cra can’t use")
+        #expect(CustomBlocklist.summary(rules) == "7 rules · 1 rule Via can’t use")
 
         // What WebKit gets: the list's rules, with its exceptions last.
         let lists = MobileBlocklist.customRuleLists(domains: rules.domains, filters: [rules.filters])
@@ -74,13 +74,12 @@ struct AddedListRulesTests {
         #expect(!rules.hasFilterRules)
         #expect(rules.domains == parsed.domains)
         #expect(rules.skippedRules == parsed.skippedRules)
-        #expect(CustomBlocklist.summary(rules) == "4 domains · 1 rule Cra can’t use")
+        #expect(CustomBlocklist.summary(rules) == "4 domains · 1 rule Via can’t use")
         #expect(BlocklistRules.keepsRulesFile(rules) == false)
         #expect(MobileBlocklist.customRuleLists(domains: rules.domains, filters: []).count == 1)
     }
 
-    /// The new file holds the list as fetched under three lines of its own, and reads back. The #507
-    /// file beside it is written exactly as before, so an older Cra still reads its domains.
+    /// The new file holds the list as fetched under three lines of its own, and reads back.
     @Test(.bug("https://github.com/crabrowser/cra/issues/570")) func theListsTextIsKeptInAFileOfItsOwn() throws {
         let fetched = Date(timeIntervalSince1970: 1_800_000_000)
         let url = "https://lists.example/regional.txt"
@@ -88,7 +87,10 @@ struct AddedListRulesTests {
         let read = try #require(CachedBlocklistRules(text: kept.text))
         #expect(read == kept)
         #expect(read.listText == Self.mixed)
-        #expect(kept.text.hasPrefix("! Cra block list rules"))
+        #expect(kept.text.hasPrefix("! Via block list rules"))
+        let legacy = kept.text.replacingOccurrences(of: "! Via", with: "! Cra", options: .anchored)
+        #expect(CachedBlocklistRules(text: legacy) == kept)
+        #expect(CachedBlocklistRules(text: legacy.replacingOccurrences(of: "! Cra", with: "! Other")) == nil)
         #expect(kept.text.contains("\n! url: https://lists.example/regional.txt\n! fetched: 2027-01-15T08:00:00Z\n"))
         #expect(CachedBlocklistRules.fileName(for: url) == String(CustomBlocklist.cacheFileName(for: url).dropLast(4)) + ".rules.txt")
         #expect(CachedBlocklistRules.fileName(for: "https://big.oisd.nl") == "26e90077f39e9473.rules.txt")
@@ -101,10 +103,10 @@ struct AddedListRulesTests {
         #expect(CachedBlocklistRules(text: "||a.example^\n##.ad\n") == nil)
         #expect(CachedBlocklistRules(text: CachedBlocklist(url: url, list: ParsedBlocklist(text: Self.mixed), fetched: fetched).text) == nil)
 
-        // The #507 file, byte for byte as Cra wrote it before this change.
+        // The #507 file retains its fields under the new heading.
         let old = CachedBlocklist(url: url, list: ParsedBlocklist(text: Self.mixed), fetched: fetched)
         #expect(old.text == """
-        # Cra block list (added in Settings). One domain per line; a domain also blocks its subdomains.
+        # Via block list (added in Settings). One domain per line; a domain also blocks its subdomains.
         # url: https://lists.example/regional.txt
         # title: Regional list
         # fetched: 2027-01-15T08:00:00Z
@@ -115,9 +117,9 @@ struct AddedListRulesTests {
         """)
     }
 
-    /// Without the new file (a list an older Cra fetched, or one fetched before this change) the
+    /// Without the new file (a list an older Via fetched, or one fetched before this change) the
     /// list blocks its domains, as #507 did, until its next fetch writes the file. A file from
-    /// another fetch (an older Cra fetched the list again and left it) is not used either.
+    /// another fetch (an older Via fetched the list again and left it) is not used either.
     @Test(.bug("https://github.com/crabrowser/cra/issues/570")) func withoutItsRulesFileAListFallsBackToItsDomains() {
         let fetched = Date(timeIntervalSince1970: 1_800_000_000)
         let url = "https://lists.example/regional.txt"
@@ -127,7 +129,7 @@ struct AddedListRulesTests {
         #expect(!fallback.hasFilterRules)
         #expect(fallback.domains == ["ads.example", "hosts.example"])
         #expect(fallback.skippedRules == 6)
-        #expect(CustomBlocklist.summary(fallback) == "2 domains · 6 rules Cra can’t use")
+        #expect(CustomBlocklist.summary(fallback) == "2 domains · 6 rules Via can’t use")
 
         let stale = CachedBlocklistRules(url: url, fetched: fetched.addingTimeInterval(-86400), listText: Self.mixed)
         #expect(!BlocklistRules.loading(kept: kept, rulesFile: stale).hasFilterRules)
@@ -230,7 +232,7 @@ struct AddedListRulesTests {
     }
 
     /// At launch a list's compiled rule lists are found by name, without reading the list: the names
-    /// carry the fetch and how many there are, so a set cut short (Cra quit while compiling) is
+    /// carry the fetch and how many there are, so a set cut short (Via quit while compiling) is
     /// compiled again, and a new fetch or a new conversion gets new names.
     @Test(.bug("https://github.com/crabrowser/cra/issues/570")) func compiledRuleListsAreFoundByName() {
         let fetched = Date(timeIntervalSince1970: 1_800_000_000)
@@ -252,12 +254,13 @@ struct AddedListRulesTests {
         #expect(MobileBlocklist.compiledRuleLists(key: key, in: names + [MobileBlocklist.ruleListIdentifier(key: key, index: 0, count: 2)]) == nil)
     }
 
-    /// The kept files as Cra writes them (Fixtures/Model): an older Cra's #507 file loads and saves
-    /// back unchanged, and so does the new one.
+    /// The old files survive a round trip with only the product name in the first line updated.
     @Test(.bug("https://github.com/crabrowser/cra/issues/570")) func keptFilesLoadAsRecorded() throws {
         func text(_ folder: String, _ name: String) throws -> String {
             let url = try #require(Bundle.module.url(forResource: name, withExtension: nil, subdirectory: "Fixtures/Model/\(folder)"))
-            return try String(contentsOf: url, encoding: .utf8)
+            let contents = try String(contentsOf: url, encoding: .utf8)
+            guard folder == "recorded" else { return contents }
+            return contents.replacingOccurrences(of: "^([#!]) Cra block list", with: "$1 Via block list", options: .regularExpression)
         }
         let kept = try #require(CachedBlocklist(text: try text("input", "blocklist-kept.txt")))
         #expect(kept.text == (try text("recorded", "blocklist-kept.txt")))

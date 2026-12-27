@@ -146,7 +146,7 @@ extension MCPServer {
             replAdmission.markHelperReaped(invocationID: invocationID)
             replAdmission.releaseOwnerLock(invocationID: invocationID, owner: owner)
             completion(MCPError.content(
-                "Cra already holds browser_repl state for \(MCPReplLimits.maxStateOwners) active sessions. Close or wait for idle sessions to expire.",
+                "Via already holds browser_repl state for \(MCPReplLimits.maxStateOwners) active sessions. Close or wait for idle sessions to expire.",
                 code: .failed
             ))
             return
@@ -325,7 +325,7 @@ extension MCPServer {
             canContinue: innerCanContinue
         ) { [weak self, weak run] mcpResult in
             guard let self else {
-                respond(.failure(code: "page_unavailable", message: "Cra MCP server is unavailable."))
+                respond(.failure(code: "page_unavailable", message: "Via MCP server is unavailable."))
                 return
             }
             guard let run else {

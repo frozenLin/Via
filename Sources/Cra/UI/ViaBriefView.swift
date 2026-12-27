@@ -34,25 +34,27 @@ private struct ViaBriefView: View {
         VStack(alignment: .leading, spacing: 18) {
             if isCurrent() {
                 HStack {
-                    Text("今日回顾").font(.title2.weight(.semibold))
+                    Text(L10n.via("Today’s Recap", "今日回顾")).font(.title2.weight(.semibold))
                     Spacer()
-                    Text(brief.date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                    Text(brief.date.formatted(.dateTime.month().day().year().hour().minute().locale(Locale(identifier: L10n.language)))).foregroundStyle(.secondary)
                 }
                 HStack(spacing: 12) {
-                    metric("当前标签", brief.open)
-                    metric("今日新增", brief.created)
-                    metric("今日活跃", brief.active)
+                    metric(L10n.via("Open Tabs", "当前标签"), brief.open)
+                    metric(L10n.via("New Today", "今日新增"), brief.created)
+                    metric(L10n.via("Active Today", "今日活跃"), brief.active)
                 }
                 Divider()
                 activity
                 Text(guidance)
-                Text("仅统计本空间仍保留的 Today 和固定标签。每个标签只计最后活跃时段，恢复和后台打开也可能计入。未读取历史记录或网页正文。")
+                Text(L10n.via(
+                    "Includes Today and pinned tabs still in this Space. Each tab counts once, at its last active time. Restored or background tabs may count. Via doesn’t read history or page contents for this recap.",
+                    "仅统计本空间仍保留的 Today 和固定标签。每个标签只计最后活跃时段，恢复和后台打开也可能计入。未读取历史记录或网页正文。"))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Label("仅本机汇总", systemImage: "lock").foregroundStyle(.secondary)
+                Label(L10n.via("On this Mac only", "仅本机汇总"), systemImage: "lock").foregroundStyle(.secondary)
                 Spacer()
-                Button("完成", action: close).keyboardShortcut(.cancelAction)
+                Button(L10n.tr("Done"), action: close).keyboardShortcut(.cancelAction)
             }
         }
         .frame(width: 408)
@@ -79,7 +81,7 @@ private struct ViaBriefView: View {
 
     private var activity: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("最后活跃时段").fontWeight(.medium)
+            Text(L10n.via("Last active", "最后活跃时段")).fontWeight(.medium)
             ForEach(brief.activity.indices, id: \.self) { index in
                 let label = ["00–06", "06–12", "12–18", "18–24"][index]
                 let count = brief.activity[index]
@@ -90,14 +92,14 @@ private struct ViaBriefView: View {
                 }
                 .monospacedDigit()
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(label) 时，\(count) 个标签")
+                .accessibilityLabel(L10n.via("\(label), \(L10n.plural("%lld tabs", count))", "\(label) 时，\(count) 个标签"))
             }
         }
     }
 
     private var guidance: String {
-        if brief.open == 0 { return "当前空间还没有可统计的标签。" }
-        if brief.unread > 0 { return "已固定 \(brief.pinned) 个标签。可以先查看 \(brief.unread) 个未读标签。" }
-        return "已固定 \(brief.pinned) 个标签，当前没有未读标签。"
+        if brief.open == 0 { return L10n.via("There are no tabs to count in this Space yet.", "当前空间还没有可统计的标签。") }
+        if brief.unread > 0 { return L10n.via("Pinned tabs · \(brief.pinned). Unread tabs · \(brief.unread).", "已固定 \(brief.pinned) 个标签。可以先查看 \(brief.unread) 个未读标签。") }
+        return L10n.via("Pinned tabs · \(brief.pinned). No unread tabs.", "已固定 \(brief.pinned) 个标签，当前没有未读标签。")
     }
 }

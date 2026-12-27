@@ -71,7 +71,7 @@ enum WebKitStores {
         // and crashed Cra (0.1.42–0.1.44). Any WebKit object sets it up.
         _ = WKWebsiteDataStore.nonPersistent()
         WKWebsiteDataStore.remove(forIdentifier: identifier(forProfileKey: key)) { error in
-            if let error { NSLog("Cra: removing WebKit data of %@ failed: %@", name, error.localizedDescription) }
+            if let error { NSLog("Via: removing WebKit data of %@ failed: %@", name, error.localizedDescription) }
             MainActor.assumeIsolated { done?() }
         }
     }

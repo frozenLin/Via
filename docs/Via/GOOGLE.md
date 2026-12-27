@@ -9,13 +9,13 @@
 3. 检查映射后继续。同一来源 Profile 下的空间共用一个目标。不同来源 Profile 可以选同一个 Google 入口，但不能合并到同一个已有 Profile。再次导入已关联的 Arc 空间时请选择该空间当前的 Profile。若提示冲突，请核对原空间和目标后再试。
 4. 导入后，在新空间打开新标签核对网站自己的账号菜单。只要对应会话仍有效，就不需要为了这个空间再次登录。
 
-这个选项仅导入空间和标签。Arc 的固定标签随空间保留。收藏、历史、归档、设置和扩展会跳过。选择登录环境不会读取来源浏览器的密码、Cookie 或登录令牌，也不会启用 Chrome Sync。有关检查范围请参阅[登录回归](LOGIN.md)。
+这个选项仅导入空间和标签。Arc 的固定标签随空间保留。收藏、历史、归档、设置和扩展会跳过。选择登录环境不会读取来源浏览器的密码、Cookie 或登录令牌。有关检查范围请参阅[登录回归](LOGIN.md)。
 
 ## 从 Dia 导入全部空间
 
 在 Dia 的 Settings → Advanced → Export Data 保存 Markdown 文件。选择「Via → 导入 Dia 工作区…」，选取文件并核对空间、分组、标签及收藏数量。点「导入全部空间」后，文件中的每个工作区都会新增一个 Space，同名空间自动编号。重复导入也会再新增一套，可在空间管理页删除多余的副本。
 
-嵌套组保留为文件夹，未分组的普通标签放在 Today。默认每个新空间使用独立 Profile，收藏进入新收藏栏。如果改用已有登录，收藏会放进新空间的 Favorites 文件夹，原收藏栏保持不变。导出文件里的网址可能包含私人信息，核对完成后请妥善保管或删除。此流程不会迁移网站登录，也不会自动同步以后在 Dia 的改动。
+嵌套组保留为文件夹，未分组的普通标签放在 Today。默认每个新空间使用独立 Profile，收藏进入新收藏栏。如果改用已有登录，收藏会放进新空间的 Favorites 文件夹，原收藏栏保持不变。导出文件里的网址可能包含私人信息，核对完成后请妥善保管或删除。本次操作只导入快照，不会迁移网站登录。
 
 ## 使用本机 Google 账号入口
 
@@ -39,7 +39,7 @@
 
 点击头像，选择「导入 Google 账号标识…」，再选择 Chrome、Arc 或 Dia。Via 从选定浏览器的本机 Profile 列表寻找有 Google 账号信息的记录。选中后预览、确认。只有名称时显示首字母。这个入口指向接收标识的 Via Profile，首次使用时可能需要在 Via 登录。
 
-有的网站已经登录，但浏览器本身没有登记 Google 账号。这时列表可能是空的。请使用上面的网页方式。此入口不读取其他浏览器的密码库、Cookie 或登录令牌，也不启用 Chrome Sync。新 Profile 仍需在网页完成首次登录。
+有的网站已经登录，但浏览器本身没有登记 Google 账号。这时列表可能是空的。请使用上面的网页方式。此入口不读取其他浏览器的密码库、Cookie 或登录令牌。新 Profile 仍需在网页完成首次登录。
 
 ## 切换 Profile 和隐私
 
@@ -49,15 +49,15 @@
 
 ## Reuse a Via session when importing spaces
 
-If a site is already signed in to a Via profile, choose that profile under **选择 Via 登录环境** when importing spaces. Spaces from one source profile share a destination. Different source profiles need separate destinations. They can use the same Google shortcut while keeping independent sessions. This option imports spaces and tabs, skipping favorites, history, archives, settings and extensions.
+If a site is already signed in to a Via profile, choose that profile under **Choose profiles for sign-ins** when importing spaces. Spaces from one source profile share a destination. Different source profiles need separate destinations. They can use the same Google shortcut while keeping independent sessions. This option imports spaces and tabs, skipping favorites, history, archives, settings and extensions.
 
 Via does not transfer passwords, cookies or sign-in tokens from the other browser. A new profile needs its own sign-in. The site may require reauthentication even with an existing Via profile.
 
 ## Import all Dia spaces
 
-Use **Settings → Advanced → Export Data** in Dia. Choose **Via → 导入 Dia 工作区…**, select the Markdown export and review the counts. **导入全部空间** adds every workspace on each run. Matching names get a number. You can remove extra copies in Manage Spaces.
+Use **Settings → Advanced → Export Data** in Dia. Choose **Via → Import Dia Workspaces…**, select the Markdown export and review the counts. **Import All Spaces** adds every workspace on each run. Matching names get a number. You can remove extra copies in Manage Spaces.
 
-Nested groups become folders. Ungrouped tabs go to Today. Each space starts with a separate profile and its own favorites by default. If you choose an existing profile, imported favorites go into a Favorites folder in the new space, leaving the shared grid intact. This is a snapshot. It does not transfer sign-ins or sync later changes. The export can contain private links. Store it securely or delete it after verification.
+Nested groups become folders. Ungrouped tabs go to Today. Each space starts with a separate profile and its own favorites by default. If you choose an existing profile, imported favorites go into a Favorites folder in the new space, leaving the shared grid intact. Via imports a snapshot of the exported workspace. Website sessions stay in their original profiles. The export can contain private links. Store it securely or delete it after verification.
 
 ## Local Google shortcuts
 

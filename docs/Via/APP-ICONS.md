@@ -15,7 +15,7 @@
 
 [预设表](../../Packages/CraCore/Sources/CraCore/ViaAppIcon.swift)定义展示顺序和稳定的偏好设置标识。[绘制程序](../../scripts/via-app-icons.swift)从[四张 1024 像素原图](../../brand/via-icons)生成各尺寸，沿用 `via-blue` 作为默认标识，保持与 Dock 插件一致。透明标记从默认图稿按照原 V 形路径裁出。经典配色仍由绘制程序生成。
 
-Via 和 ViaTest 在同步完资源、签名主应用前，通过 [via-app-icons.sh](../../scripts/via-app-icons.sh) 生成暂存包的 `Contents/Resources/AppIcon.icns`、`app-icons/via-*.png` 和 `brand/via-mark*.png`。设置中的「关于」等页面复用透明背景的 V 标记。源树下的 `resources/AppIcon.icns` 参与 Chromium 引擎构建校验，保持原样。不要向已签名的包写入图标。
+Via 和 ViaTest 在复制资源后、签名主应用前，通过 [via-app-icons.sh](../../scripts/via-app-icons.sh) 生成暂存包的 `Contents/Resources/AppIcon.icns`、`app-icons/via-*.png` 和 `brand/via-mark*.png`。设置中的「关于」等页面复用透明背景的 V 标记。源树下的 `resources/AppIcon.icns` 参与 Chromium 引擎构建校验，保持原样。不要向已签名的包写入图标。
 
 ## 验证
 

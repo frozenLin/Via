@@ -16,9 +16,9 @@ enum SafariExportError: LocalizedError {
     // Dia's SafariExportedDataValidator messages.
     var errorDescription: String? {
         switch self {
-        case .unsupported: return "Please select a folder or zip file."
-        case .missingFiles: return "The folder is missing required files. Please try again."
-        case .invalid: return "The selected file is invalid. Please try again."
+        case .unsupported: return L10n.via("Please select a folder or zip file.", "请选择文件夹或 ZIP 压缩包。")
+        case .missingFiles: return L10n.via("The folder is missing required files. Please try again.", "文件夹缺少必要的文件，请重试。")
+        case .invalid: return L10n.via("The selected file is invalid. Please try again.", "所选文件无效，请重试。")
         }
     }
 }

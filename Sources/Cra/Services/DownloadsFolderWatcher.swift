@@ -138,7 +138,7 @@ final class DownloadsFolderWatcher {
             let picture = url.pathExtension == "png" ? NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: 32, pixelsHigh: 24, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?.representation(using: .png, properties: [:]) : nil
-            fm.createFile(atPath: url.path, contents: picture ?? Data("Cra".utf8))
+            fm.createFile(atPath: url.path, contents: picture ?? Data("Via".utf8))
         }
         CraLog.note("downloads folder file: \(name)")
     }

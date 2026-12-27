@@ -6,11 +6,15 @@ struct ViaPrimaryAccountPicker: View {
     let accounts: [ViaGoogleAccounts.Choice]
     @Binding var selection: UUID?
 
-    static let note = "只设置头像和入口，登录保留在原 Profile。"
+    static var title: String { L10n.via("Primary Google account", "主 Google 账号") }
+    static var note: String {
+        L10n.via("Sets the photo and shortcut. Sign-in stays in the original Profile.",
+                 "只设置头像和入口，登录保留在原 Profile。")
+    }
 
     var body: some View {
-        Picker("主 Google 账号", selection: $selection) {
-            Text("不绑定").tag(UUID?.none)
+        Picker(Self.title, selection: $selection) {
+            Text(L10n.via("None", "不绑定")).tag(UUID?.none)
             ForEach(accounts) { account in
                 Text(verbatim: account.title).tag(Optional(account.id))
             }
@@ -97,17 +101,21 @@ struct NewProfileDialog: View {
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(hex: "#23293B"), lineWidth: 1))
                 .padding(.top, 7)
             HStack(spacing: 4) {
-                Image(systemName: "clock.arrow.2.circlepath").font(.system(size: 11, weight: .semibold))
-                // Arc's line with Sync off; with it on, the profile reaches the other Macs, its logins and history don't.
-                let note = ProfileSyncNote.text(syncOn: syncOn)
-                Text(note.sentence, slots: [Text(note.bold).bold()])
+                if ViaBuild.enabled {
+                    Image(systemName: "internaldrive")
+                    Text(L10n.via("Profile data is stored on this Mac.", "此 Profile 的资料保存在本机。"))
+                } else {
+                    Image(systemName: "clock.arrow.2.circlepath")
+                    let note = ProfileSyncNote.text(syncOn: syncOn)
+                    Text(note.sentence, slots: [Text(note.bold).bold()])
+                }
             }
             .font(.system(size: 11))
             .foregroundStyle(Color(hex: "#8F929E"))
             .padding(.top, 4)
             if !accounts.isEmpty {
                 HStack {
-                    Text("主 Google 账号").foregroundStyle(Self.body)
+                    Text(ViaPrimaryAccountPicker.title).foregroundStyle(Self.body)
                     Spacer()
                     ViaPrimaryAccountPicker(accounts: accounts, selection: $account)
                 }
@@ -129,7 +137,7 @@ struct NewProfileDialog: View {
         .onAppear {
             focused = true
             // For a scenario: the line under the name as it shows (#1453).
-            CraLog.note("new profile dialog: \(ProfileSyncNote.plain(syncOn: syncOn))")
+            if !ViaBuild.enabled { CraLog.note("new profile dialog: \(ProfileSyncNote.plain(syncOn: syncOn))") }
         }
     }
 }

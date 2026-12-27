@@ -12,9 +12,9 @@ extension MainWindowController {
               ViaAI.shared.offerRemoteTidy, let batch = ViaTidyModel(request) else { throw CancellationError() }
         let space = focusedSpaceID, profile = focusedSpace.profileID
         let alert = NSAlert()
-        alert.messageText = "向自定义 API 发送 \(batch.request.tabs.count) 个短标题？"
-        alert.informativeText = "接收方 · " + (URL(string: ViaAIProvider.shared.baseURL)?.host ?? "API") +
-            "\n仅本次整理。请核对下列标题，网页正文、对话记录和地址不会附加。"
+        alert.messageText = L10n.via("Send \(batch.request.tabs.count) short tab titles to your API?", "向自定义 API 发送 \(batch.request.tabs.count) 个短标题？")
+        alert.informativeText = L10n.via("Recipient · ", "接收方 · ") + (URL(string: ViaAIProvider.shared.baseURL)?.host ?? "API") +
+            L10n.via("\nReview the titles below. Via sends only this batch, excluding page contents, conversations, and URLs.", "\n仅本次整理。请核对下列标题，网页正文、对话记录和地址不会附加。")
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 402, height: 170))
         scroll.hasVerticalScroller = true
         let text = NSTextView(frame: scroll.contentView.bounds)
@@ -25,8 +25,8 @@ extension MainWindowController {
         text.string = batch.request.tabs.enumerated().map { "\($0.offset + 1).  \($0.element.title)" }.joined(separator: "\n")
         scroll.documentView = text
         alert.accessoryView = scroll
-        alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: "发送本次标题")
+        alert.addButton(withTitle: L10n.tr("Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L10n.via("Send These Titles", "发送本次标题"))
         guard await alert.beginSheetModal(for: window) == .alertSecondButtonReturn,
               !Task.isCancelled, ViaAI.shared.revision == consent, focusedSpaceID == space,
               focusedSpace.profileID == profile, window.isVisible else { throw CancellationError() }
@@ -39,10 +39,10 @@ extension MainWindowController {
         guard ViaBuild.enabled, !isIncognito, !isStandalone else { return }
         if store.tidyingSpaces.contains(space) {
             service.cancel(space, store: store)
-            showToast("已取消整理")
+            showToast(L10n.via("Tidy Tabs canceled", "已取消整理"))
             return
         }
-        guard store.settings.tidyTabs else { showToast("请先在设置中开启 Tidy Tabs"); return }
+        guard store.settings.tidyTabs else { showToast(L10n.via("Enable Tidy Tabs in Settings first", "请先在设置中开启 Tidy Tabs")); return }
         let profile = focusedSpace.profileID
         let current = { [weak self] in
             guard let self else { return false }
@@ -61,20 +61,20 @@ extension MainWindowController {
                 do { return try await self.confirmTitles(request) }
                 catch is CancellationError { throw CancellationError() }
                 catch {
-                    self.showToast("API 未给出可用结果，已切回本机规则")
+                    self.showToast(L10n.via("No usable API result. Using local rules.", "API 未给出可用结果，已切回本机规则"))
                     throw error
                 }
             }
         }
         let ready = store.canTidy(space)
         guard service.tidy(space, store: store, review: review, preferred: preferred) != nil else {
-            if ready { showToast("这批标签没有适合整理的普通网页") }
+            if ready { showToast(L10n.via("No eligible pages to organize", "这批标签没有适合整理的普通网页")) }
             else if store.tabs(under: focusedSpace.todayContainerID).count < TidyTabs.minimumTabs {
-                showToast("Today 至少需要 6 个标签，已分组的也计入")
-            } else { showToast("Today 没有新的未分组标签") }
+                showToast(L10n.via("Today needs at least \(TidyTabs.minimumTabs) tabs, including grouped tabs", "Today 至少需要 \(TidyTabs.minimumTabs) 个标签，已分组的也计入"))
+            } else { showToast(L10n.via("No new ungrouped tabs in Today", "Today 没有新的未分组标签")) }
             return
         }
-        if qwen { showToast("正在使用本机 Qwen 整理，再点一次可取消") }
+        if qwen { showToast(L10n.via("Organizing with Qwen on this Mac. Click again to cancel.", "正在使用本机 Qwen 整理，再点一次可取消")) }
     }
 }
 
@@ -87,18 +87,20 @@ private final class ViaTidyPicker: NSObject {
     init(_ answer: TidyTabsModel.Answer, _ plan: TidyTabs.Plan, excluded: Int, space: String) {
         super.init()
         let source = answer.request
-        sheet.messageText = "整理「" + space + "」"
+        sheet.messageText = L10n.via("Tidy “\(space)”", "整理「\(space)」")
         sheet.icon = NSImage(systemSymbolName: "rectangle.3.group", accessibilityDescription: nil)
         let total = source.tabs.count + excluded
-        sheet.informativeText = "\(answer.provider) · 本轮查看 \(total) 个标签，跳过 \(excluded) 个。只移动勾选组中的标签，可按 ⌘Z 撤销。"
-        sheet.addButton(withTitle: "应用")
-        sheet.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+        sheet.informativeText = L10n.via(
+            "\(L10n.lookup(answer.provider)) · \(total) tabs reviewed, \(excluded) skipped. Only selected groups will move. Press ⌘Z to undo.",
+            "\(L10n.lookup(answer.provider)) · 本轮查看 \(total) 个标签，跳过 \(excluded) 个。只移动勾选组中的标签，可按 ⌘Z 撤销。")
+        sheet.addButton(withTitle: L10n.via("Apply", "应用"))
+        sheet.addButton(withTitle: L10n.tr("Cancel")).keyEquivalent = "\u{1b}"
         let list = NSStackView()
         list.orientation = .vertical
         list.alignment = .leading
         list.spacing = 4
         func append(_ group: TidyTabs.Proposal, target: UUID? = nil) {
-            let prefix = target == nil ? "新建" : "加入"
+            let prefix = target == nil ? L10n.via("Create", "新建") : L10n.via("Add to", "加入")
             let button = NSButton(checkboxWithTitle: "\(prefix)  \(group.name)  ·  \(group.tabs.count)",
                                   target: self, action: #selector(update))
             button.state = .on
@@ -136,7 +138,7 @@ private final class ViaTidyPicker: NSObject {
 
     @objc private func update() {
         let count = choices.reduce(0) { $0 + ($1.button.state == .on ? $1.group.tabs.count : 0) }
-        sheet.buttons[0].title = "整理 \(count) 个标签"
+        sheet.buttons[0].title = L10n.via("Tidy \(L10n.plural("%lld tabs", count))", "整理 \(count) 个标签")
         sheet.buttons[0].isEnabled = count > 0
     }
 

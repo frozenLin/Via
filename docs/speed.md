@@ -1,4 +1,9 @@
-# Speed: where Cra stands and what the next gains need
+# Via performance and energy
+
+See [performance modes and test procedure](Via/P12.md) and the [local performance recorder](performance.md). The benchmarks below were collected on earlier upstream builds. Their timings do not measure a Via release.
+
+<details>
+<summary>Historical upstream benchmarks and optimization notes</summary>
 
 How fast Cra is against other Chromium browsers on this kind of Mac, what was done about it, and what
 each of the next gains needs before it can happen. [performance.md](performance.md) is the recorder
@@ -346,3 +351,5 @@ instead of waiting for CEF's branches.
 - **Before starting**: a second Chromium checkout and build needs ~80 GB beside the CEF checkout,
   which has to stay until the switch (30 GB were free on 12 Nov). Free the space or use an external
   disk.
+
+</details>

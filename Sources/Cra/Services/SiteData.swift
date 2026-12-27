@@ -29,7 +29,7 @@ extension CraBrowser {
                             as: UTF8.self)
         CraLog.note("clearing \(kind.rawValue) for \(CraLog.host(currentURL)): \(plan.call.method) \(plan.call.params["storageTypes"] ?? "")")
         sendDevToolsMethod(plan.call.method, params: params) { [weak self] _, error in
-            if let error { NSLog("Cra: clearing site data failed: %@", error) }
+            if let error { NSLog("Via: clearing site data failed: %@", error) }
             DispatchQueue.main.async {
                 switch plan.reload {
                 case .normal: self?.reload()

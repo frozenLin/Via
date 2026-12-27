@@ -309,13 +309,13 @@ struct ShortcutsPane: View {
 
     private func description(_ a: KeyAction?, tab: PinnedTabShortcut?) -> String {
         if showingTabs {
-            guard let tab else { return L10n.tr("Choose a pinned tab or favorite to switch to it from any space in Cra.") }
+            guard let tab else { return L10n.tr("Choose a pinned tab or favorite to switch to it from any space in Via.") }
             if tab.kind == .unavailable {
                 return L10n.tr("This shortcut is inactive. Restore the original pin or remove its shortcut to reuse these keys.")
             }
             return L10n.tr("Jump to this tab from any space. Click its keys and press a shortcut with Command or Control.")
         }
-        return a.map { ShortcutDescriptions.text(for: $0) } ?? L10n.tr("Change shortcuts for your favorite actions, and even choose whether Cra or a website takes priority.")
+        return a.map { ShortcutDescriptions.text(for: $0) } ?? L10n.tr("Change shortcuts for your favorite actions, and even choose whether Via or a website takes priority.")
     }
 
     private func commandButtons(_ a: KeyAction?) -> some View {
@@ -450,7 +450,7 @@ enum ShortcutDescriptions {
         ChatGPTCommandBar.actionID: L10n.key("Compose a ChatGPT message in the Command Bar."),
         "print": L10n.key("Print the page."),
         "installApp": L10n.key("Make the page an app of its own, with its own window and Dock icon."),
-        "notifyMe": L10n.key("Have Cra check the page now and then, and tell you when what you described shows up."),
+        "notifyMe": L10n.key("Have Via check the page now and then, and tell you when what you described shows up."),
         "copyURL": L10n.key("Copy the page’s URL."),
         "copyURLMarkdown": L10n.key("Copy the page’s title and URL as a Markdown link."),
         "pasteAndGo": L10n.key("Open the copied link as a new tab, or search the copied text. In a text field it just pastes."),
@@ -525,13 +525,13 @@ enum ShortcutDescriptions {
         "promoteLittleWindow": L10n.key("Move the Little Window’s or Peek’s page into the space its Open in button names."),
         "closeLittleWindows": L10n.key("Close all Little Windows."),
         "settings": L10n.key("Open Settings."),
-        "shareCra": L10n.key("Copy or share a link that helps a friend move from Arc to Cra."),
-        "setDefaultBrowser": L10n.key("Make Cra the default browser."),
+        "shareCra": L10n.key("Copy or share a link that helps a friend move from Arc to Via."),
+        "setDefaultBrowser": L10n.key("Make Via the default browser."),
         "importData": L10n.key("Bring tabs, spaces and extensions over from Arc or Dia."),
-        "connectAgent": L10n.key("Let Claude, Codex, Cursor or another AI agent on this Mac use Cra."),
+        "connectAgent": L10n.key("Let Claude, Codex, Cursor or another AI agent on this Mac use Via."),
         "rebuildArcProfiles": L10n.key("Put spaces imported from Arc back on their Arc profiles, with their sign-ins and extensions."),
         "clearBrowsingData": L10n.key("Delete history, cookies and cached files with Chrome’s dialog."),
         "languageSettings": L10n.key("Choose the languages websites show their pages in, for this space’s profile."),
-        "checkForUpdates": L10n.key("Look for a newer version of Cra."),
+        "checkForUpdates": L10n.key("Look for a newer version of Via."),
     ]
 }

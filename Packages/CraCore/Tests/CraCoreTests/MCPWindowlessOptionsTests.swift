@@ -201,7 +201,7 @@ struct MCPAutoQuitTests {
     /// copy's (the bridge's own CRA_DATA_DIR, else the socket's folder).
     @Test func openedCraUsesTheSocketsDataFolder() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("cra-launch-\(UUID().uuidString)", isDirectory: true)
-        let standard = home.appendingPathComponent("Cra", isDirectory: true)
+        let standard = home.appendingPathComponent("Via", isDirectory: true)
         let copy = home.appendingPathComponent("copy", isDirectory: true)
         try FileManager.default.createDirectory(at: standard, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
@@ -293,7 +293,7 @@ struct MCPAutoQuitTests {
     /// that is starting (Greptile on #1299: a test copy running kept an agent waiting 45 s for the default folder's Cra).
     @Test func onlyACopyOnTheSameDataFolderCounts() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("cra-copies-\(UUID().uuidString)", isDirectory: true)
-        let standard = home.appendingPathComponent("Cra", isDirectory: true)
+        let standard = home.appendingPathComponent("Via", isDirectory: true)
         let copy = home.appendingPathComponent("copy", isDirectory: true)
         try FileManager.default.createDirectory(at: standard, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
@@ -318,8 +318,8 @@ struct MCPAutoQuitTests {
     /// the arguments (one of them empty), up to the empty entry that ends it.
     @Test func procargsGiveTheEnvironment() {
         var bytes: [UInt8] = [3, 0, 0, 0]
-        bytes += Array("/Applications/Cra.app/Contents/MacOS/Cra".utf8) + [0, 0, 0, 0]
-        for argument in ["/Applications/Cra.app/Contents/MacOS/Cra", "", "-NSDocumentRevisionsDebugMode"] { bytes += Array(argument.utf8) + [0] }
+        bytes += Array("/Applications/Cra.app/Contents/MacOS/Via".utf8) + [0, 0, 0, 0]
+        for argument in ["/Applications/Cra.app/Contents/MacOS/Via", "", "-NSDocumentRevisionsDebugMode"] { bytes += Array(argument.utf8) + [0] }
         for entry in ["HOME=/Users/me", "CRA_DATA_DIR=/tmp/a=b", "NOEQUALS"] { bytes += Array(entry.utf8) + [0] }
         bytes += [0] + Array("AFTER=ignored".utf8) + [0]
         let environment = MCPAgentLaunch.environment(procargs: bytes)
@@ -341,7 +341,7 @@ struct MCPAutoQuitTests {
     @Test(.bug("https://github.com/crabrowser/cra/issues/1559"))
     func theBridgeSendsPeopleToTheAgentsSwitchWhereItIs() {
         let message = MCPAgentLaunch.unavailableMessage("connection refused")
-        #expect(message.contains("Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra"))
+        #expect(message.contains("Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via"))
         #expect(!message.contains("Advanced"), "Settings has no Advanced pane since 0.1.71")
         #expect(message.hasSuffix("connection refused"))
     }

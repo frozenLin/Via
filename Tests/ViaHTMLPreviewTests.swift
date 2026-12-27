@@ -28,8 +28,8 @@ enum ViaHTMLPreviewTests {
         <strong onclick="window.pageRan = true">OK</strong>
         </body></html>
         """
-        func preview(_ html: String) async throws -> ViaHTMLPreview {
-            let web = ViaHTMLPreview(text: html)
+        func preview(_ html: String, chinese: Bool = false) async throws -> ViaHTMLPreview {
+            let web = ViaHTMLPreview(text: html, chinese: chinese)
             for _ in 0..<150 {
                 try await Task.sleep(for: .milliseconds(50))
                 if try await web.evaluateJavaScript("document.body?.dataset.ready === '1'") as? Bool == true { return web }
@@ -48,9 +48,11 @@ enum ViaHTMLPreviewTests {
             !window.pageRan && !document.querySelector('[href],[src],[onclick],script,iframe,link,form,input,button')
             """)
         precondition(result as? Bool == true && web.url?.absoluteString == "about:blank")
-        let dynamic = try await preview("<style>body{display:none}</style> <script>window.pageRan = true</script>")
-        let fallback = try await dynamic.evaluateJavaScript("!window.pageRan && document.body.innerText.includes('源码')")
-        precondition(fallback as? Bool == true)
+        for chinese in [false, true] {
+            let dynamic = try await preview("<style>body{display:none}</style> <script>window.pageRan = true</script>", chinese: chinese)
+            let fallback = try await dynamic.evaluateJavaScript("!window.pageRan && document.body.innerText")
+            precondition((fallback as? String)?.contains(chinese ? "源码" : "Source") == true)
+        }
         print("PASS local HTML layout, inline CSS and table rendering, inert links, scripts, forms and network")
     }
 }

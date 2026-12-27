@@ -52,7 +52,7 @@ struct CoverStep: View {
                     .foregroundStyle(c.title)
                     .lineSpacing(2)
                     .coverReveal(reveal.title)
-                Text(L10n.tr("Cra is a native macOS browser with a sidebar instead of a tab strip. Spaces, pinned tabs, a command bar that learns, and an archive that tidies up after you."))
+                Text(L10n.tr("Via is a native macOS browser with a sidebar instead of a tab strip. Spaces, pinned tabs, a command bar that learns, and an archive that tidies up after you."))
                     .font(.system(size: 15))
                     .lineSpacing(3)
                     .foregroundStyle(c.body)
@@ -78,12 +78,12 @@ struct PrivacyStep: View {
     let c: ImportColors
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TwoLineHeader(title: L10n.tr("Privacy in Cra,\nyou're in control"),
-                          subtitle: L10n.tr("Cra works fully signed out. Your spaces, tabs and archive are plain files on your Mac."), c: c)
+            TwoLineHeader(title: L10n.tr("Privacy in Via,\nyou're in control"),
+                          subtitle: L10n.tr("Via works fully signed out. Your spaces, tabs and archive are plain files on your Mac."), c: c)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Self.rows) { view(of: $0) }
-                Link(destination: URL(string: SiteLinks.tagged("https://crabrowser.app/privacy", from: .privacy))!) {
-                    Text(L10n.tr("\(L10nSlots.at(0)) about what Cra shares and what it never does."), slots: [Text(L10n.tr("Learn more")).underline()])
+                Link(destination: URL(string: SiteLinks.tagged("https://github.com/frozenLin/Via/blob/main/SECURITY.md", from: .privacy))!) {
+                    Text(L10n.tr("\(L10nSlots.at(0)) about what Via shares and what it never does."), slots: [Text(L10n.tr("Learn more")).underline()])
                         .font(.system(size: 12))
                         .foregroundStyle(c.body)
                 }
@@ -112,7 +112,7 @@ extension PrivacyStep {
              caption: L10n.tr("Block ads and trackers with an offline list."), isOn: \.adAwayEnabled),
          Row(id: "anudeep", symbol: "hand.raised.fill", title: L10n.tr("Enable Anudeep’s Blacklist"),
              caption: L10n.tr("Block additional advertising and tracking servers."), isOn: \.anudeepEnabled),
-         Row(id: "sharing", symbol: "chart.bar.fill", title: L10n.tr("Help improve Cra by sharing usage stats"),
+         Row(id: "sharing", symbol: "chart.bar.fill", title: L10n.tr("Help improve Via by sharing usage stats"),
              caption: L10n.tr("And crash reports. Never the sites you visit."), isOn: \.sharesToImproveCra)]
     }
 
@@ -146,7 +146,7 @@ struct UnlockStep: View {
                        subtitle: model.unlockReadsSidebar
                            ? L10n.tr("Dia encrypts your spaces, tabs and passwords, so macOS will ask for your computer password.")
                            : many ? L10n.tr("Some data is encrypted, so macOS will ask for your computer password once for each selected profile.")
-                                  : L10n.tr("Some data is encrypted, so macOS will ask for your computer password to bring it securely into Cra."), c: c)
+                                  : L10n.tr("Some data is encrypted, so macOS will ask for your computer password to bring it securely into Via."), c: c)
             if many {
                 ImportList {
                     VStack(alignment: .leading, spacing: 8) {
@@ -202,14 +202,17 @@ struct ExportedFileStep: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             BackLink(c: c) { model.clearExport(); model.go(.source) }
-            StepHeader(title: model.viaDia ? "导入 Dia 工作区" : isSafari ? L10n.tr("Import from Safari") : isBookmarksFile ? L10n.tr("Import a bookmarks file") : L10n.tr("Import \(browser) passwords"),
-                       subtitle: model.viaDia ? "在 Dia 中导出工作区，然后选择或拖入 Markdown 文件。\n只读取空间、分组、标签与收藏。" : isSafari ? L10n.tr("Open Safari and follow these steps to import your passwords, history, and bookmarks.")
+            StepHeader(title: model.viaDia ? L10n.via("Import a Dia workspace", "导入 Dia 工作区")
+                           : isSafari ? L10n.tr("Import from Safari") : isBookmarksFile ? L10n.tr("Import a bookmarks file") : L10n.tr("Import \(browser) passwords"),
+                       subtitle: model.viaDia ? L10n.via("Choose or drop the Markdown export from Dia.\nVia reads only spaces, groups, tabs and favorites.",
+                                                        "在 Dia 中导出工作区，然后选择或拖入 Markdown 文件。\n只读取空间、分组、标签与收藏。")
+                           : isSafari ? L10n.tr("Open Safari and follow these steps to import your passwords, history, and bookmarks.")
                            : isBookmarksFile ? L10n.tr("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
                            : L10n.tr("In \(browser), open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here."), c: c)
             VStack(alignment: .leading, spacing: 10) {
                 if model.viaDia {
-                    InstructionRow(n: 1, text: "打开 Dia → Settings → Advanced。", c: c)
-                    InstructionRow(n: 2, text: "点 Export Data，保存 Dia Data Export.md。", c: c)
+                    InstructionRow(n: 1, text: L10n.via("In Dia, open Settings → Advanced.", "打开 Dia → Settings → Advanced。"), c: c)
+                    InstructionRow(n: 2, text: L10n.via("Click Export Data and save Dia Data Export.md.", "点 Export Data，保存 Dia Data Export.md。"), c: c)
                 }
                 if isSafari {
                     InstructionRow(n: 1, text: L10n.tr("Open the Safari app."), c: c)
@@ -329,8 +332,8 @@ struct CredentialsResultStep: View {
                     .font(.system(size: 44)).foregroundStyle(ok ? c.ink.opacity(0.9) : .orange)
                 Text(ok ? L10n.tr("You're all set") : L10n.tr("Something went wrong"))
                     .font(.system(size: 29, weight: .regular, design: .serif)).tracking(-0.6).foregroundStyle(c.title)
-                Text(ok ? L10n.tr("Your passwords and cookies are now available in Cra. Start browsing and you'll be signed in to your sites.")
-                        : L10n.tr("Cra was unable to import your passwords and cookies. You can try again now or skip this step."))
+                Text(ok ? L10n.tr("Your passwords and cookies are now available in Via. Start browsing and you'll be signed in to your sites.")
+                        : L10n.tr("Via was unable to import your passwords and cookies. You can try again now or skip this step."))
                     .font(.system(size: 15)).lineSpacing(2.5).foregroundStyle(c.body)
                     .frame(width: 420, alignment: .leading)
             }
@@ -359,7 +362,7 @@ struct PinnedTabsStep: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             StepHeader(title: L10n.tr("Keep your favorites handy"),
-                       subtitle: L10n.tr("Pin the apps you use most so they're always a click away in Cra."), c: c)
+                       subtitle: L10n.tr("Pin the apps you use most so they're always a click away in Via."), c: c)
             ImportList(bottom: 8) {
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(model.pinCandidates) { p in

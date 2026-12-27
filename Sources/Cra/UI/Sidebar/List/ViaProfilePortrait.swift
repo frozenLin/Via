@@ -238,20 +238,24 @@ final class ViaProfilePortrait {
         guard ViaBuild.local, valid() else { return }
         let profiles = Self.records(source.dataDir).filter { $0.email != nil }
         guard !profiles.isEmpty else {
-            Self.message("没有找到可导入的 Google 标识", "请在此 Profile 中打开已登录的 Google 页面，然后选择“使用当前 Google 账号…”。")
+            Self.message(
+                L10n.via("No Google accounts found to import", "没有找到可导入的 Google 标识"),
+                L10n.via("Open a signed-in Google page in this Profile and choose “Use Current Google Account…”.", "请在此 Profile 中打开已登录的 Google 页面，然后选择“使用当前 Google 账号…”。"))
             return
         }
         let choice = NSAlert()
-        choice.messageText = "从 " + source.name + " 选择 Google 账号"
-        choice.informativeText = "从本机资料列出可用账号，只保存你确认的标识和头像。不会迁移网站登录、密码或 Cookie。"
+        choice.messageText = L10n.via("Choose a Google account from \(source.name)", "从 \(source.name) 选择 Google 账号")
+        choice.informativeText = L10n.via(
+            "These accounts were found on this Mac. Via saves only the label and photo you confirm. Website sessions, passwords, and cookies stay in their original browser.",
+            "从本机资料列出可用账号，只保存你确认的标识和头像。不会迁移网站登录、密码或 Cookie。")
         let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 310, height: 26))
         for (index, item) in profiles.enumerated() {
             picker.menu?.addItem(withTitle: (item.email ?? "") + " · " + String(index + 1), action: nil, keyEquivalent: "")
         }
         picker.selectItem(at: 0)
         choice.accessoryView = picker
-        choice.addButton(withTitle: "继续")
-        choice.addButton(withTitle: "取消")
+        choice.addButton(withTitle: L10n.tr("Continue"))
+        choice.addButton(withTitle: L10n.tr("Cancel"))
         guard choice.runModal() == .alertFirstButtonReturn, valid(), profiles.indices.contains(picker.indexOfSelectedItem) else { return }
         let record = profiles[picker.indexOfSelectedItem]
         guard Self.records(source.dataDir).contains(record) else { return }
@@ -268,22 +272,27 @@ final class ViaProfilePortrait {
     func confirm(picture: Data?, label: String?, for id: UUID?, name: String, store: SidebarStore, valid: () -> Bool) {
         guard valid() else { return }
         guard picture != nil || label != nil else {
-            Self.message("未识别到唯一的 Google 头像", "请在此空间的新标签中打开 Google，选择账号并等待头像出现。也可以选择本机头像。")
+            Self.message(
+                L10n.via("Couldn’t identify one Google account photo", "未识别到唯一的 Google 头像"),
+                L10n.via("Open Google in a new tab in this Space, select an account, and wait for the photo to appear. You can also choose a photo from this Mac.",
+                         "请在此空间的新标签中打开 Google，选择账号并等待头像出现。也可以选择本机头像。"))
             return
         }
         let alert = NSAlert()
-        alert.messageText = "为「" + name + "」设置主 Google 账号标识？"
-        alert.informativeText = "请核对账号和头像。保存后，所有普通 Profile 都能选择这个本机入口，打开时使用「" + name + "」的登录环境。不会复制登录或更改 Google 默认账号。"
+        alert.messageText = L10n.via("Set the primary Google account for “\(name)”?", "为「\(name)」设置主 Google 账号标识？")
+        alert.informativeText = L10n.via(
+            "Check the account and photo. All regular Profiles can use this shortcut to open sites in “\(name)”. Via won’t copy your sign-ins or change your default Google account.",
+            "请核对账号和头像。保存后，所有普通 Profile 都能选择这个本机入口，打开时使用「\(name)」的登录环境。不会复制登录或更改 Google 默认账号。")
         if let photo = picture.flatMap(Self.decode) { alert.icon = photo }
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 310, height: 24))
-        field.placeholderString = "输入便于识别的账号名称"
+        field.placeholderString = L10n.via("Enter a recognizable account name", "输入便于识别的账号名称")
         field.stringValue = label ?? ""
         alert.accessoryView = field
-        alert.addButton(withTitle: "保存并设为主账号")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: L10n.via("Save and Set as Primary", "保存并设为主账号"))
+        alert.addButton(withTitle: L10n.tr("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn, valid() else { return }
         guard let item = ViaGoogleIdentity(label: field.stringValue, picture: picture) else {
-            Self.message("未保存账号标识", "请输入简短、非空的账号名称。")
+            Self.message(L10n.via("Couldn’t save account details", "未保存账号标识"), L10n.via("Enter a short account name.", "请输入简短、非空的账号名称。"))
             return
         }
         if ViaGoogleAccounts.remember(item, owner: id, in: store) { invalidate() }
@@ -291,7 +300,7 @@ final class ViaProfilePortrait {
 
     static func choose(for id: UUID?, valid: () -> Bool) {
         let panel = NSOpenPanel()
-        panel.message = "为这个 Profile 选择本机头像"
+        panel.message = L10n.via("Choose a photo from this Mac for this Profile", "为这个 Profile 选择本机头像")
         panel.allowedContentTypes = [.png, .jpeg, .heic]
         guard panel.runModal() == .OK, let url = panel.url, valid() else { return }
         guard let data = SpaceIconImage.normalized(from: url) else { NSSound.beep(); return }

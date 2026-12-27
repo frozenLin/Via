@@ -1,13 +1,13 @@
-/* Russian (ru): Cra's own text (Discussion #240).
+/* Russian (ru): Via's own text (Discussion #240).
    Russian translation by @timido22.
    English is the key. A line left as  // "key" = "";  is still to translate: scripts/l10n.py status ru says how far it is,
-   and CONTRIBUTING.md ("Translating Cra") says how to see it in Cra before it ships. */
+   and CONTRIBUTING.md ("Translating Via") says how to see it in Via before it ships. */
 
-"Quit Cra?" = "Выйти из Cra?";
+"Quit Via?" = "Выйти из Via?";
 "Quit" = "Выйти";
 "Quit, and don’t ask again" = "Выйти и больше не спрашивать";
 "Cancel" = "Отмена";
-"Quit Cra" = "Выйти из Cra";
+"Quit Via" = "Выйти из Via";
 "New Window" = "Новое окно";
 "New Incognito Window" = "Новое окно инкогнито";
 "Hide Sidebar" = "Скрыть боковую панель";
@@ -26,8 +26,8 @@
 "You need at least one space." = "Должно остаться хотя бы одно пространство.";
 "This will archive all the tabs and folders inside it." = "Все вкладки и папки из этого пространства переместятся в архив.";
 "Delete" = "Удалить";
-"About Cra" = "О программе Cra";
-"Hide Cra" = "Скрыть Cra";
+"About Via" = "О программе Via";
+"Hide Via" = "Скрыть Via";
 "Hide Others" = "Скрыть остальные";
 "Show All" = "Показать все";
 "File" = "Файл";
@@ -171,7 +171,7 @@
 "Close Little Windows" = "Закрыть мини-окна";
 "Settings…" = "Настройки…";
 "Quick Actions…" = "Быстрые действия…";
-"Set as Default Browser" = "Выбрать Cra по умолчанию";
+"Set as Default Browser" = "Выбрать Via по умолчанию";
 "Import from Arc or Dia…" = "Перенести из Arc или Dia…";
 "Connect an Agent…" = "Подключить агента…";
 "Rebuild Profiles from Arc…" = "Вернуть профили из Arc…";
@@ -180,16 +180,16 @@
 "Check for Updates…" = "Проверить обновления…";
 "Essential Keyboard Shortcuts" = "Основные сочетания клавиш";
 "Release Notes" = "Что нового";
-"Reveal Cra Data" = "Показать данные Cra";
-"Copy Cra Info" = "Скопировать сведения о Cra";
+"Reveal Via Data" = "Показать данные Via";
+"Copy Via Info" = "Скопировать сведения о Via";
 "Try Again" = "Повторить попытку";
 "Force Quit" = "Завершить принудительно";
-"Cra could not start Chromium" = "Не удалось запустить Chromium";
+"Via could not start Chromium" = "Не удалось запустить Chromium";
 "Clear the performance recording?" = "Удалить запись показателей производительности?";
 "This session's numbers, the last 24 hours and saved freezes are deleted." = "Удалятся показатели за этот сеанс и последние 24 часа, а также сохранённые сведения о зависаниях.";
 "Clear" = "Очистить";
-"Cra couldn't read Arc's spaces." = "Не удалось прочитать пространства Arc.";
-"Arc's sidebar file is missing or in a format this version doesn't know." = "Файл боковой панели Arc не найден или эта версия Cra не поддерживает его формат.";
+"Via couldn't read Arc's spaces." = "Не удалось прочитать пространства Arc.";
+"Arc's sidebar file is missing or in a format this version doesn't know." = "Файл боковой панели Arc не найден или эта версия Via не поддерживает его формат.";
 "No spaces to move" = "Нет пространств для переноса";
 "Every space named like one of your Arc spaces is already on the right profile, or Arc has it on its Default profile." = "Все пространства с такими же названиями, как в Arc, уже привязаны к нужным профилям или используют профиль Arc по умолчанию.";
 "Move this space to its Arc profile?" = "Перенести это пространство в его профиль Arc?";
@@ -197,11 +197,11 @@
 "Move and Restart" = "Перенести и перезапустить";
 "Move the spaces without their sign-ins?" = "Перенести пространства без сеансов на сайтах?";
 "Move Without Sign-ins" = "Перенести без сеансов";
-"Cra couldn't save Arc's sign-ins." = "Не удалось сохранить сеансы на сайтах из Arc.";
+"Via couldn't save Arc's sign-ins." = "Не удалось сохранить сеансы на сайтах из Arc.";
 "The spaces moved, but they start signed out." = "Пространства перенесены. На сайты придётся войти заново.";
 "Allow" = "Разрешить";
 "Open" = "Открыть";
-"Cra couldn’t save the diagnostics" = "Не удалось сохранить данные диагностики";
+"Via couldn’t save the diagnostics" = "Не удалось сохранить данные диагностики";
 "Try another folder." = "Выберите другую папку.";
 "Switch to Tab" = "Переключиться на вкладку";
 "Open URL" = "Открыть адрес";
@@ -313,12 +313,12 @@
 "Show your downloads." = "Показать список скачанных файлов.";
 "Close all Little Windows." = "Закрыть все мини-окна.";
 "Open Settings." = "Открыть настройки.";
-"Make Cra the default browser." = "Сделать Cra браузером по умолчанию.";
+"Make Via the default browser." = "Сделать Via браузером по умолчанию.";
 "Bring tabs, spaces and extensions over from Arc or Dia." = "Перенести вкладки, пространства и расширения из Arc или Dia.";
 "Put spaces imported from Arc back on their Arc profiles, with their sign-ins and extensions." = "Вернуть импортированные пространства в исходные профили Arc вместе с сеансами на сайтах и расширениями.";
 "Delete history, cookies and cached files with Chrome’s dialog." = "Удалить историю, файлы cookie и кеш в диалоговом окне Chrome.";
 "Choose the languages websites show their pages in, for this space’s profile." = "Выбрать предпочтительные языки веб-страниц для профиля этого пространства.";
-"Look for a newer version of Cra." = "Проверить, доступна ли новая версия Cra.";
+"Look for a newer version of Via." = "Проверить, доступна ли новая версия Via.";
 "Downloads" = "Скачанные файлы";
 "Refresh" = "Обновить";
 "Open in Split View" = "Открыть для параллельного просмотра";
@@ -389,9 +389,9 @@
 "On" = "Вкл.";
 "Close and Keep Pinned" = "Закрыть, не открепляя";
 "Toggle Sidebar" = "Показать или скрыть боковую панель";
-"Cra Help" = "Справка Cra";
+"Via Help" = "Справка Via";
 "Report an Issue…" = "Сообщить о проблеме…";
-"Support Cra…" = "Поддержать Cra…";
+"Support Via…" = "Поддержать Via…";
 "Delete Folder (archives tabs)" = "Удалить папку и переместить вкладки в архив";
 
 "Search or Enter URL…" = "Введите запрос или URL…";
@@ -402,7 +402,7 @@
 "About search suggestions" = "О подсказках при поиске";
 "Search Settings…" = "Настроить поиск…";
 "Dismiss" = "Закрыть";
-"We talk to your search engine to help us suggest results." = "Cra получает подсказки от поисковика.";
+"We talk to your search engine to help us suggest results." = "Via получает подсказки от поисковика.";
 
 "Command bar" = "Панель команд";
 "Fill the command bar with the site’s color" = "Окрашивать панель команд в цвет сайта";
@@ -447,7 +447,7 @@
 "Focus on" = "Перейти в пространство";
 "Extension: %@" = "Расширение: %@";
 "Delete Suggestion (⌥⌘⌫)" = "Удалить подсказку (⌥⌘⌫)";
-"Learn more about your data on Cra %@." = "Подробнее о ваших данных в Cra — %@.";
+"Learn more about your data on Via %@." = "Подробнее о ваших данных в Via — %@.";
 "here" = "здесь";
 
 /* Строка меню Mac и системные команды */
@@ -457,7 +457,7 @@
 "Switch to Split View %@" = "Перейти к панели %@";
 "Go to Space %@" = "Перейти в пространство %@";
 "Move Tab to Space %@" = "Переместить в пространство %@";
-"Cra" = "Cra";
+"Via" = "Via";
 "Open in %@" = "Открыть в «%@»";
 "Exit" = "Выход";
 "Exit the current context. Such as closing a Peek window or exiting fullscreen." = "Завершить текущее действие, например закрыть окно предпросмотра или выйти из полноэкранного режима.";
@@ -473,7 +473,7 @@
 "Default Shortcuts" = "Стандартные сочетания";
 "Type a feature name or shortcut (like “Command E”)" = "Действие или сочетание клавиш (⌘E)";
 "Custom Shortcuts" = "Свои сочетания клавиш";
-"Change shortcuts for your favorite actions, and even choose whether Cra or a website takes priority." = "Настройте сочетания клавиш для частых действий и выберите, кто обрабатывает их первым — Cra или сайт.";
+"Change shortcuts for your favorite actions, and even choose whether Via or a website takes priority." = "Настройте сочетания клавиш для частых действий и выберите, кто обрабатывает их первым — Via или сайт.";
 "Reset Shortcut to Default" = "Вернуть стандартное сочетание";
 "Reset All Shortcuts" = "Сбросить все сочетания клавиш";
 "Extension Shortcuts…" = "Сочетания клавиш расширений…";
@@ -485,7 +485,7 @@
 "Move the current tab, or a Little Window's page, to the %@. space and switch to it." = "Переместить текущую вкладку или страницу из мини-окна в пространство № %@ и перейти в него.";
 "Compose a ChatGPT message in the Command Bar." = "Написать сообщение для ChatGPT на панели команд.";
 "Make the page an app of its own, with its own window and Dock icon." = "Создать из страницы отдельное приложение со своим окном и значком в Dock.";
-"Have Cra check the page now and then, and tell you when what you described shows up." = "Периодически проверять страницу и уведомить вас, когда на ней появится то, что вы описали.";
+"Have Via check the page now and then, and tell you when what you described shows up." = "Периодически проверять страницу и уведомить вас, когда на ней появится то, что вы описали.";
 "Open the copied link as a new tab, or search the copied text. In a text field it just pastes." = "Открыть скопированную ссылку в новой вкладке или найти скопированный текст. В текстовом поле содержимое буфера обмена просто вставляется.";
 "Show the page’s article alone as clean text, or go back to the page." = "Показать только текст статьи или вернуться к исходной странице.";
 "Turn Dark websites on or off: light sites drawn dark while websites are in dark mode." = "Включить или выключить затемнение светлых сайтов при использовании тёмной темы.";
@@ -513,8 +513,8 @@
 "Pause the audio and video playing in every window, space and profile. Sleeping tabs stay asleep, and nothing starts playing again by itself." = "Приостановить воспроизведение аудио и видео во всех окнах, пространствах и профилях. Вкладки в спящем режиме не загрузятся. Воспроизведение не возобновится само.";
 "Open the browsing history of this space’s profile." = "Открыть историю просмотров профиля этого пространства.";
 "Move the Little Window’s or Peek’s page into the space its Open in button names." = "Перенести страницу из мини-окна или окна предпросмотра в пространство, указанное на кнопке «Открыть в».";
-"Copy or share a link that helps a friend move from Arc to Cra." = "Скопировать ссылку на инструкцию по переходу из Arc в Cra или отправить её другу.";
-"Let Claude, Codex, Cursor or another AI agent on this Mac use Cra." = "Разрешить Claude, Codex, Cursor или другому ИИ-агенту на этом Mac использовать Cra.";
+"Copy or share a link that helps a friend move from Arc to Via." = "Скопировать ссылку на инструкцию по переходу из Arc в Via или отправить её другу.";
+"Let Claude, Codex, Cursor or another AI agent on this Mac use Via." = "Разрешить Claude, Codex, Cursor или другому ИИ-агенту на этом Mac использовать Via.";
 "Open a New Tab" = "Открыть новую вкладку";
 "Open the Command Bar to create a new tab" = "Откройте панель команд, чтобы создать вкладку";
 "Switch to a Recent Tab" = "Перейти к недавней вкладке";
@@ -526,11 +526,11 @@
 "Use a smaller browser window for quick searches" = "Используйте мини-окно для быстрого поиска";
 "View All" = "Показать все";
 "Shortcuts" = "Сочетания клавиш";
-"Prefer Cra" = "Приоритет Cra";
+"Prefer Via" = "Приоритет Via";
 "Use Both" = "Оба варианта";
 "Prefer Websites" = "Приоритет сайтов";
-"When shortcuts conflict, Cra wins." = "Если сочетания клавиш совпадают, выполняется команда Cra.";
-"Press this shortcut once to use the website’s shortcut. Press it twice to use Cra’s shortcut." = "Нажмите сочетание один раз для команды сайта или дважды для команды Cra.";
+"When shortcuts conflict, Via wins." = "Если сочетания клавиш совпадают, выполняется команда Via.";
+"Press this shortcut once to use the website’s shortcut. Press it twice to use Via’s shortcut." = "Нажмите сочетание один раз для команды сайта или дважды для команды Via.";
 "When shortcuts conflict, the website wins." = "Если сочетания клавиш совпадают, выполняется команда сайта.";
 
 /* Пространства, папки и боковая панель */
@@ -575,7 +575,7 @@
 "Drop a PNG or SVG here" = "Перетащите сюда файл PNG или SVG";
 "Choose Another…" = "Выбрать другое…";
 "Tint with theme" = "Использовать цвет темы";
-"That file isn't a picture Cra can read." = "Cra не может открыть этот файл как изображение.";
+"That file isn't a picture Via can read." = "Via не может открыть этот файл как изображение.";
 "Drawn in the theme's colour, as the symbols are." = "Изображение окрашено в цвет темы, как и символы.";
 "Shown in full colour when the space is open, faded when it isn't." = "В открытом пространстве значок отображается в полном цвете, в остальных случаях — в приглушённых тонах.";
 "Edit Theme Color" = "Изменить цвет темы";
@@ -753,26 +753,26 @@
 "Follow sidebar order when closing tabs" = "При закрытии вкладок учитывать их порядок на боковой панели";
 "Reopen tabs from this Space only" = "Восстанавливать вкладки только из этого пространства";
 "Reopen tabs without switching to them" = "Восстанавливать вкладки в фоновом режиме";
-"Switch tabs from behind other apps" = "Переключать вкладки, когда Cra в фоновом режиме";
+"Switch tabs from behind other apps" = "Переключать вкладки, когда Via в фоновом режиме";
 "⌃Tab stays in the current Space" = "Показывать в ⌃Tab только текущее пространство";
 "Ring tabs the tab switcher brings from another Space" = "Выделять рамкой вкладки из других пространств при переключении";
-"Reset pinned tabs when Cra opens" = "Сбрасывать закреплённые вкладки при запуске Cra";
-"Load pinned tabs when Cra opens" = "Загружать закреплённые вкладки при запуске Cra";
+"Reset pinned tabs when Via opens" = "Сбрасывать закреплённые вкладки при запуске Via";
+"Load pinned tabs when Via opens" = "Загружать закреплённые вкладки при запуске Via";
 "Renamed pinned tabs show the page you’re on" = "Показывать заголовок страницы в переименованных закреплённых вкладках";
 "Prefer the tab" = "Перейти на вкладку";
-"A link or address already open in this Space switches to its tab." = "Если адрес уже открыт в этом пространстве, Cra переключится на соответствующую вкладку.";
+"A link or address already open in this Space switches to its tab." = "Если адрес уже открыт в этом пространстве, Via переключится на соответствующую вкладку.";
 "Right-click selected Today tabs ▸ New Header names a group." = "Выделите вкладки в разделе «Сегодня», нажмите правой кнопкой мыши и выберите «Объединить … под заголовком». Введите название группы.";
 "Spaces on the same profile share their Favorites." = "У пространств одного профиля общее избранное.";
 "A toast says how many tabs were archived." = "В уведомлении видно, сколько вкладок перемещено в архив.";
 "Choose whether closing a tab opens the one above or below it." = "После закрытия вкладки можно перейти на соседнюю вкладку сверху или снизу.";
 "⇧⌘T reopens tabs from the Space you’re in." = "Сочетание ⇧⌘T восстанавливает вкладки из текущего пространства.";
 "⇧⌘T and ⌘Z reopen a tab without switching to it." = "Сочетания ⇧⌘T и ⌘Z восстанавливают вкладку без перехода к ней.";
-"One click on a tab brings Cra forward and opens it." = "Щёлкните по вкладке один раз, чтобы вывести Cra на передний план и открыть эту вкладку.";
+"One click on a tab brings Via forward and opens it." = "Щёлкните по вкладке один раз, чтобы вывести Via на передний план и открыть эту вкладку.";
 "⌃Tab lists recent tabs from this Space only." = "В списке ⌃Tab видны только недавние вкладки этого пространства.";
 "A tab ⌃Tab brings from another Space gets a ring." = "Вкладка из другого пространства, открытая через ⌃Tab, выделяется рамкой.";
 "Tabs that aren’t loaded show faded, and so do folders of them." = "Незагруженные вкладки и папки с такими вкладками выглядят бледнее.";
-"Pinned tabs start on their pinned page when Cra opens." = "При запуске Cra закреплённые вкладки открываются на исходных страницах.";
-"Pinned tabs load in the background when Cra opens." = "При запуске Cra закреплённые вкладки загружаются в фоновом режиме.";
+"Pinned tabs start on their pinned page when Via opens." = "При запуске Via закреплённые вкладки открываются на исходных страницах.";
+"Pinned tabs load in the background when Via opens." = "При запуске Via закреплённые вкладки загружаются в фоновом режиме.";
 "A renamed pinned tab shows the page’s title once you browse away." = "Если перейти по ссылке в такой вкладке, вместо заданного имени появится заголовок новой страницы.";
 
 /* Разделение окна */
@@ -851,10 +851,10 @@
 
 /* Открытие ссылок и правила для сайтов */
 "Open %@" = "Открыть %@";
-"Cra Can’t Open This Container Link" = "Не удалось открыть ссылку на контейнер";
+"Via Can’t Open This Container Link" = "Не удалось открыть ссылку на контейнер";
 "It needs a container name and a web page (http or https)." = "В ссылке должны быть название контейнера и адрес страницы (http или https).";
 "Another app asked to open %@ in the “%@” container, with its sign-ins." = "Другое приложение просит открыть %@ в контейнере «%@» с сохранёнными сеансами на сайтах.";
-"Another app asked to open %@ in a new container named “%@”. Cra makes it for this page." = "Другое приложение просит открыть %@ в новом контейнере «%@». Cra создаст его для этой страницы.";
+"Another app asked to open %@ in a new container named “%@”. Via makes it for this page." = "Другое приложение просит открыть %@ в новом контейнере «%@». Via создаст его для этой страницы.";
 "Open %@ in “%@”?" = "Открыть %@ в контейнере «%@»?";
 "Open Link in New Tab" = "Открыть ссылку в новой вкладке";
 "This site" = "Этот сайт";
@@ -872,16 +872,16 @@
 "The space the Little Window opens in: the page loads with its sign-ins, and ⌘O moves it there" = "Страница в мини-окне использует сеансы выбранного пространства. Нажмите ⌘O, чтобы перенести её туда";
 "Websites that open links" = "Сайты, открывающие ссылки";
 "Sites you let open email and other links, instead of an app on your Mac." = "Сайты, которым вы разрешили открывать почтовые и другие ссылки вместо приложений на Mac.";
-"A site asks when you visit it, as Gmail does for email links. Allowing it also makes Cra your Mac’s app for those links. The same list is at chrome://settings/handlers." = "При посещении сайт может запросить разрешение, как Gmail для почтовых ссылок. Если разрешить, Mac будет открывать такие ссылки в Cra. Этот же список доступен по адресу chrome://settings/handlers.";
+"A site asks when you visit it, as Gmail does for email links. Allowing it also makes Via your Mac’s app for those links. The same list is at chrome://settings/handlers." = "При посещении сайт может запросить разрешение, как Gmail для почтовых ссылок. Если разрешить, Mac будет открывать такие ссылки в Via. Этот же список доступен по адресу chrome://settings/handlers.";
 "When a website like Gmail asks to open email links and you allow it, it’s listed here." = "Здесь появятся сайты, которым вы разрешили открывать почтовые ссылки, например Gmail.";
 "Let it ask again" = "Разрешить сайту спросить снова";
 "Stop it opening these links" = "Запретить открывать эти ссылки";
-"Choose where links open inside Cra." = "Выберите, где в Cra открывать ссылки.";
+"Choose where links open inside Via." = "Выберите, где в Via открывать ссылки.";
 "Air Traffic Control…" = "Правила для ссылок…";
 "Websites…" = "Сайты…";
 "Apps…" = "Приложения…";
 "Links to other sites in apps:" = "Ссылки на другие сайты в приложениях";
-"A link you click in an installed app to another site opens in Cra, through Air Traffic Control, or stays in the app’s window." = "Ссылку на другой сайт можно открыть в окне приложения или передать в Cra. В этом случае браузер применит правила для ссылок.";
+"A link you click in an installed app to another site opens in Via, through Air Traffic Control, or stays in the app’s window." = "Ссылку на другой сайт можно открыть в окне приложения или передать в Via. В этом случае браузер применит правила для ссылок.";
 "Links to other sites in apps" = "Ссылки на другие сайты в приложениях";
 "Send links from other apps to the space you choose, by what their address contains." = "Открывать ссылки из других приложений в нужном пространстве по части адреса.";
 "Always allow %@ to open links of this type in the associated app" = "Всегда разрешать сайту %@ открывать такие ссылки в назначенном приложении";
@@ -995,7 +995,7 @@
 "Dark Website" = "Тёмная тема";
 "Selected" = "Выбрано";
 "Protected Media" = "Защищённый контент";
-"%@ plays with Safari’s engine, which has the DRM it needs. Here, that means:" = "Для воспроизведения %@ Cra использует движок Safari с поддержкой DRM. Здесь это означает:";
+"%@ plays with Safari’s engine, which has the DRM it needs. Here, that means:" = "Для воспроизведения %@ Via использует движок Safari с поддержкой DRM. Здесь это означает:";
 "You sign in here once" = "Здесь достаточно войти один раз";
 "Extensions can’t reach the page" = "Расширения не имеют доступа к странице";
 "Web Inspector instead of DevTools" = "Веб-инспектор вместо DevTools";
@@ -1051,8 +1051,8 @@
 
 /* Загрузки */
 "Downloads in progress" = "Файлы ещё скачиваются";
-"There are downloads in progress. Closing the application will cancel them." = "Если закрыть Cra, скачивание файлов отменится.";
-"Close Cra" = "Закрыть Cra";
+"There are downloads in progress. Closing the application will cancel them." = "Если закрыть Via, скачивание файлов отменится.";
+"Close Via" = "Закрыть Via";
 "Keep browsing" = "Продолжить просмотр";
 "Download renamed to:" = "Новое имя скачанного файла";
 "Revert to original name" = "Вернуть исходное имя";
@@ -1066,7 +1066,7 @@
 "Copy %@" = "Скопировать %@";
 "Pause Download" = "Приостановить скачивание";
 "Resume Download" = "Возобновить скачивание";
-"Hide from Cra" = "Скрыть из списка Cra";
+"Hide from Via" = "Скрыть из списка Via";
 "Move to Trash" = "Переместить в Корзину";
 "Paused" = "Приостановлено";
 "Failed to Download" = "Не удалось скачать";
@@ -1086,11 +1086,11 @@
 "Today" = "Сегодня";
 "Yesterday" = "Вчера";
 "Your Media in the Library" = "Медиафайлы в библиотеке";
-"Quickly grab screenshots, images, and videos from your computer by showing them in the Cra Library!" = "Показывайте в библиотеке Cra скриншоты, изображения и видео с компьютера, чтобы они всегда были под рукой.";
+"Quickly grab screenshots, images, and videos from your computer by showing them in the Via Library!" = "Показывайте в библиотеке Via скриншоты, изображения и видео с компьютера, чтобы они всегда были под рукой.";
 "Show Media" = "Показать медиафайлы";
 "Media never leaves your computer and is not viewable by anyone but you." = "Медиафайлы остаются на вашем компьютере и видны только вам.";
 "Exit the Library (Esc)" = "Выйти из библиотеки (Esc)";
-"Share Cra with a friend" = "Рассказать другу о Cra";
+"Share Via with a friend" = "Рассказать другу о Via";
 "Filter" = "Фильтр";
 "Screenshots, pictures and videos in the folders you show appear here." = "Здесь появятся скриншоты, изображения и видео из выбранных папок.";
 "Nothing here yet!" = "Здесь пока пусто";
@@ -1156,13 +1156,13 @@
 "Greeting" = "Приветствие";
 "Sites" = "Сайты";
 "What's New" = "Что нового";
-"Cra works best as your default browser" = "Выберите Cra браузером по умолчанию";
+"Via works best as your default browser" = "Выберите Via браузером по умолчанию";
 "Try It for a Week" = "Попробовать на неделю";
-"Set Cra as Default" = "Сделать Cra браузером по умолчанию";
-"You've had Cra as your default browser for a week" = "Cra уже неделю служит браузером по умолчанию";
+"Set Via as Default" = "Сделать Via браузером по умолчанию";
+"You've had Via as your default browser for a week" = "Via уже неделю служит браузером по умолчанию";
 "Switch Back" = "Вернуть прежний браузер";
 "Switch Back to %@" = "Вернуться к %@";
-"Keep Cra" = "Оставить Cra";
+"Keep Via" = "Оставить Via";
 "Good morning" = "Доброе утро";
 "Good afternoon" = "Добрый день";
 "Good evening" = "Добрый вечер";
@@ -1175,7 +1175,7 @@
 "pins a tab" = "закрепляет вкладку";
 "opens the link you copied" = "открывает скопированную ссылку";
 "floats the video over every window" = "показывает видео поверх всех окон";
-"Cra %@ is here" = "Вышла версия Cra %@";
+"Via %@ is here" = "Вышла версия Via %@";
 "See What's New" = "Что нового";
 "New tabs" = "Новые вкладки";
 "New tabs at the top" = "Новые вкладки сверху";
@@ -1196,55 +1196,55 @@
 "Links you open in a new tab from a pinned folder stay in that folder." = "Ссылки из закреплённой папки, открытые в новой вкладке, остаются в этой папке.";
 
 /* Первый запуск, импорт и экспорт */
-"%@\n\nCra brings over the sign-ins, passwords and extensions these Arc profiles have, so the spaces work as they did in Arc. Sign-ins and passwords you added in Cra since the import stay with Default. macOS asks for your password to unlock Arc's data, then Cra restarts." = "%@\n\nCra перенесёт сеансы на сайтах, пароли и расширения из этих профилей Arc. Пространства будут работать так же, как в Arc. Сеансы и пароли, добавленные в Cra после импорта, останутся в профиле по умолчанию. macOS запросит пароль для доступа к данным Arc. Затем Cra перезапустится.";
+"%@\n\nCra brings over the sign-ins, passwords and extensions these Arc profiles have, so the spaces work as they did in Arc. Sign-ins and passwords you added in Via since the import stay with Default. macOS asks for your password to unlock Arc's data, then Via restarts." = "%@\n\nCra перенесёт сеансы на сайтах, пароли и расширения из этих профилей Arc. Пространства будут работать так же, как в Arc. Сеансы и пароли, добавленные в Via после импорта, останутся в профиле по умолчанию. macOS запросит пароль для доступа к данным Arc. Затем Via перезапустится.";
 "%@ The spaces would start signed out of every site. Cancel changes nothing." = "%@ В этих пространствах придётся заново войти на все сайты. Если отменить перенос, ничего не изменится.";
 "Export Spaces" = "Экспорт пространств";
 "Spaces, favorites and pinned tabs, as a bookmarks file any browser can import." = "Пространства, Избранное и закреплённые вкладки в виде файла закладок для импорта в любой браузер.";
 "The file has no bookmarks in it. Please try another one." = "В файле нет закладок. Выберите другой файл.";
 "Could not read %@'s passwords and cookies." = "Не удалось прочитать пароли и файлы cookie из %@.";
-"Welcome to Cra" = "Добро пожаловать в Cra";
-"macOS didn't unlock Dia's data. Dia encrypts your spaces and tabs, so Cra needs your computer password to bring them over." = "macOS не удалось открыть данные Dia. Пространства и вкладки зашифрованы. Для их переноса в Cra нужен пароль от Mac.";
-"Cra couldn't read your Dia spaces and tabs. This version of Dia may store them differently." = "Не удалось прочитать пространства и вкладки Dia. Возможно, в этой версии Dia они хранятся в другом формате.";
+"Welcome to Via" = "Добро пожаловать в Via";
+"macOS didn't unlock Dia's data. Dia encrypts your spaces and tabs, so Via needs your computer password to bring them over." = "macOS не удалось открыть данные Dia. Пространства и вкладки зашифрованы. Для их переноса в Via нужен пароль от Mac.";
+"Via couldn't read your Dia spaces and tabs. This version of Dia may store them differently." = "Не удалось прочитать пространства и вкладки Dia. Возможно, в этой версии Dia они хранятся в другом формате.";
 "Tabs & Folders" = "Вкладки и папки";
 "Favorites" = "Избранное";
 "Passwords" = "Пароли";
 "Sign-ins" = "Сеансы на сайтах";
 "Auto-archive" = "Автоархивация";
-"Cra could not save the imported passwords and cookies." = "Не удалось сохранить импортированные пароли и файлы cookie.";
+"Via could not save the imported passwords and cookies." = "Не удалось сохранить импортированные пароли и файлы cookie.";
 "Extensions import failed for %@" = "Не удалось импортировать расширения: %@";
 "Fast, secure, and packed with all your browser essentials" = "Быстрый и безопасный браузер со всем необходимым";
-"Set Cra as default browser" = "Сделать Cra браузером по умолчанию";
-"Cra already opens your links" = "Ссылки уже открываются в Cra";
-"Open links and web pages in Cra by default" = "По умолчанию открывать ссылки и веб-страницы в Cra";
-"Open Cra at login" = "Открывать Cra при входе в систему";
-"Automatically open Cra when you sign in" = "Автоматически запускать Cra при входе в систему";
+"Set Via as default browser" = "Сделать Via браузером по умолчанию";
+"Via already opens your links" = "Ссылки уже открываются в Via";
+"Open links and web pages in Via by default" = "По умолчанию открывать ссылки и веб-страницы в Via";
+"Open Via at login" = "Открывать Via при входе в систему";
+"Automatically open Via when you sign in" = "Автоматически запускать Via при входе в систему";
 "Skip" = "Пропустить";
 "Confirm in the macOS dialog" = "Подтвердите в окне macOS";
 "Continue" = "Продолжить";
 "Import now to get connected" = "Перенесите свои данные";
-"Import once and stay in your flow. Your spaces, tabs, folders and extensions come with you." = "Перенесите пространства, вкладки, папки и расширения, чтобы продолжить работу в Cra.";
-"macOS keeps %@'s data from other apps. Turn on Cra in Full Disk Access, then come back here. If Cra is already on, quit and reopen Cra." = "macOS защищает данные %@ от других приложений. Включите Cra в разделе «Доступ к диску» и вернитесь сюда. Если доступ уже разрешён, закройте Cra и откройте снова.";
+"Import once and stay in your flow. Your spaces, tabs, folders and extensions come with you." = "Перенесите пространства, вкладки, папки и расширения, чтобы продолжить работу в Via.";
+"macOS keeps %@'s data from other apps. Turn on Via in Full Disk Access, then come back here. If Via is already on, quit and reopen Via." = "macOS защищает данные %@ от других приложений. Включите Via в разделе «Доступ к диску» и вернитесь сюда. Если доступ уже разрешён, закройте Via и откройте снова.";
 "Open Full Disk Access" = "Открыть «Доступ к диску»";
 "Select spaces to import" = "Выберите пространства для импорта";
 "Your bookmarks come over as one space, with their folders." = "Закладки вместе с папками будут перенесены в одно пространство.";
-"We'll import your %@ spaces, tabs, and folders to Cra." = "Cra перенесёт пространства, вкладки и папки из %@.";
+"We'll import your %@ spaces, tabs, and folders to Via." = "Via перенесёт пространства, вкладки и папки из %@.";
 "Also bring over" = "Также перенести";
 "%@ in your current space" = "В текущем пространстве — %@";
 "%@ tabs" = "Вкладок — %@";
 "Auto-archive, sidebar width and toolbar" = "Автоархивация, ширина боковой панели и панель инструментов";
 "Auto-archive, toolbar and Air Traffic Control" = "Автоархивация, панель инструментов и правила для ссылок";
 "Import your extensions" = "Импортируйте расширения";
-"Pick your essentials. You can always add more extensions later as you settle in with Cra." = "Выберите нужные расширения. Остальные можно добавить в Cra позже.";
-"Already in Cra · %@" = "Уже в Cra · %@";
+"Pick your essentials. You can always add more extensions later as you settle in with Via." = "Выберите нужные расширения. Остальные можно добавить в Via позже.";
+"Already in Via · %@" = "Уже в Via · %@";
 "Turned off in %@" = "Отключено в %@";
 "Imported from %@" = "Импортировано из %@";
 "Importing from %@" = "Импорт из %@";
 "Everything is in place." = "Всё готово.";
 "Some import steps failed:" = "Часть данных не удалось импортировать.";
-"Hold on while we fetch your data" = "Подождите, пока Cra перенесёт данные";
-"Cra restarts once to load your extensions. Their settings and sign-ins stay in %@." = "Cra перезапустится, чтобы загрузить расширения. Их настройки и сеансы останутся в %@.";
-"Cra restarts once to bring in your passwords and sign-ins." = "Cra перезапустится, чтобы перенести пароли и сеансы на сайтах.";
-"Restart Cra" = "Перезапустить Cra";
+"Hold on while we fetch your data" = "Подождите, пока Via перенесёт данные";
+"Via restarts once to load your extensions. Their settings and sign-ins stay in %@." = "Via перезапустится, чтобы загрузить расширения. Их настройки и сеансы останутся в %@.";
+"Via restarts once to bring in your passwords and sign-ins." = "Via перезапустится, чтобы перенести пароли и сеансы на сайтах.";
+"Restart Via" = "Перезапустить Via";
 "Bookmarks" = "Закладки";
 "An HTML file" = "HTML-файл";
 "Nothing to import" = "Нет данных для импорта";
@@ -1252,20 +1252,20 @@
 "Needs Full Disk Access" = "Нужен доступ к диску";
 "%@ of %@ spaces" = "Выбрано пространств — %@ из %@";
 "A calmer way\nto browse" = "Больше порядка\nво вкладках";
-"Cra is a native macOS browser with a sidebar instead of a tab strip. Spaces, pinned tabs, a command bar that learns, and an archive that tidies up after you." = "В Cra для macOS вкладки находятся на боковой панели. Их можно распределить по пространствам, а важные — закрепить. Панель команд запоминает ваши привычки, а старые вкладки автоматически попадают в архив.";
+"Via is a native macOS browser with a sidebar instead of a tab strip. Spaces, pinned tabs, a command bar that learns, and an archive that tidies up after you." = "В Via для macOS вкладки находятся на боковой панели. Их можно распределить по пространствам, а важные — закрепить. Панель команд запоминает ваши привычки, а старые вкладки автоматически попадают в архив.";
 "Get Started" = "Начать";
-"Privacy in Cra,\nyou're in control" = "Ваши данные в Cra\nпод вашим контролем";
-"Cra works fully signed out. Your spaces, tabs and archive are plain files on your Mac." = "В Cra можно работать без учётной записи. Пространства, вкладки и архив хранятся в обычных файлах на Mac.";
+"Privacy in Via,\nyou're in control" = "Ваши данные в Via\nпод вашим контролем";
+"Via works fully signed out. Your spaces, tabs and archive are plain files on your Mac." = "В Via можно работать без учётной записи. Пространства, вкладки и архив хранятся в обычных файлах на Mac.";
 "Enable AdAway" = "Включить AdAway";
 "Block ads and trackers with an offline list." = "Блокировать рекламу и трекеры по списку на Mac.";
 "Enable Anudeep’s Blacklist" = "Включить список блокировки Anudeep";
 "Block additional advertising and tracking servers." = "Блокировать и другие серверы рекламы и трекеров.";
-"Help improve Cra by sharing usage stats" = "Отправлять статистику и отчёты о сбоях";
-"And crash reports. Never the sites you visit." = "Для улучшения Cra. Без истории посещений.";
+"Help improve Via by sharing usage stats" = "Отправлять статистику и отчёты о сбоях";
+"And crash reports. Never the sites you visit." = "Для улучшения Via. Без истории посещений.";
 "Unlock your data for import" = "Откройте доступ для импорта";
 "Dia encrypts your spaces, tabs and passwords, so macOS will ask for your computer password." = "Dia шифрует пространства, вкладки и пароли. macOS запросит пароль от Mac.";
 "Some data is encrypted, so macOS will ask for your computer password once for each selected profile." = "Часть данных зашифрована. macOS запросит пароль от Mac один раз для каждого выбранного профиля.";
-"Some data is encrypted, so macOS will ask for your computer password to bring it securely into Cra." = "Часть данных зашифрована. Для безопасного переноса в Cra macOS запросит пароль от Mac.";
+"Some data is encrypted, so macOS will ask for your computer password to bring it securely into Via." = "Часть данных зашифрована. Для безопасного переноса в Via macOS запросит пароль от Mac.";
 "Passwords and sign-ins" = "Пароли и сеансы на сайтах";
 "So you don't have to enter all your passwords again" = "Вам не придётся заново вводить все пароли";
 "Waiting for password" = "Ожидание ввода пароля";
@@ -1283,12 +1283,12 @@
 "Choose .%@ file or drag it here" = "Выберите файл .%@ или перетащите его сюда";
 "You're all set" = "Всё готово";
 "Something went wrong" = "Что-то пошло не так";
-"Your passwords and cookies are now available in Cra. Start browsing and you'll be signed in to your sites." = "Пароли и файлы cookie перенесены в Cra. На сайтах, где вы уже вошли в аккаунт, не придётся входить заново.";
-"Cra was unable to import your passwords and cookies. You can try again now or skip this step." = "Не удалось импортировать пароли и файлы cookie. Повторите попытку или пропустите этот шаг.";
+"Your passwords and cookies are now available in Via. Start browsing and you'll be signed in to your sites." = "Пароли и файлы cookie перенесены в Via. На сайтах, где вы уже вошли в аккаунт, не придётся входить заново.";
+"Via was unable to import your passwords and cookies. You can try again now or skip this step." = "Не удалось импортировать пароли и файлы cookie. Повторите попытку или пропустите этот шаг.";
 "Keep your favorites handy" = "Избранное всегда под рукой";
-"Pin the apps you use most so they're always a click away in Cra." = "Закрепите часто используемые приложения, чтобы открывать их в Cra одним нажатием.";
+"Pin the apps you use most so they're always a click away in Via." = "Закрепите часто используемые приложения, чтобы открывать их в Via одним нажатием.";
 "Pin %@" = "Закрепить %@";
-"Make it yours" = "Настройте Cra под себя";
+"Make it yours" = "Настройте Via под себя";
 "Pick the theme color and layout that feel right for you." = "Выберите цвет темы и удобное расположение элементов.";
 "Choose where the address bar goes:" = "Выберите расположение адресной строки";
 "%@: the address bar %@" = "%@. Адресная строка %@";
@@ -1306,9 +1306,9 @@
 "Older than the newest %@ archived tabs" = "В архиве есть более новые вкладки. Лимит импорта — %@.";
 "Not one of the live folder's items" = "Не входит в смарт-папку";
 "Could not be read" = "Не удалось прочитать";
-"Cra's own address" = "Внутренний адрес Cra";
+"Via's own address" = "Внутренний адрес Via";
 "Only works in the browser it came from" = "Работает только в исходном браузере";
-"%@ about what Cra shares and what it never does." = "%@ о том, какие данные Cra передаёт, а какие остаются на Mac.";
+"%@ about what Via shares and what it never does." = "%@ о том, какие данные Via передаёт, а какие остаются на Mac.";
 
 /* Профили и контейнеры */
 "Select" = "Выбрать";
@@ -1325,9 +1325,9 @@
 "Export Data" = "Экспорт данных";
 "Bring bookmarks, tabs and passwords from Safari." = "Перенести закладки, вкладки и пароли из Safari.";
 "Bring tabs and passwords from %@ and more." = "Перенести вкладки и пароли из %@ и других браузеров.";
-"Cra isn’t your default browser." = "Cra не выбран браузером по умолчанию.";
-"Make Cra your default" = "Сделать Cra браузером по умолчанию";
-"My Cra card" = "Моя карточка Cra";
+"Via isn’t your default browser." = "Via не выбран браузером по умолчанию.";
+"Make Via your default" = "Сделать Via браузером по умолчанию";
+"My Via card" = "Моя карточка Via";
 "Share your card" = "Поделиться карточкой";
 "Save your card as a picture" = "Сохранить карточку как изображение";
 "Copy your card" = "Скопировать карточку";
@@ -1338,11 +1338,11 @@
 "Use your macOS full name" = "Использовать полное имя из macOS";
 "OPEN\nSOURCE" = "ОТКРЫТЫЙ\nКОД";
 "EARLY" = "С";
-"Share Cra with a Friend" = "Рассказать другу о Cra";
-"Share Cra" = "Поделиться Cra";
-"Cra is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link." = "Cra — бесплатный браузер с открытым исходным кодом. О нём узнают от друзей. Если знаете, кому он понравится, отправьте ссылку.";
-"Share Cra\nwith a friend" = "Расскажите другу\nо Cra";
-"Thanks for sharing Cra!" = "Спасибо, что рассказали о Cra!";
+"Share Via with a Friend" = "Рассказать другу о Via";
+"Share Via" = "Поделиться Via";
+"Via is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link." = "Via — бесплатный браузер с открытым исходным кодом. О нём узнают от друзей. Если знаете, кому он понравится, отправьте ссылку.";
+"Share Via\nwith a friend" = "Расскажите другу\nо Via";
+"Thanks for sharing Via!" = "Спасибо, что рассказали о Via!";
 "Profiles help keep your data separate across Spaces — like history, logins, cookies, and extensions. You can use any Profile across one or more Spaces." = "Профили позволяют разделить историю, данные для входа, файлы cookie и расширения разных пространств. Один профиль можно использовать в нескольких пространствах.";
 "Your Profiles" = "Ваши профили";
 "Create Profile…" = "Создать профиль…";
@@ -1415,18 +1415,18 @@
 "Change %@ Profile" = "Сменить профиль пространства %@";
 
 /* Синхронизация и резервные копии */
-"Your other Mac syncs with a newer version of Cra. Update Cra on this Mac to keep syncing." = "На другом Mac установлена более новая версия Cra. Чтобы продолжить синхронизацию, обновите Cra на этом Mac.";
+"Your other Mac syncs with a newer version of Via. Update Via on this Mac to keep syncing." = "На другом Mac установлена более новая версия Via. Чтобы продолжить синхронизацию, обновите Via на этом Mac.";
 "Sign in to iCloud in System Settings to keep syncing." = "Чтобы продолжить синхронизацию, войдите в iCloud в системных настройках.";
 "The folder could not be made: %@" = "Не удалось создать папку. %@";
-"The folder holds no Cra settings." = "В папке нет настроек Cra.";
+"The folder holds no Via settings." = "В папке нет настроек Via.";
 "Not imported: %@" = "Не удалось импортировать данные. %@";
-"Cra can't read the %@ folder in its data folder, so sync waits and your other Mac keeps its easels." = "Cra не удаётся прочитать папку «%@» в каталоге данных. Синхронизация приостановлена. Доски на другом Mac останутся без изменений.";
-"Cra can't read the easel file %@, so sync waits and your other Mac keeps its copy of that easel." = "Cra не может прочитать файл доски «%@». Синхронизация приостановлена. Копия доски на другом Mac останется без изменений.";
+"Via can't read the %@ folder in its data folder, so sync waits and your other Mac keeps its easels." = "Via не удаётся прочитать папку «%@» в каталоге данных. Синхронизация приостановлена. Доски на другом Mac останутся без изменений.";
+"Via can't read the easel file %@, so sync waits and your other Mac keeps its copy of that easel." = "Via не может прочитать файл доски «%@». Синхронизация приостановлена. Копия доски на другом Mac останется без изменений.";
 "The sync folder could not be written: %@" = "Не удалось записать данные в папку синхронизации. %@";
-"%@ changed while Cra read it. Try again." = "Файл «%@» изменился во время чтения. Повторите попытку.";
+"%@ changed while Via read it. Try again." = "Файл «%@» изменился во время чтения. Повторите попытку.";
 "Easels from %@ could not be saved on this Mac: %@" = "Не удалось сохранить на этом Mac доски с устройства «%@». %@";
 "Sync with iCloud" = "Синхронизация с iCloud";
-"Fetch Everything Again reads every record in iCloud again. Use it when another Mac’s changes never arrive." = "Если изменения с другого Mac не появляются, нажмите «Загрузить всё заново». Cra повторно получит все записи из iCloud.";
+"Fetch Everything Again reads every record in iCloud again. Use it when another Mac’s changes never arrive." = "Если изменения с другого Mac не появляются, нажмите «Загрузить всё заново». Via повторно получит все записи из iCloud.";
 "Copied" = "Скопировано";
 "Copy Report" = "Скопировать отчёт";
 "Fetch Everything Again" = "Загрузить всё заново";
@@ -1454,22 +1454,22 @@
 "Synced %@" = "Синхронизация — %@";
 "%@ saved %@ and %@ on %@." = "На устройстве «%@» сохранены %@ и %@ (%@).";
 "Sync Here" = "Синхронизировать здесь";
-"Choose a folder your Macs share, in Dropbox, OneDrive or a similar service. Cra keeps its files in a “Cra” folder inside it." = "Выберите папку в Dropbox, OneDrive или похожем сервисе, доступную со всех ваших Mac. Cra создаст в ней подпапку «Cra» для своих файлов.";
+"Choose a folder your Macs share, in Dropbox, OneDrive or a similar service. Via keeps its files in a “Via” folder inside it." = "Выберите папку в Dropbox, OneDrive или похожем сервисе, доступную со всех ваших Mac. Via создаст в ней подпапку «Via» для своих файлов.";
 "Export" = "Экспортировать";
-"Choose where to save a “Cra” folder with your sidebar, settings, shortcuts and easels." = "Выберите, где сохранить папку «Cra» с боковой панелью, настройками, сочетаниями клавиш и досками.";
+"Choose where to save a “Via” folder with your sidebar, settings, shortcuts and easels." = "Выберите, где сохранить папку «Via» с боковой панелью, настройками, сочетаниями клавиш и досками.";
 "Not exported: %@" = "Экспорт не выполнен. %@";
-"Exported to %@/Cra." = "Данные экспортированы в %@/Cra.";
-"Choose the folder that holds the exported “Cra” folder, or that folder itself." = "Выберите экспортированную папку «Cra» или папку, в которой она находится.";
+"Exported to %@/Via." = "Данные экспортированы в %@/Via.";
+"Choose the folder that holds the exported “Via” folder, or that folder itself." = "Выберите экспортированную папку «Via» или папку, в которой она находится.";
 "Your spaces, pinned tabs, favorites, easels, settings and shortcuts stay the same on every Mac signed in to this iCloud account, with iCloud Drive on or off." = "Пространства, закреплённые вкладки, избранное, доски, настройки и сочетания клавиш синхронизируются на всех компьютерах Mac с этой учётной записью iCloud, даже если iCloud Drive выключен.";
 "Your spaces, pinned tabs, favorites, easels, settings and shortcuts stay the same on every Mac signed in to this iCloud account." = "Пространства, закреплённые вкладки, избранное, доски, настройки и сочетания клавиш синхронизируются на всех компьютерах Mac с этой учётной записью iCloud.";
 "Sign in to iCloud in System Settings to sync this way." = "Чтобы включить эту синхронизацию, войдите в iCloud в системных настройках.";
-"On for this copy of Cra, which was opened with %@=1." = "Включено для этой копии Cra, запущенной с параметром %@=1.";
-"This build of Cra isn't signed for CloudKit, so it can't sync this way. The signed release can." = "У этой сборки Cra нет подписи для работы с CloudKit. Для синхронизации установите подписанную версию Cra.";
-"This copy names a test zone (%@), which syncs only through CloudKit, and CloudKit is off in it." = "Для этой копии Cra задана тестовая зона (%@). Она синхронизируется только через CloudKit, который здесь выключен.";
+"On for this copy of Via, which was opened with %@=1." = "Включено для этой копии Via, запущенной с параметром %@=1.";
+"This build of Via isn't signed for CloudKit, so it can't sync this way. The signed release can." = "У этой сборки Via нет подписи для работы с CloudKit. Для синхронизации установите подписанную версию Via.";
+"This copy names a test zone (%@), which syncs only through CloudKit, and CloudKit is off in it." = "Для этой копии Via задана тестовая зона (%@). Она синхронизируется только через CloudKit, который здесь выключен.";
 "%@=\"%@\" isn't a test zone's name (1 to 64 of A-Z, a-z, 0-9, _ and -, not CraSync), so this copy doesn't sync." = "Недопустимое имя тестовой зоны %@=\"%@\". Синхронизация отключена. Используйте от 1 до 64 символов — латинские буквы A–Z и a–z, цифры, дефис или знак подчёркивания. Имя CraSync зарезервировано.";
 "Your iCloud storage is full, so Sync with iCloud can't save. Free up space or get more in System Settings ▸ Apple Account ▸ iCloud." = "В iCloud закончилось место. Освободите место или увеличьте объём хранилища в разделе «Системные настройки» → «Аккаунт Apple» → iCloud, чтобы возобновить синхронизацию.";
 "So much changed at once that iCloud can't take it in one go, so Sync with iCloud can't send it." = "Изменений слишком много для одной отправки в iCloud. Синхронизировать их не удалось.";
-"Cra couldn't read or write its copy of the bundle on this Mac. The next round tries again." = "Cra не удалось прочитать или записать локальную копию данных на этом Mac. При следующей синхронизации Cra повторит попытку.";
+"Via couldn't read or write its copy of the bundle on this Mac. The next round tries again." = "Via не удалось прочитать или записать локальную копию данных на этом Mac. При следующей синхронизации Via повторит попытку.";
 "Last attempt" = "Последняя попытка";
 "Last success" = "Последняя успешная синхронизация";
 "Last round" = "Последняя синхронизация";
@@ -1481,7 +1481,7 @@
 "Not checked yet" = "Проверки ещё не было";
 "Push" = "Push-уведомления";
 "On: changes from other Macs arrive right away" = "Вкл. Изменения с других Mac поступают сразу";
-"Off: Cra checks every 30 seconds" = "Выкл. Cra проверяет изменения каждые 30 секунд";
+"Off: Via checks every 30 seconds" = "Выкл. Via проверяет изменения каждые 30 секунд";
 "Got another Mac's changes from iCloud" = "Из iCloud получены изменения с другого Mac";
 "Sent this Mac's changes to iCloud" = "Изменения с этого Mac отправлены в iCloud";
 "Nothing to send or get" = "Новых изменений нет";
@@ -1492,7 +1492,7 @@
 "Temporarily unavailable" = "Временно недоступно";
 "Sending to iCloud…" = "Отправка в iCloud…";
 "Getting changes from iCloud…" = "Получение изменений из iCloud…";
-"This build of Cra cannot use iCloud. The signed release can." = "Эта сборка Cra не поддерживает iCloud. Для доступа к iCloud установите подписанную версию Cra.";
+"This build of Via cannot use iCloud. The signed release can." = "Эта сборка Via не поддерживает iCloud. Для доступа к iCloud установите подписанную версию Via.";
 "Sign in to iCloud and turn on iCloud Drive in System Settings to sync this way." = "Для синхронизации войдите в iCloud и включите iCloud Drive в системных настройках.";
 "Sync" = "Синхронизация";
 "Syncs even with iCloud Drive off." = "Синхронизация работает даже при выключенном iCloud Drive.";
@@ -1500,15 +1500,15 @@
 
 /* Запуск и общие настройки */
 "Chromium failed to initialize. See %@." = "Не удалось инициализировать Chromium. Подробности в файле %@.";
-"Allow Cra in System Settings ▸ General ▸ Login Items." = "Разрешите запуск Cra в разделе «Системные настройки» → «Основные» → «Объекты входа и расширения».";
+"Allow Via in System Settings ▸ General ▸ Login Items." = "Разрешите запуск Via в разделе «Системные настройки» → «Основные» → «Объекты входа и расширения».";
 "New tab web page" = "Адрес страницы для новой вкладки";
-"Links you click in other apps open in Cra." = "Ссылки из других приложений открываются в Cra.";
-"Links you click in other apps open in %@. Cra works best as your default browser." = "Ссылки из других приложений открываются в %@. Для удобства выберите Cra браузером по умолчанию.";
+"Links you click in other apps open in Via." = "Ссылки из других приложений открываются в Via.";
+"Links you click in other apps open in %@. Via works best as your default browser." = "Ссылки из других приложений открываются в %@. Для удобства выберите Via браузером по умолчанию.";
 "another browser" = "другом браузере";
 "Make Default" = "Использовать по умолчанию";
 "What the command bar searches with." = "Поисковая система для панели команд.";
 "What %@ searches with. Profiles sets the rest." = "Поисковая система профиля «%@». Для других профилей её можно выбрать в разделе «Профили».";
-"Chromium, with WebKit for protected video like Netflix." = "Cra использует Chromium. Для защищённого видео, например на Netflix, включается WebKit.";
+"Chromium, with WebKit for protected video like Netflix." = "Via использует Chromium. Для защищённого видео, например на Netflix, включается WebKit.";
 "Safari’s engine. Extensions don’t run there." = "Движок Safari. Расширения в нём не работают.";
 "%@: the address bar at the top of the sidebar" = "%@. Адресная строка вверху боковой панели";
 "%@: the address bar in a toolbar above the page" = "%@. Адресная строка на панели инструментов над страницей";
@@ -1527,34 +1527,34 @@
 "Search every setting" = "Поиск по всем настройкам";
 "Type what you’re looking for: a setting, a switch or a tab." = "Введите название настройки, переключателя или вкладки.";
 "No settings match “%@”." = "По запросу «%@» настроек не найдено.";
-"Cra is in the Dock." = "Cra добавлен в Dock.";
+"Via is in the Dock." = "Via добавлен в Dock.";
 "In the Dock" = "В Dock";
-"Off while Cra stays in the menu bar, where ⌘Q leaves it." = "Недоступно, пока при нажатии ⌘Q Cra остаётся в строке меню.";
-"⌘Q asks “Quit Cra?” first." = "При нажатии ⌘Q сначала появится вопрос «Выйти из Cra?».";
-"⌘Q keeps Cra in the menu bar, so %@ opens at once." = "После нажатия ⌘Q Cra остаётся в строке меню, поэтому %@ открывается сразу.";
+"Off while Via stays in the menu bar, where ⌘Q leaves it." = "Недоступно, пока при нажатии ⌘Q Via остаётся в строке меню.";
+"⌘Q asks “Quit Via?” first." = "При нажатии ⌘Q сначала появится вопрос «Выйти из Via?».";
+"⌘Q keeps Via in the menu bar, so %@ opens at once." = "После нажатия ⌘Q Via остаётся в строке меню, поэтому %@ открывается сразу.";
 "More Settings…" = "Дополнительные настройки…";
 "This Window" = "Это окно";
 "General" = "Общие";
 "Address bar" = "Адресная строка";
-"Join the Cra Discord…" = "Присоединиться к сообществу Cra в Discord…";
-"Star Cra on GitHub" = "Поставить звезду Cra на GitHub";
+"Join the Via Discord…" = "Присоединиться к сообществу Via в Discord…";
+"Star Via on GitHub" = "Поставить звезду Via на GitHub";
 "New tab opens" = "На новой вкладке";
 "Browsing" = "Просмотр страниц";
-"When Cra opens" = "При запуске Cra";
+"When Via opens" = "При запуске Via";
 "Web page" = "Веб-страница";
 "Default browser" = "Браузер по умолчанию";
 "Restore windows from the last session" = "Восстанавливать окна предыдущего сеанса";
 "Start on a new tab" = "Начинать с новой вкладки";
 "Right-click the Home Page to add your own sites." = "Нажмите правой кнопкой мыши на главной странице, чтобы добавить свои сайты.";
 "Leave it empty for an extension’s new tab page." = "Оставьте поле пустым, чтобы использовать страницу новой вкладки из расширения.";
-"Cra opens by itself when you log in to your Mac." = "Cra запускается автоматически при входе в систему на Mac.";
-"Reopen every window you had open when you quit." = "Открывать все окна, которые оставались на экране при выходе из Cra.";
-"When Cra opens, it starts on a new tab instead of the tab you used last." = "При запуске Cra открывает новую вкладку вместо последней просмотренной.";
+"Via opens by itself when you log in to your Mac." = "Via запускается автоматически при входе в систему на Mac.";
+"Reopen every window you had open when you quit." = "Открывать все окна, которые оставались на экране при выходе из Via.";
+"When Via opens, it starts on a new tab instead of the tab you used last." = "При запуске Via открывает новую вкладку вместо последней просмотренной.";
 "Opening and quitting" = "Запуск и выход";
 "Dock" = "Dock";
 "Allow window dragging from the top of webpages" = "Разрешить перетаскивать окно за верхнюю часть страницы";
 "Warn before quitting" = "Запрашивать подтверждение при выходе";
-"Keep Cra in the menu bar" = "Оставлять Cra в строке меню";
+"Keep Via in the menu bar" = "Оставлять Via в строке меню";
 "A drag near the top of a page moves the window, as in Arc." = "Окно можно перетаскивать за верхнюю часть страницы, как в Arc.";
 
 /* Оформление и расположение панелей */
@@ -1565,9 +1565,9 @@
 "An image of your own" = "Своё изображение";
 "CURRENT ICON" = "ТЕКУЩИЙ ЗНАЧОК";
 "Current icon: %@, %@" = "Текущий значок — %@, %@";
-"Choose an image for Cra’s icon" = "Выберите изображение для значка Cra";
+"Choose an image for Via’s icon" = "Выберите изображение для значка Via";
 "Use as Icon" = "Использовать как значок";
-"“%@” isn’t an image Cra can read." = "Не удалось прочитать изображение «%@».";
+"“%@” isn’t an image Via can read." = "Не удалось прочитать изображение «%@».";
 "A Reader button on article pages. %@ opens Reader either way." = "Показывать кнопку режима чтения на страницах статей. Сочетание %@ работает и без кнопки.";
 "Space header" = "Заголовок пространства";
 "Liquid Glass sidebar controls" = "Кнопки в стиле Liquid Glass на боковой панели";
@@ -1600,7 +1600,7 @@
 "Ready-made" = "Готовые";
 "Your own" = "Свои";
 "The tiles show the default icon style; the preview follows System Settings ▸ Appearance." = "Значки на плитках показаны в стандартном стиле. Предпросмотр учитывает выбор в разделе «Системные настройки» → «Оформление».";
-"Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Cra quits." = "Выберите изображение или перетащите его на плитку «Свой значок». Cra подгонит размер под остальные значки в Dock и заполнит скруглённую плитку фотографией или логотипом на фоне. Значок останется в Dock и после выхода из Cra.";
+"Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Via quits." = "Выберите изображение или перетащите его на плитку «Свой значок». Via подгонит размер под остальные значки в Dock и заполнит скруглённую плитку фотографией или логотипом на фоне. Значок останется в Dock и после выхода из Via.";
 "Player" = "Проигрыватель";
 "Edit the address in place" = "Редактировать адрес прямо в строке";
 "Show suggestions under the toolbar’s address" = "Показывать подсказки под адресной строкой на панели инструментов";
@@ -1665,7 +1665,7 @@
 "The margin around pages, down to edge to edge." = "Размер отступов вокруг страницы. Их можно убрать совсем.";
 "Edge-to-edge pages keep their rounded corners." = "У страниц без отступов остаются скруглённые углы.";
 "The hidden toolbar slides in without a pause." = "Скрытая панель инструментов появляется сразу.";
-"Light-only sites are drawn dark too." = "Cra затемняет даже сайты, у которых есть только светлая тема.";
+"Light-only sites are drawn dark too." = "Via затемняет даже сайты, у которых есть только светлая тема.";
 
 /* Поисковые системы */
 "Change the name and the keyword" = "Изменить название и ключевое слово";
@@ -1693,17 +1693,17 @@
 "Selection needs %@ network rules. Chromium allows %@." = "Сетевых правил в выбранных списках — %@. Лимит Chromium — %@.";
 "Couldn’t save the network filters on this Mac." = "Не удалось сохранить сетевые фильтры на этом Mac.";
 "Chromium couldn’t apply these network filters. The domain blocker is active. Try fewer lists and update again." = "Chromium не смог применить эти сетевые фильтры. Блокировка доменов работает. Выберите меньше списков и повторите обновление.";
-"Couldn’t reach the list. Cra tries again later." = "Не удалось загрузить список. Cra повторит попытку позже.";
-"The server answered %@. Cra tries again later." = "Ответ сервера — %@. Cra повторит попытку позже.";
-"Cra couldn’t read the file." = "Не удалось прочитать файл.";
+"Couldn’t reach the list. Via tries again later." = "Не удалось загрузить список. Via повторит попытку позже.";
+"The server answered %@. Via tries again later." = "Ответ сервера — %@. Via повторит попытку позже.";
+"Via couldn’t read the file." = "Не удалось прочитать файл.";
 "The list is bigger than 64 MB." = "Размер списка превышает 64 МБ.";
-"Cra found no supported domain, network or element-hiding rules in this list." = "В списке нет поддерживаемых правил блокировки доменов, фильтрации запросов или скрытия элементов.";
+"Via found no supported domain, network or element-hiding rules in this list." = "В списке нет поддерживаемых правил блокировки доменов, фильтрации запросов или скрытия элементов.";
 "Couldn’t remove the old copy. Remove it on the Extensions page." = "Не удалось удалить старую версию. Удалите её на странице расширений.";
 "Couldn’t download uBlock Origin. Check the connection and try again." = "Не удалось скачать uBlock Origin. Проверьте подключение к интернету и повторите попытку.";
 "uBlock Origin’s update manifest didn’t name a package from its releases." = "В манифесте обновления uBlock Origin нет ссылки на пакет из официальных выпусков.";
 "The downloaded package isn’t uBlock Origin’s." = "Скачанный пакет не принадлежит uBlock Origin.";
-"Cra’s own lists, on every page." = "Встроенные списки Cra действуют на всех страницах.";
-"Cra’s lists still block on pages in Safari’s engine, where uBlock Origin can’t run." = "На страницах, которые открываются на движке Safari, uBlock Origin не работает. Рекламу там по-прежнему блокирует Cra.";
+"Via’s own lists, on every page." = "Встроенные списки Via действуют на всех страницах.";
+"Via’s lists still block on pages in Safari’s engine, where uBlock Origin can’t run." = "На страницах, которые открываются на движке Safari, uBlock Origin не работает. Рекламу там по-прежнему блокирует Via.";
 "Ad blocker" = "Блокировщик рекламы";
 "Install…" = "Установить…";
 "Replace…" = "Заменить…";
@@ -1729,7 +1729,7 @@
 "Choose File…" = "Выбрать файл…";
 "Choose a block list: a hosts file, a list of domains or an Adblock Plus list." = "Выберите файл hosts, список доменов или список фильтров Adblock Plus.";
 "Enter the list’s web address, like https://example.com/list.txt." = "Введите адрес списка, например https://example.com/list.txt.";
-"%@ Cra can’t use" = "Не поддерживается — %@";
+"%@ Via can’t use" = "Не поддерживается — %@";
 "No block list is in use." = "Списки блокировки не используются.";
 "In use: %@ from %@." = "Активно · %1$@ · %2$@";
 "1 rule" = "1 правило";
@@ -1738,8 +1738,8 @@
 "%@ lists" = "Списков — %@";
 "1 domain" = "1 домен";
 "%@ domains" = "Доменов — %@";
-"1 rule Cra can’t use" = "Cra не поддерживает 1 правило";
-"%@ rules Cra can’t use" = "Правил, которые Cra не поддерживает, — %@";
+"1 rule Via can’t use" = "Via не поддерживает 1 правило";
+"%@ rules Via can’t use" = "Правил, которые Via не поддерживает, — %@";
 "Ad blocking" = "Блокировка рекламы";
 "Privacy and tracking" = "Конфиденциальность и защита от отслеживания";
 "Malware protection and security" = "Безопасность и защита от вредоносных программ";
@@ -1848,16 +1848,16 @@
 "Fill verification code for %@?" = "Ввести код подтверждения для %@?";
 "Choose a suggested code or enter it here. Only use a code sent for this site." = "Выберите предложенный код или введите его здесь. Используйте только код, отправленный для этого сайта.";
 "Fill" = "Ввести";
-"Allow Cra to Use Passkeys…" = "Разрешить Cra использовать ключи входа…";
+"Allow Via to Use Passkeys…" = "Разрешить Via использовать ключи входа…";
 "Open System Settings" = "Открыть системные настройки";
-"This copy can’t use the Mac’s passkeys. Cra from crabrowser.app can." = "У этой версии Cra нет доступа к ключам входа на Mac. Скачайте Cra с сайта crabrowser.app.";
+"This copy can’t use the Mac’s passkeys. Via from crabrowser.app can." = "У этой версии Via нет доступа к ключам входа на Mac. Скачайте Via с сайта crabrowser.app.";
 "Set up a passkey app in System Settings ▸ AutoFill & Passwords." = "Выберите приложение для ключей входа в разделе «Системные настройки» → «Автозаполнение и пароли».";
 "Let websites use the passkeys saved on this Mac." = "Разрешить сайтам использовать ключи входа, сохранённые на этом Mac.";
 "Websites can use the passkeys saved on this Mac." = "Сайты могут использовать ключи входа, сохранённые на этом Mac.";
-"Allow Cra in Privacy & Security ▸ Passkeys Access for Web Browsers." = "Разрешите доступ для Cra в разделе «Конфиденциальность и безопасность» → «Доступ к ключам входа для веб-браузеров».";
+"Allow Via in Privacy & Security ▸ Passkeys Access for Web Browsers." = "Разрешите доступ для Via в разделе «Конфиденциальность и безопасность» → «Доступ к ключам входа для веб-браузеров».";
 "Save this password?" = "Сохранить пароль?";
 "Save password for %@?" = "Сохранить пароль для %@?";
-"That way, it’ll be auto-filled next time" = "В следующий раз Cra подставит его автоматически";
+"That way, it’ll be auto-filled next time" = "В следующий раз Via подставит его автоматически";
 "No" = "Нет";
 "Never on this site" = "Никогда на этом сайте";
 "Passkeys" = "Ключи входа";
@@ -1866,8 +1866,8 @@
 /* Движок сайта и защищённое видео */
 "Sites with their own engine" = "Сайты с заданным движком";
 "Set with Safari’s Engine in a site’s controls, or Open in Safari’s Engine in the command bar." = "Используйте переключатель «Движок Safari» на панели управления сайтом или выберите «Открыть на движке Safari» на панели команд.";
-"Removing a site gives it back the engine Cra picks: Safari’s for streaming services that need its DRM, like Netflix and Spotify, and Chromium for the rest. Tabs already open on it keep their engine until Cra opens them again." = "Если убрать сайт из списка, Cra снова выберет движок автоматически. Для сервисов с защитой DRM, таких как Netflix и Spotify, это Safari, для остальных — Chromium. На уже открытых вкладках движок сменится, когда вы откроете их заново.";
-"Every site opens in the engine Cra picks. A site you move to Safari’s engine, or take back to Chromium, shows here." = "Сейчас Cra выбирает движок для каждого сайта. Здесь появятся сайты, которые вы перевели на движок Safari или вернули в Chromium.";
+"Removing a site gives it back the engine Via picks: Safari’s for streaming services that need its DRM, like Netflix and Spotify, and Chromium for the rest. Tabs already open on it keep their engine until Via opens them again." = "Если убрать сайт из списка, Via снова выберет движок автоматически. Для сервисов с защитой DRM, таких как Netflix и Spotify, это Safari, для остальных — Chromium. На уже открытых вкладках движок сменится, когда вы откроете их заново.";
+"Every site opens in the engine Via picks. A site you move to Safari’s engine, or take back to Chromium, shows here." = "Сейчас Via выбирает движок для каждого сайта. Здесь появятся сайты, которые вы перевели на движок Safari или вернули в Chromium.";
 "Web engine" = "Движок браузера";
 "Abort" = "Прервать";
 "Clear header overrides for this session immediately" = "Немедленно отменить подмену заголовков для этого сеанса";
@@ -1878,8 +1878,8 @@
 "Protected video: better quality with Safari's engine, no extensions" = "Защищённое видео на движке Safari. Выше качество, расширения отключены";
 "Protected Videos" = "Защищённые видео";
 "This Video" = "Это видео";
-"%@ opens in Safari’s engine from now on. Chrome extensions don’t run there, and a Boost’s colours tint pictures too. %@’s own cookies come along, so you stay signed in; sites it signs in through, like Google or Apple, ask once more there." = "Сайт %1$@ теперь открывается на движке Safari. Расширения Chrome здесь не работают, а цвета Boost применяются и к изображениям. Cra перенесёт файлы cookie сайта %2$@, чтобы сохранить сеанс. Если вы входили через другой сайт, например Google или Apple, потребуется ещё раз войти через него.";
-"This site’s protected videos open in Safari’s engine from now on, for better quality. Extensions don’t run on those pages; the rest of the site stays in Chromium." = "Для лучшего качества Cra теперь воспроизводит защищённые видео этого сайта на движке Safari. На таких страницах расширения не работают. Остальные страницы сайта открываются в Chromium.";
+"%@ opens in Safari’s engine from now on. Chrome extensions don’t run there, and a Boost’s colours tint pictures too. %@’s own cookies come along, so you stay signed in; sites it signs in through, like Google or Apple, ask once more there." = "Сайт %1$@ теперь открывается на движке Safari. Расширения Chrome здесь не работают, а цвета Boost применяются и к изображениям. Via перенесёт файлы cookie сайта %2$@, чтобы сохранить сеанс. Если вы входили через другой сайт, например Google или Apple, потребуется ещё раз войти через него.";
+"This site’s protected videos open in Safari’s engine from now on, for better quality. Extensions don’t run on those pages; the rest of the site stays in Chromium." = "Для лучшего качества Via теперь воспроизводит защищённые видео этого сайта на движке Safari. На таких страницах расширения не работают. Остальные страницы сайта открываются в Chromium.";
 "This site’s protected videos open in Chromium again, and a video open in Safari’s engine moves back." = "Защищённые видео этого сайта снова открываются в Chromium. Открытое на движке Safari видео тоже вернётся в Chromium.";
 "This video opens in Chromium again, with your extensions." = "Это видео снова открывается в Chromium с вашими расширениями.";
 "%@ plays with Safari's engine" = "%@ воспроизводится на движке Safari";
@@ -1899,9 +1899,9 @@
 "Enter your provider’s DNS-over-HTTPS URL." = "Введите адрес DNS-сервера вашего провайдера для подключения по HTTPS.";
 "Always keep these sites active" = "Сайты, которые всегда активны";
 "Their tabs stay in memory and keep running while hidden." = "Их вкладки остаются в памяти и работают даже в фоновом режиме.";
-"Tabs on the sites you add here are never put to sleep or frozen, however long they stay hidden." = "Cra не переводит вкладки этих сайтов в спящий режим и не приостанавливает их работу, даже если они долго остаются в фоне.";
+"Tabs on the sites you add here are never put to sleep or frozen, however long they stay hidden." = "Via не переводит вкладки этих сайтов в спящий режим и не приостанавливает их работу, даже если они долго остаются в фоне.";
 "Dark websites leaves their pages as the site draws them." = "При включении тёмной темы эти сайты сохраняют своё оформление.";
-"Pages on the sites you add here are never drawn dark. The Site Control Center’s Dark Website switch adds and removes the site you’re on." = "Cra не применяет тёмную тему к этим сайтам. Чтобы добавить или убрать текущий сайт, используйте переключатель «Тёмная тема» на панели управления сайтом.";
+"Pages on the sites you add here are never drawn dark. The Site Control Center’s Dark Website switch adds and removes the site you’re on." = "Via не применяет тёмную тему к этим сайтам. Чтобы добавить или убрать текущий сайт, используйте переключатель «Тёмная тема» на панели управления сайтом.";
 "Type an Address" = "Введите адрес";
 "Currently Open Sites" = "Открытые сайты";
 "Add Site" = "Добавить сайт";
@@ -1911,7 +1911,7 @@
 "Encrypted lookups of site addresses." = "Запросы адресов сайтов шифруются.";
 "Custom provider" = "Другой провайдер";
 "Use" = "Использовать";
-"Cra couldn’t change secure DNS." = "Не удалось изменить настройки безопасного DNS.";
+"Via couldn’t change secure DNS." = "Не удалось изменить настройки безопасного DNS.";
 "Enter one or more https:// templates, like https://dns.example/dns-query{?dns}." = "Введите один или несколько шаблонов https://, например https://dns.example/dns-query{?dns}.";
 "Power saving mode" = "Режим энергосбережения";
 "These sites never go to sleep." = "Вкладки этих сайтов не переходят в спящий режим.";
@@ -1932,13 +1932,13 @@
 "DNS4EU (Protective)" = "DNS4EU (защита от угроз)";
 "Environment" = "Среда";
 "%@ passed over (%@)" = "Пропущено %@ (%@)";
-"%@ refused lately, asked again later" = "%@ — недавно получен отказ. Cra повторит попытку позже";
+"%@ refused lately, asked again later" = "%@ — недавно получен отказ. Via повторит попытку позже";
 "Connection security" = "Безопасность подключения";
 "Always use secure connections" = "Всегда использовать безопасные соединения";
 "Load pages over HTTPS, with a warning when a site can’t." = "Загружать страницы по HTTPS и предупреждать, если сайт его не поддерживает.";
 "Memory" = "Память";
 "Power" = "Энергопотребление";
-"Play Cra sound effects" = "Звуковые эффекты Cra";
+"Play Via sound effects" = "Звуковые эффекты Via";
 "Haptic feedback when reordering tabs" = "Тактильный отклик при перемещении вкладок";
 "Haptic feedback when switching spaces" = "Тактильный отклик при смене пространства";
 "Swipe between spaces in the sidebar" = "Переключать пространства смахиванием на боковой панели";
@@ -1946,35 +1946,35 @@
 "Free memory when the Mac runs short" = "Освобождать память при её нехватке на Mac";
 "After" = "Через";
 "When" = "Когда";
-"Unused tabs are freed from memory and reload when opened." = "Cra освобождает память, которую занимают неиспользуемые вкладки. При открытии они загружаются заново.";
+"Unused tabs are freed from memory and reload when opened." = "Via освобождает память, которую занимают неиспользуемые вкладки. При открытии они загружаются заново.";
 "When memory runs short, the longest-hidden tabs are freed." = "При нехватке памяти первыми выгружаются вкладки, которые вы дольше всего не открывали.";
-"Windows drop their shadow to save power, like Arc’s Battery Saver." = "Чтобы сэкономить заряд, Cra убирает тени окон, как в режиме энергосбережения Arc.";
+"Windows drop their shadow to save power, like Arc’s Battery Saver." = "Чтобы сэкономить заряд, Via убирает тени окон, как в режиме энергосбережения Arc.";
 "Set by your organization. %@" = "Установлено вашей организацией. %@";
 "Tabs playing sound, recording or holding text you typed stay in memory. Sites you keep active are the last to go when the Mac is short of memory." = "В памяти остаются вкладки, в которых воспроизводится звук, идёт запись или есть введённый вами текст. Если на Mac мало памяти, вкладки сайтов, которые всегда активны, выгружаются последними.";
 "Tabs playing sound, recording or holding text you typed stay in memory. So do the 10 tabs you used last, unless the Mac is short of memory." = "В памяти остаются вкладки, в которых воспроизводится звук, идёт запись или есть введённый вами текст. Если памяти хватает, в ней остаются и 10 последних вкладок.";
 "Tabs playing sound, recording or holding text you typed stay in memory. So do the 10 tabs you used last, unless the Mac is short of memory. Sites you keep active are the last to go when the Mac is short of memory." = "В памяти остаются вкладки, в которых воспроизводится звук, идёт запись или есть введённый вами текст. Если памяти хватает, в ней остаются и 10 последних вкладок. При нехватке памяти вкладки сайтов, которые всегда активны, выгружаются последними.";
 "Tabs playing sound, recording or holding text you typed stay in memory. So do the 10 tabs you used last." = "В памяти остаются 10 последних вкладок и все вкладки, в которых воспроизводится звук, идёт запись или есть введённый вами текст.";
 
-/* Обновления и сведения о Cra */
-"Cra version copied to clipboard" = "Версия Cra скопирована в буфер обмена";
-"Cra %@ is still open" = "Cra %@ всё ещё открыт";
-"Quit it to open Cra %@. If it asked whether to quit, choose Quit." = "Чтобы открыть Cra %@, закройте предыдущую версию. Если появится запрос, выберите «Выйти».";
-"Cra was replaced while it opened" = "Во время запуска установлена другая версия Cra";
-"Open Cra again." = "Откройте Cra ещё раз.";
+/* Обновления и сведения о Via */
+"Via version copied to clipboard" = "Версия Via скопирована в буфер обмена";
+"Via %@ is still open" = "Via %@ всё ещё открыт";
+"Quit it to open Via %@. If it asked whether to quit, choose Quit." = "Чтобы открыть Via %@, закройте предыдущую версию. Если появится запрос, выберите «Выйти».";
+"Via was replaced while it opened" = "Во время запуска установлена другая версия Via";
+"Open Via again." = "Откройте Via ещё раз.";
 "Development builds don’t update." = "Сборки для разработки не обновляются.";
 "Not checked yet." = "Проверок ещё не было.";
 "Last checked %@." = "Последняя проверка — %@.";
 "Update" = "Обновить";
-"Cra %@" = "Cra %@";
-"Copy the Cra version" = "Скопировать версию Cra";
+"Via %@" = "Via %@";
+"Copy the Via version" = "Скопировать версию Via";
 "Update channel" = "Канал обновлений";
-"Stable is Cra %@. This Mac stays on Cra %@ until Stable passes it, or you can install Stable now." = "Текущая стабильная версия — Cra %@. На этом Mac останется Cra %@, пока не выйдет более новая стабильная версия. Вы можете установить стабильную версию уже сейчас.";
-"Download Cra %@" = "Скачать Cra %@";
-"Cra updated!" = "Cra обновлён!";
+"Stable is Via %@. This Mac stays on Via %@ until Stable passes it, or you can install Stable now." = "Текущая стабильная версия — Via %@. На этом Mac останется Via %@, пока не выйдет более новая стабильная версия. Вы можете установить стабильную версию уже сейчас.";
+"Download Via %@" = "Скачать Via %@";
+"Via updated!" = "Via обновлён!";
 "Thanks! Usage stats are on" = "Спасибо! Отправка статистики включена";
 "Share usage stats" = "Отправлять статистику использования";
 "What’s sent" = "Что отправляется";
-"Help improve Cra" = "Помогите улучшить Cra";
+"Help improve Via" = "Помогите улучшить Via";
 "Anonymous, never the sites you visit" = "Анонимно, без сведений о посещённых сайтах";
 "Software Update" = "Обновление ПО";
 "Checking for updates…" = "Проверка наличия обновлений…";
@@ -1996,32 +1996,32 @@
 "New" = "Новые версии";
 "Stable" = "Стабильные версии";
 "An update is ready!" = "Обновление готово!";
-"New Cra Version Available" = "Доступна новая версия Cra";
+"New Via Version Available" = "Доступна новая версия Via";
 "Click to restart" = "Нажмите, чтобы перезапустить";
 "Restart" = "Перезапустить";
 "What’s new" = "Что нового";
 "Star on GitHub" = "Поставить звезду на GitHub";
-"Sponsor Cra" = "Поддержать Cra";
+"Sponsor Via" = "Поддержать Via";
 "Updates" = "Обновления";
-"Automatically update Cra" = "Обновлять Cra автоматически";
+"Automatically update Via" = "Обновлять Via автоматически";
 "Download updates in the background and install them on restart." = "Скачивать обновления в фоновом режиме и устанавливать при перезапуске.";
 "New gets each version first. Stable gets it once it has held up." = "В канале «Новые версии» обновления доступны сразу. В канал «Стабильные версии» они попадают после проверки.";
 
 /* Производительность, данные и отчёты о сбоях */
-"Copied Cra Info!" = "Сведения о Cra скопированы";
+"Copied Via Info!" = "Сведения о Via скопированы";
 "Session %@, launch %@, up %@ min · recording costs %@ %% of a core" = "Сеанс %@, запуск %@, время работы %@ мин · запись занимает %@%% мощности одного ядра";
 "Hide site names" = "Скрыть названия сайтов";
 "Clear…" = "Очистить…";
 "Export Diagnostics" = "Экспорт данных диагностики";
-"Cra's logs, its performance record, the state of the pages on screen and recent crash reports. Site names only: no addresses, history, cookies or passwords." = "Журналы Cra, данные о производительности, состояние открытых на экране страниц и последние отчёты о сбоях. Включены только названия сайтов. Адресов, истории, файлов cookie и паролей нет.";
-"Cra quit unexpectedly" = "Cra неожиданно завершил работу";
-"Part of Cra stopped unexpectedly" = "Один из компонентов Cra неожиданно завершил работу";
+"Via's logs, its performance record, the state of the pages on screen and recent crash reports. Site names only: no addresses, history, cookies or passwords." = "Журналы Via, данные о производительности, состояние открытых на экране страниц и последние отчёты о сбоях. Включены только названия сайтов. Адресов, истории, файлов cookie и паролей нет.";
+"Via quit unexpectedly" = "Via неожиданно завершил работу";
+"Part of Via stopped unexpectedly" = "Один из компонентов Via неожиданно завершил работу";
 "Send" = "Отправить";
 "Show Report" = "Показать отчёт";
 "Don’t Send" = "Не отправлять";
 "Always send crash reports" = "Всегда отправлять отчёты о сбоях";
 "Show What’s Sent" = "Показать отправляемые данные";
-"How Cra handles your data" = "Как Cra использует ваши данные";
+"How Via handles your data" = "Как Via использует ваши данные";
 "Crash reports" = "Отчёты о сбоях";
 "Ask each time" = "Спрашивать каждый раз";
 "Send automatically" = "Отправлять автоматически";
@@ -2029,12 +2029,12 @@
 "Reports" = "Отчёты";
 "Data" = "Данные";
 "Clear browsing data" = "Удалить данные браузера";
-"Send anonymous data to Cra" = "Отправлять анонимные данные в Cra";
+"Send anonymous data to Via" = "Отправлять анонимные данные в Via";
 "Share anonymous usage stats" = "Отправлять анонимную статистику использования";
 "Delete history, cookies and cache for this space’s profile." = "Удалить историю, файлы cookie и кеш профиля этого пространства.";
-"A daily anonymous count. Off, Cra sends nothing about itself." = "Раз в день Cra отправляет анонимные данные для подсчёта пользователей. Если отключить эту опцию, Cra не будет отправлять сведения о своей работе.";
-"Daily rough counts and changed settings. Never sites or searches." = "Раз в день Cra отправляет примерную статистику использования и список изменённых настроек. Сведения о сайтах и поисковых запросах не передаются.";
-"What Cra was doing when it crashed, with nothing that identifies you." = "Сведения о работе Cra в момент сбоя. В отчёте нет данных, по которым вас можно узнать.";
+"A daily anonymous count. Off, Via sends nothing about itself." = "Раз в день Via отправляет анонимные данные для подсчёта пользователей. Если отключить эту опцию, Via не будет отправлять сведения о своей работе.";
+"Daily rough counts and changed settings. Never sites or searches." = "Раз в день Via отправляет примерную статистику использования и список изменённых настроек. Сведения о сайтах и поисковых запросах не передаются.";
+"What Via was doing when it crashed, with nothing that identifies you." = "Сведения о работе Via в момент сбоя. В отчёте нет данных, по которым вас можно узнать.";
 
 /* Расширения и доступ к сайтам */
 "Profile: %@" = "Профиль «%@»";
@@ -2054,8 +2054,8 @@
 "Add Unpacked Extension…" = "Загрузить распакованное расширение…";
 "Install from .crx File…" = "Установить из файла .crx…";
 "Open Chrome’s Extension Manager" = "Управление расширениями Chrome";
-"Restart Cra to apply the change." = "Чтобы изменения вступили в силу, перезапустите Cra.";
-"Extensions load when Cra starts." = "Расширения загружаются при запуске Cra.";
+"Restart Via to apply the change." = "Чтобы изменения вступили в силу, перезапустите Via.";
+"Extensions load when Via starts." = "Расширения загружаются при запуске Via.";
 "Extensions need System ▸ Environment ▸ Chrome extensions and DevTools." = "В разделе «Система» → «Среда» включите «Расширения Chrome и инструменты разработчика».";
 "Turn %@ on or off in every profile it is shared with" = "Включить или отключить %@ во всех профилях, где используется это расширение";
 "On or off in every profile it is shared with" = "Включить или отключить во всех профилях, где используется это расширение";
@@ -2064,27 +2064,27 @@
 "Stop Sharing" = "Отключить общий доступ";
 "Stop Sharing (uncheck the other profiles first)" = "Отключить общий доступ (сначала снимите отметки у других профилей)";
 "Share “%@” with every profile?" = "Сделать расширение «%@» общим для всех профилей?";
-"Cra installs it from the Chrome Web Store in each of your profiles, and in profiles you make later. Each profile keeps its own settings for it.\n\nChrome’s extension manager then shows it as managed by Cra: choose its profiles or remove it here, in Settings." = "Cra установит расширение из интернет-магазина Chrome во все существующие и будущие профили. У каждого профиля будут свои настройки расширения.\n\nНа странице расширений Chrome появится пометка, что расширением управляет Cra. Выбирать профили и удалять расширение можно здесь, в настройках.";
+"Via installs it from the Chrome Web Store in each of your profiles, and in profiles you make later. Each profile keeps its own settings for it.\n\nChrome’s extension manager then shows it as managed by Via: choose its profiles or remove it here, in Settings." = "Via установит расширение из интернет-магазина Chrome во все существующие и будущие профили. У каждого профиля будут свои настройки расширения.\n\nНа странице расширений Chrome появится пометка, что расширением управляет Via. Выбирать профили и удалять расширение можно здесь, в настройках.";
 "Use %@’s “%@” in %@?" = "Использовать расширение «%2$@» из профиля «%1$@» и в других профилях (%3$@)?";
 "%@ has “%@” already, with its own settings and sign-in. While it’s shared, it uses %@’s instead. Websites’ cookies and logins stay each profile’s own." = "В профиле «%@» уже есть расширение «%@» со своими настройками и учётной записью. При общем доступе расширение будет использовать настройки и учётную запись из профиля «%@». У каждого профиля останутся свои файлы cookie и данные для входа на сайты.";
 "%@ have “%@” already, with their own settings and sign-in. While it’s shared, they use %@’s instead. Websites’ cookies and logins stay each profile’s own." = "В профилях %@ уже есть расширение «%@» со своими настройками и учётными записями. При общем доступе расширение будет использовать настройки и учётную запись из профиля «%@». У каждого профиля останутся свои файлы cookie и данные для входа на сайты.";
 "%@ has “%@” already, with its own settings and sign-in. While it’s shared, it uses %@’s instead." = "В профиле «%@» уже есть расширение «%@» со своими настройками и учётной записью. При общем доступе расширение будет использовать настройки и учётную запись из профиля «%@».";
 "Remove “%@” from %@?" = "Удалить «%@» из профиля «%@»?";
 "It will be removed from that profile, with its data there. Its other profiles keep it." = "Расширение и его данные будут удалены только из этого профиля. В остальных профилях расширение сохранится.";
-"Choose a signed extension package (.crx). Cra asks before adding it." = "Выберите подписанный пакет расширения (.crx). Перед установкой Cra запросит подтверждение.";
+"Choose a signed extension package (.crx). Via asks before adding it." = "Выберите подписанный пакет расширения (.crx). Перед установкой Via запросит подтверждение.";
 "Choose an unpacked extension folder (it holds manifest.json)." = "Выберите папку с распакованным расширением и файлом manifest.json.";
 "Share “%@” across Profiles" = "Общий доступ к «%@» в профилях";
-"The profiles you check use %@’s settings and sign-in for it, and Cra installs it from the Chrome Web Store where it’s missing. Websites’ cookies and logins stay each profile’s own." = "В отмеченных профилях расширение будет использовать настройки и учётную запись из профиля «%@». Если расширения ещё нет, Cra установит его из интернет-магазина Chrome. У каждого профиля останутся свои файлы cookie и данные для входа на сайты.";
+"The profiles you check use %@’s settings and sign-in for it, and Via installs it from the Chrome Web Store where it’s missing. Websites’ cookies and logins stay each profile’s own." = "В отмеченных профилях расширение будет использовать настройки и учётную запись из профиля «%@». Если расширения ещё нет, Via установит его из интернет-магазина Chrome. У каждого профиля останутся свои файлы cookie и данные для входа на сайты.";
 "Select None" = "Снять выделение";
 "Close Side Panel" = "Закрыть боковую панель";
-"Cra stopped watching this page" = "Cra больше не отслеживает эту страницу";
+"Via stopped watching this page" = "Via больше не отслеживает эту страницу";
 "Boosts Work on Websites" = "Boosts работают на сайтах";
-"Remove from Cra" = "Удалить из Cra";
+"Remove from Via" = "Удалить из Via";
 "Manage Extension" = "Настройки расширения";
 "View Web Permissions" = "Посмотреть разрешения для сайта";
 "This extension requires no special permissions." = "Для этого расширения особые разрешения не нужны.";
 "It can:" = "Разрешения:";
-"Add the “%@” extension to Cra?" = "Установить расширение «%@» в Cra?";
+"Add the “%@” extension to Via?" = "Установить расширение «%@» в Via?";
 "Can't Read or Change Site's Data" = "Нет доступа к чтению и изменению данных сайта";
 "This Can Read and Change Site Data" = "Расширение может читать и изменять данные сайта";
 "Learn More About Site Access" = "Подробнее о доступе к данным сайта…";
@@ -2092,7 +2092,7 @@
 "On %@" = "На сайте %@";
 "On All Sites" = "На всех сайтах";
 "Shared across Profiles" = "Общие для нескольких профилей";
-"Added to Cra" = "Добавлены в Cra";
+"Added to Via" = "Добавлены в Via";
 "Settings and sign-in from %@" = "Настройки и данные для входа из профиля «%@»";
 "In every profile" = "Во всех профилях";
 "In no profile" = "Ни в одном профиле";
@@ -2111,7 +2111,7 @@
 "Show the side panel’s name above its page" = "Показывать название боковой панели над страницей";
 "Popups point at their button, as in Safari and Chrome." = "У всплывающих окон есть стрелка к кнопке расширения, как в Safari и Chrome.";
 "The side panel’s name sits above its page, as in Dia." = "Название боковой панели видно над её страницей, как в Dia.";
-"Cra will check this page %@" = "Cra будет проверять эту страницу %@";
+"Via will check this page %@" = "Via будет проверять эту страницу %@";
 
 /* Динамические папки, плагины и превью */
 "Add %@ Live Folder" = "Добавить смарт-папку «%@»";
@@ -2190,16 +2190,16 @@
 "Apps" = "Приложения";
 "Sites you installed as apps, each with its own window and Dock icon." = "Сайты, установленные как приложения. У каждого своё окно и значок в Dock.";
 "Use File ▸ Install Page as App… on any site to give it a window and Dock icon of its own." = "На любом сайте выберите «Файл» → «Установить как приложение…». У сайта появятся своё окно и значок в Dock.";
-"Apps open on the profile you installed them from, so you stay signed in. Their launchers are in Applications ▸ Cra Apps." = "Приложения открываются в профиле, из которого вы их установили, поэтому вход на сайты сохраняется. Значки для запуска находятся в папке «Программы» → «Cra Apps».";
+"Apps open on the profile you installed them from, so you stay signed in. Their launchers are in Applications ▸ Via Apps." = "Приложения открываются в профиле, из которого вы их установили, поэтому вход на сайты сохраняется. Значки для запуска находятся в папке «Программы» → «Via Apps».";
 "Remove the app" = "Удалить приложение";
 "Only a Website Installs as an App" = "Как приложение можно установить только сайт";
 "This Page Can’t Be Installed" = "Эту страницу нельзя установить";
 "Couldn’t Install %@" = "Не удалось установить %@";
 "Installed %@" = "Установлено — %@";
 "Install Page as App" = "Установить страницу как приложение";
-"It opens in a window of its own, with its own icon in the Dock and in Applications ▸ Cra Apps." = "Страница будет открываться в отдельном окне. Её значок появится в Dock и в папке «Программы» → «Cra Apps».";
+"It opens in a window of its own, with its own icon in the Dock and in Applications ▸ Via Apps." = "Страница будет открываться в отдельном окне. Её значок появится в Dock и в папке «Программы» → «Via Apps».";
 "Web App" = "Веб-приложение";
-"Open in Cra" = "Открыть в Cra";
+"Open in Via" = "Открыть в Via";
 "Stay in the App" = "Остаться в приложении";
 
 /* Проигрыватель, звонки и видео поверх окон */
@@ -2239,7 +2239,7 @@
 "A full-screen video gets its own Space; the window stays put." = "Видео на весь экран открывается на отдельном рабочем столе macOS. Окно остаётся на месте.";
 
 /* Снимки и сохранение страниц */
-"Captured with Cra" = "Снято в Cra";
+"Captured with Via" = "Снято в Via";
 "Show Watermark" = "Показать водяной знак";
 "Hide Watermark" = "Скрыть водяной знак";
 "Edit Capture" = "Изменить снимок";
@@ -2275,7 +2275,7 @@
 "This Easel Link Doesn’t Work" = "Ссылка на доску не работает";
 "Add the “%@” Easel?" = "Добавить доску «%@»?";
 "Add Easel" = "Добавить доску";
-"Cra Couldn’t Add This Easel" = "Не удалось добавить доску";
+"Via Couldn’t Add This Easel" = "Не удалось добавить доску";
 "The Easel couldn’t be read or saved on this Mac." = "Не удалось прочитать или сохранить доску на этом Mac.";
 "Easel Added" = "Доска добавлена";
 "Untitled Easel" = "Доска без названия";
@@ -2332,7 +2332,7 @@
 
 /* Оформление сайтов в Boosts и инструмент Zap */
 "This Boost Link Doesn’t Work" = "Ссылка на Boost не работает";
-"Cra Can’t Add “%@”" = "Не удалось добавить «%@»";
+"Via Can’t Add “%@”" = "Не удалось добавить «%@»";
 "It changes how %@ looks. No code runs." = "Изменится оформление сайта %@. Код выполняться не будет.";
 "Boosts are turned off; adding this turns them on." = "Функция Boost отключена. При добавлении она включится.";
 "You already have a Boost by this name for %@; this replaces it." = "У вас уже есть Boost с таким названием для сайта %@. Он будет заменён.";
@@ -2383,7 +2383,7 @@
 "Zap all related elements" = "Скрыть все связанные элементы";
 "Zap this" = "Скрыть этот элемент";
 "Add to %@" = "Добавить в «%@»";
-"Made by a newer Cra (format %@)." = "Этот Boost создан в более новой версии Cra (формат %@).";
+"Made by a newer Via (format %@)." = "Этот Boost создан в более новой версии Via (формат %@).";
 "It has no name." = "Нет названия.";
 "Its name is longer than %@ characters." = "Слишком длинное название. Максимум символов — %@.";
 "Its description is longer than %@ characters." = "Слишком длинное описание. Максимум символов — %@.";
@@ -2409,21 +2409,21 @@
 /* Проверка изменений страниц и уведомления */
 "Notify Me" = "Уведомить меня";
 "Leave empty to be told about any change." = "Оставьте поле пустым, чтобы получать уведомления о любых изменениях.";
-"Notifications for Cra are turned off in System Settings, so matches will show in Cra only." = "В системных настройках отключены уведомления Cra. Совпадения будут видны только в браузере.";
+"Notifications for Via are turned off in System Settings, so matches will show in Via only." = "В системных настройках отключены уведомления Via. Совпадения будут видны только в браузере.";
 "Stop Watching" = "Не следить";
-"What should Cra look for?" = "Что искать на странице?";
+"What should Via look for?" = "Что искать на странице?";
 "Frequency" = "Частота";
 "Checking…" = "Проверка…";
 "Check Now" = "Проверить сейчас";
 "Every Hour" = "Каждый час";
 "Every Day" = "Каждый день";
 "Every Week" = "Каждую неделю";
-"Cra can't load this page any more, so it isn't being watched. Open it to see why." = "Cra больше не удаётся загрузить эту страницу. Отслеживание остановлено. Откройте страницу, чтобы узнать причину.";
-"This page now asks to sign in. Open it and sign in so Cra can keep watching it." = "Теперь для просмотра этой страницы требуется вход. Откройте её и войдите в аккаунт, чтобы Cra мог продолжить проверку.";
-"This page keeps answering with an error, so it isn't being watched. Open it to see why." = "Страница постоянно возвращает ошибку. Cra прекратил отслеживание. Откройте страницу, чтобы узнать причину.";
-"This page now leads somewhere Cra doesn't watch." = "Страница перенаправляет на адрес, который Cra не может отслеживать.";
-"This page changed, but Cra couldn't tell whether it's what you asked for. Open it to see." = "Страница изменилась. Cra не удалось определить, соответствуют ли изменения вашему запросу. Откройте страницу, чтобы проверить.";
-"Checking this page keeps taking too long, so it isn't being watched." = "Проверка страницы каждый раз занимает слишком много времени. Cra прекратил отслеживание.";
+"Via can't load this page any more, so it isn't being watched. Open it to see why." = "Via больше не удаётся загрузить эту страницу. Отслеживание остановлено. Откройте страницу, чтобы узнать причину.";
+"This page now asks to sign in. Open it and sign in so Via can keep watching it." = "Теперь для просмотра этой страницы требуется вход. Откройте её и войдите в аккаунт, чтобы Via мог продолжить проверку.";
+"This page keeps answering with an error, so it isn't being watched. Open it to see why." = "Страница постоянно возвращает ошибку. Via прекратил отслеживание. Откройте страницу, чтобы узнать причину.";
+"This page now leads somewhere Via doesn't watch." = "Страница перенаправляет на адрес, который Via не может отслеживать.";
+"This page changed, but Via couldn't tell whether it's what you asked for. Open it to see." = "Страница изменилась. Via не удалось определить, соответствуют ли изменения вашему запросу. Откройте страницу, чтобы проверить.";
+"Checking this page keeps taking too long, so it isn't being watched." = "Проверка страницы каждый раз занимает слишком много времени. Via прекратил отслеживание.";
 "Only web pages can be watched." = "Отслеживать можно только веб-страницы.";
 "Pages in an Incognito window can't be watched." = "В режиме инкогнито отслеживать страницы нельзя.";
 "Pages on this Mac or your local network can't be watched." = "Нельзя отслеживать страницы на этом Mac или в локальной сети.";
@@ -2437,12 +2437,12 @@
 "Couldn't load the page %@" = "Не удалось загрузить страницу · %@";
 "The page asked to sign in %@" = "Страница запросила вход · %@";
 "The page answered with an error %@" = "Сервер вернул ошибку · %@";
-"The page led somewhere Cra doesn't watch %@" = "Страница перенаправила на адрес, который Cra не проверяет · %@";
+"The page led somewhere Via doesn't watch %@" = "Страница перенаправила на адрес, который Via не проверяет · %@";
 "Couldn't judge a change %@" = "Не удалось оценить изменения · %@";
 "The check took too long %@" = "Время проверки истекло · %@";
 "just now" = "только что";
 "You can watch up to %@ pages. Remove one to watch this page." = "Можно отслеживать до %@ страниц. Чтобы добавить эту страницу, удалите одну из списка.";
-"Cra is already watching this page." = "Cra уже отслеживает эту страницу.";
+"Via is already watching this page." = "Via уже отслеживает эту страницу.";
 "Watched Pages" = "Отслеживаемые страницы";
 "Check %@" = "Проверка · %@";
 
@@ -2466,7 +2466,7 @@
 "Turn on Apple Intelligence in System Settings" = "Включите Apple Intelligence в системных настройках";
 "Press the %@ icon to let your Sidebar organize itself whenever you have six or more Today Tabs." = "Если в разделе «Сегодня» шесть вкладок или больше, нажмите %@, чтобы их упорядочить.";
 "Instant Links sends what it searches for to your search engine, as a search would." = "«Мгновенные ссылки» передают запрос поисковой системе, как при обычном поиске.";
-"ChatGPT in the Command Bar sends what you ask to chatgpt.com, as opening the page would." = "Если задать вопрос ChatGPT на панели команд, Cra отправит его на chatgpt.com, как при вводе на сайте.";
+"ChatGPT in the Command Bar sends what you ask to chatgpt.com, as opening the page would." = "Если задать вопрос ChatGPT на панели команд, Via отправит его на chatgpt.com, как при вводе на сайте.";
 "Interior Design Book" = "Книга о дизайне интерьера";
 "Weekend in Rome" = "Выходные в Риме";
 "Lisbon Trip" = "Поездка в Лиссабон";
@@ -2477,7 +2477,7 @@
 "Apple Intelligence is off on this Mac." = "На этом Mac выключена Apple Intelligence.";
 "Apple Intelligence is still downloading." = "Apple Intelligence ещё загружается.";
 "Apple Intelligence needs a Mac with Apple silicon." = "Для Apple Intelligence нужен Mac с чипом Apple.";
-"This Intel copy of Cra can’t use it. Get Cra for Apple silicon." = "Эта версия Cra для Intel не поддерживает Apple Intelligence. Скачайте версию для Mac с чипом Apple.";
+"This Intel copy of Via can’t use it. Get Via for Apple silicon." = "Эта версия Via для Intel не поддерживает Apple Intelligence. Скачайте версию для Mac с чипом Apple.";
 "Apple doesn’t offer its model to apps on this Mac yet." = "Пока Apple не предоставляет приложениям на этом Mac доступ к своей модели.";
 "Apple Intelligence needs macOS 26 or later." = "Для Apple Intelligence нужна macOS 26 или новее.";
 "Find in page…" = "Найти на странице…";
@@ -2497,48 +2497,48 @@
 "Add emoji to new tab groups" = "Добавлять эмодзи новым группам";
 "Add color to new tab groups" = "Подбирать цвет новых групп";
 "5-Second Previews" = "Предпросмотр за 5 секунд";
-"Let Cra do more for you with Max, so you can do less. Power up your browsing with Apple Intelligence on this Mac and spend time on the things that matter — on or off screen." = "С помощью Apple Intelligence на этом Mac Max берёт на себя часть повседневных задач и освобождает вам время для важных дел.";
+"Let Via do more for you with Max, so you can do less. Power up your browsing with Apple Intelligence on this Mac and spend time on the things that matter — on or off screen." = "С помощью Apple Intelligence на этом Mac Max берёт на себя часть повседневных задач и освобождает вам время для важных дел.";
 "Press Command + F on any page to ask a question and let Max answer it for you in seconds." = "Нажмите Command + F на любой странице и задайте вопрос. Max ответит за несколько секунд.";
-"Have your tabs automatically renamed with tidier, shorter titles when you Pin them." = "При закреплении вкладок Cra даёт им короткие и понятные названия.";
-"Keep your many files more organized with smartly renamed downloads — and make them a little easier to find later." = "Cra подбирает понятные имена для скачанных файлов, чтобы их было проще найти.";
-"Folders from ⌘-clicked links are named after their tabs." = "Cra называет папки со ссылками, открытыми с ⌘, по содержимому вкладок.";
-"New tab groups get an emoji from their tab titles." = "Cra подбирает эмодзи для новых групп по названиям вкладок.";
-"New tab groups get a color that fits their pages." = "Cra подбирает цвет для новой группы по содержимому страниц.";
-"Cra watches a page for you and tells you when it changes." = "Cra следит за страницей и сообщает об изменениях.";
+"Have your tabs automatically renamed with tidier, shorter titles when you Pin them." = "При закреплении вкладок Via даёт им короткие и понятные названия.";
+"Keep your many files more organized with smartly renamed downloads — and make them a little easier to find later." = "Via подбирает понятные имена для скачанных файлов, чтобы их было проще найти.";
+"Folders from ⌘-clicked links are named after their tabs." = "Via называет папки со ссылками, открытыми с ⌘, по содержимому вкладок.";
+"New tab groups get an emoji from their tab titles." = "Via подбирает эмодзи для новых групп по названиям вкладок.";
+"New tab groups get a color that fits their pages." = "Via подбирает цвет для новой группы по содержимому страниц.";
+"Via watches a page for you and tells you when it changes." = "Via следит за страницей и сообщает об изменениях.";
 "Hover links on Google, X and Hacker News for a summary, or any link with Shift held." = "Наведите указатель на ссылку в Google, X или Hacker News, чтобы увидеть краткий пересказ. Если удерживать Shift, это работает с любой ссылкой.";
 
 /* Агенты и подключение по MCP */
-"Cra is added to %@, but it couldn’t start listening for agents: %@" = "Cra добавлен в %@, но не удалось включить приём подключений от агентов. %@";
-"Let “%@” use Cra?" = "Разрешить «%@» использовать Cra?";
+"Via is added to %@, but it couldn’t start listening for agents: %@" = "Via добавлен в %@, но не удалось включить приём подключений от агентов. %@";
+"Let “%@” use Via?" = "Разрешить «%@» использовать Via?";
 "Don’t Allow" = "Не разрешать";
 "All profiles" = "Все профили";
 "No profiles" = "Нет профилей";
 "Profiles:" = "Профили";
 "All Profiles" = "Все профили";
 "Choose the profiles agents can access" = "Выберите профили, доступные агентам";
-"Agents can use Cra" = "Агенты могут пользоваться Cra";
-"Agents can’t use Cra yet" = "Агентам пока недоступен Cra";
-"Pick your agent below, then ask it to do something in Cra." = "Выберите агента ниже и попросите его что-нибудь сделать в Cra.";
+"Agents can use Via" = "Агенты могут пользоваться Via";
+"Agents can’t use Via yet" = "Агентам пока недоступен Via";
+"Pick your agent below, then ask it to do something in Via." = "Выберите агента ниже и попросите его что-нибудь сделать в Via.";
 "Last tool: none yet" = "Инструменты ещё не использовались";
 "Last tool: %@" = "Последний инструмент — %@";
-"Pick your agent below and Cra turns this on." = "Выберите агента ниже, и Cra включит эту настройку.";
+"Pick your agent below and Via turns this on." = "Выберите агента ниже, и Via включит эту настройку.";
 "+%@ more" = "Ещё %@";
 "Every agent you answered is listed under Agents that asked." = "Все агенты, которым вы ответили, перечислены в разделе «Запрашивали доступ».";
-"Allow local agents to control Cra" = "Разрешить локальным агентам управлять Cra";
-"How agents use Cra" = "Как агенты используют Cra";
+"Allow local agents to control Via" = "Разрешить локальным агентам управлять Via";
+"How agents use Via" = "Как агенты используют Via";
 "Keep an agent on screen for" = "Как долго показывать агента на экране";
 "In front" = "На переднем плане";
 "In the background" = "В фоновом режиме";
 "Mark in the sidebar" = "Отметка на боковой панели";
 "Forgetting an agent clears its saved answer." = "Команда «Забыть» удаляет сохранённый ответ для этого агента.";
-"An agent you forget asks again the next time it wants to use Cra." = "Когда этот агент снова попытается использовать Cra, он запросит разрешение.";
+"An agent you forget asks again the next time it wants to use Via." = "Когда этот агент снова попытается использовать Via, он запросит разрешение.";
 "Not allowed" = "Запрещено";
 "Forget" = "Забыть";
 "Copy Path" = "Скопировать путь";
 "Installed" = "Установлено";
 "Other Agent" = "Другой агент";
 "Copy MCP Configuration" = "Скопировать конфигурацию MCP";
-"Remove Cra from %@" = "Удалить Cra из %@";
+"Remove Via from %@" = "Удалить Via из %@";
 "Show Settings File in Finder" = "Показать файл настроек в Finder";
 "Agents" = "Агенты";
 "Offers Take Over: the agent works in a page with no window" = "Позволяет взять управление на себя, пока агент работает на странице без окна";
@@ -2565,14 +2565,14 @@
 "Show the pill only on pages the agent works in" = "Показывать индикатор только на страницах, где работает агент";
 "Agent card in the sidebar" = "Карточка агента на боковой панели";
 "Profiles agents can access" = "Доступные агентам профили";
-"Let the AI agents you already use, like Claude, Codex and Cursor, work in Cra: they open tabs, read pages and act in them, signed in as you. Pick yours and Cra adds itself to it." = "Подключите к Cra ИИ-агентов, которыми уже пользуетесь, например Claude, Codex или Cursor. Они смогут открывать вкладки, читать страницы и действовать от вашего имени на сайтах, где вы вошли в аккаунт. Выберите агента, и Cra добавит себя в его настройки.";
+"Let the AI agents you already use, like Claude, Codex and Cursor, work in Via: they open tabs, read pages and act in them, signed in as you. Pick yours and Via adds itself to it." = "Подключите к Via ИИ-агентов, которыми уже пользуетесь, например Claude, Codex или Cursor. Они смогут открывать вкладки, читать страницы и действовать от вашего имени на сайтах, где вы вошли в аккаунт. Выберите агента, и Via добавит себя в его настройки.";
 "Agents can’t use any profile until you choose one." = "У агентов нет доступа к профилям, пока вы не выберете хотя бы один.";
 "Agents can’t see the other profiles. Claude in Chrome pauses until All Profiles is on." = "Другие профили скрыты от агентов. Чтобы возобновить работу Claude в Chrome, выберите «Все профили».";
-"What agents may do shows here once you allow local agents to control Cra." = "Чтобы увидеть раздел «Права агентов», разрешите локальным агентам управлять Cra.";
+"What agents may do shows here once you allow local agents to control Via." = "Чтобы увидеть раздел «Права агентов», разрешите локальным агентам управлять Via.";
 "Open them" = "Открывать вкладки";
 "Scripts can read pages, passwords, network bodies, headers and mocks." = "Скрипты смогут читать страницы и пароли, заголовки и содержимое сетевых запросов и ответов, а также заданные вами имитации ответов.";
 "Agents can search your history, not only open tabs." = "Агенты смогут искать и в открытых вкладках, и в истории.";
-"Any program on this Mac can use Cra right away, without asking you first." = "Любая программа на этом Mac сможет сразу управлять Cra без запроса подтверждения.";
+"Any program on this Mac can use Via right away, without asking you first." = "Любая программа на этом Mac сможет сразу управлять Via без запроса подтверждения.";
 "How long the agent’s cursor and face stay after its last step." = "Сколько времени показывать курсор и значок агента после последнего действия.";
 "The page an agent works in glows softly at its edges while the agent works." = "Пока агент работает на странице, её края слегка подсвечиваются.";
 "Pages an agent opens show as tabs, so you can watch it work." = "Страницы, которые открывает агент, появляются во вкладках. Так вы можете следить за его работой.";
@@ -2580,10 +2580,10 @@
 "A sidebar card shows what the agent is doing. Click it to go there." = "На карточке в боковой панели видны действия агента. Нажмите на неё, чтобы перейти к его вкладке.";
 "How the sidebar marks the tabs an agent works in, besides its face." = "Как отмечать вкладки агента на боковой панели помимо его значка.";
 "The cra command" = "Команда cra";
-"Lets agents without MCP drive Cra from the shell." = "Позволяет агентам без MCP управлять Cra из командной строки.";
-"Let a tool on this Mac control Cra?" = "Разрешить программе на этом Mac управлять Cra?";
-"It will see and control everything open in Cra, including the sites you’re signed in to. Allow it only if you just started the tool yourself. You can turn this off at chrome://inspect." = "Программа получит доступ ко всему, что открыто в Cra, и сможет управлять браузером, в том числе на сайтах, где вы вошли в аккаунт. Разрешайте доступ, лишь если вы сами только что запустили эту программу. Отключить доступ можно на странице chrome://inspect.";
-"%@ Allow local agents to control Cra is on now." = "%@ Теперь локальные агенты могут управлять Cra.";
+"Lets agents without MCP drive Via from the shell." = "Позволяет агентам без MCP управлять Via из командной строки.";
+"Let a tool on this Mac control Via?" = "Разрешить программе на этом Mac управлять Via?";
+"It will see and control everything open in Via, including the sites you’re signed in to. Allow it only if you just started the tool yourself. You can turn this off at chrome://inspect." = "Программа получит доступ ко всему, что открыто в Via, и сможет управлять браузером, в том числе на сайтах, где вы вошли в аккаунт. Разрешайте доступ, лишь если вы сами только что запустили эту программу. Отключить доступ можно на странице chrome://inspect.";
+"%@ Allow local agents to control Via is on now." = "%@ Теперь локальные агенты могут управлять Via.";
 "%@ and %@ are working in %@" = "%1$@ и %2$@ · в работе %3$@";
 "%@ and %@ are working in %@ in %@" = "%1$@ и %2$@ · в работе %3$@ в пространстве «%4$@»";
 "%@ is working in %@" = "%1$@ · в работе %2$@";
@@ -2607,14 +2607,14 @@
 "Get what you want *twice* as fast." = "Находите нужное *вдвое* быстрее.";
 "Meet your new favorite browser" = "Знакомьтесь с новым браузером";
 "Protect your privacy" = "Защитите свои данные";
-"Cra blocks all creepy trackers" = "Cra блокирует навязчивые трекеры";
+"Via blocks all creepy trackers" = "Via блокирует навязчивые трекеры";
 "Auto-archives old tabs" = "Старые вкладки уходят в архив";
 "No more virtual dust bunnies" = "Во вкладках всегда порядок";
 "Keep your logins" = "Сохраните доступ к сайтам";
 "Passwords carry over from Safari" = "Пароли из Safari останутся доступны";
 "Navigate faster" = "Быстрее перемещайтесь по страницам";
 "Swipe anywhere to go back" = "Чтобы вернуться назад, смахните в любом месте";
-"Let Cra *search* and *summarize for you*" = "Поручите Cra *поиск* и *краткий пересказ*";
+"Let Via *search* and *summarize for you*" = "Поручите Via *поиск* и *краткий пересказ*";
 "Try it!" = "Попробуйте!";
 "things to do in paris" = "что посмотреть в Париже";
 "vegetarian dinner ideas" = "идеи для вегетарианского ужина";
@@ -2626,13 +2626,13 @@
 "Get what you need, without the noise" = "Только нужное, без лишнего";
 "Block Ads and Trackers" = "Блокировать рекламу и трекеры";
 "Never see another ad." = "Забудьте о рекламе.";
-"Make sure links from messages and other apps also open in Cra, with adblock, every time." = "Ссылки из сообщений и других приложений тоже можно открывать в Cra с блокировкой рекламы.";
+"Make sure links from messages and other apps also open in Via, with adblock, every time." = "Ссылки из сообщений и других приложений тоже можно открывать в Via с блокировкой рекламы.";
 "How to change your default browser" = "Как сменить браузер по умолчанию";
-"Set Cra as your default to automatically open links from other apps." = "Выберите Cra браузером по умолчанию, чтобы автоматически открывать в нём ссылки из других приложений.";
-"1. Open Cra in Settings" = "1. Откройте Cra в «Настройках»";
+"Set Via as your default to automatically open links from other apps." = "Выберите Via браузером по умолчанию, чтобы автоматически открывать в нём ссылки из других приложений.";
+"1. Open Via in Settings" = "1. Откройте Via в «Настройках»";
 "2. Tap on “Default Browser App”" = "2. Выберите «Приложение браузера по умолчанию»";
-"3. Select Cra" = "3. Выберите Cra";
-"Open Cra in Settings" = "Открыть настройки Cra";
+"3. Select Via" = "3. Выберите Via";
+"Open Via in Settings" = "Открыть настройки Via";
 "Maybe later" = "Позже";
 "Let’s go" = "Начать";
 "Summarize" = "Краткий пересказ";
@@ -2680,11 +2680,11 @@
 "Add Widget" = "Добавить виджет";
 "Done!" = "Готово!";
 "Maybe Later" = "Позже";
-"Bring Cra to your home screen" = "Добавьте Cra на экран «Домой»";
+"Bring Via to your home screen" = "Добавьте Via на экран «Домой»";
 "Start by holding %@ on your home screen" = "На экране «Домой» нажмите и удерживайте %@";
 "anywhere" = "свободное место";
 "Tap %@ Edit and select %@" = "Нажмите %@ «Изменить» и выберите «%@»";
-"Cra widget" = "Виджет Cra";
+"Via widget" = "Виджет Via";
 "Dots" = "Точки";
 "Tap to search" = "Нажмите для поиска";
 "%@ turns" = "Число оборотов — %@";
@@ -2693,7 +2693,7 @@
 
 /* iPhone · Вкладки, архив и загрузки */
 "This connection is not private" = "Подключение не защищено";
-"Cra can't verify the identity of %@. Someone may be pretending to be this site. Go on only if you know why its certificate can't be checked." = "Cra не может подтвердить подлинность сайта %@. Возможно, кто-то выдаёт себя за этот сайт. Продолжайте, только если знаете, почему не удаётся проверить сертификат.";
+"Via can't verify the identity of %@. Someone may be pretending to be this site. Go on only if you know why its certificate can't be checked." = "Via не может подтвердить подлинность сайта %@. Возможно, кто-то выдаёт себя за этот сайт. Продолжайте, только если знаете, почему не удаётся проверить сертификат.";
 "Favorite in App" = "В Избранное на iPhone";
 "Pin to Space:" = "Закрепить в пространстве";
 "Pin to Folder…" = "Закрепить в папке…";
@@ -2705,7 +2705,7 @@
 "After 30 days" = "Через 30 дней";
 "No Downloads" = "Нет скачанных файлов";
 "Archive Inactive Tabs" = "Архивировать неактивные вкладки";
-"Manually closed and auto-archived tabs will appear here. You can adjust the auto-archive frequency in Settings." = "Здесь появятся вкладки, которые вы закрыли вручную или которые Cra автоматически перенёс в архив. Срок автоматической архивации можно изменить в настройках.";
+"Manually closed and auto-archived tabs will appear here. You can adjust the auto-archive frequency in Settings." = "Здесь появятся вкладки, которые вы закрыли вручную или которые Via автоматически перенёс в архив. Срок автоматической архивации можно изменить в настройках.";
 "No Results" = "Нет результатов";
 
 /* iPhone · Пространства, синхронизация и общий доступ */
@@ -2717,28 +2717,28 @@
 "Bar When Closed" = "Нижняя панель, когда iPhone сложен";
 "Open state" = "Развёрнута";
 "Closed" = "Свёрнута";
-"Sync with Cra for Mac" = "Синхронизация с Cra для Mac";
-"Search and browse your Cra Spaces on the go." = "Ищите и открывайте страницы из своих пространств Cra где угодно.";
-"I have Cra on my Mac" = "У меня есть Cra на Mac";
-"I don’t have Cra yet" = "У меня пока нет Cra";
+"Sync with Via for Mac" = "Синхронизация с Via для Mac";
+"Search and browse your Via Spaces on the go." = "Ищите и открывайте страницы из своих пространств Via где угодно.";
+"I have Via on my Mac" = "У меня есть Via на Mac";
+"I don’t have Via yet" = "У меня пока нет Via";
 "Go back" = "Назад";
 "Turn on Sync on your Mac" = "Включите синхронизацию на Mac";
-"In Cra on your Mac, open Settings and, on its first tab (the one with your name), turn on %@. Your Spaces come over through iCloud." = "На Mac откройте настройки Cra и на первой вкладке с вашим именем включите «%@». Пространства появятся здесь через iCloud.";
-"Get Cra on your computer first" = "Сначала установите Cra на компьютер";
-"Visit crabrowser.app to download Cra for Mac." = "Скачайте Cra для Mac на сайте crabrowser.app.";
+"In Via on your Mac, open Settings and, on its first tab (the one with your name), turn on %@. Your Spaces come over through iCloud." = "На Mac откройте настройки Via и на первой вкладке с вашим именем включите «%@». Пространства появятся здесь через iCloud.";
+"Get Via on your computer first" = "Сначала установите Via на компьютер";
+"Visit crabrowser.app to download Via for Mac." = "Скачайте Via для Mac на сайте crabrowser.app.";
 "Every tab, anywhere." = "Все вкладки всегда под рукой.";
 "Connecting" = "Подключение";
-"Save links to Cra from other apps!" = "Сохраняйте ссылки в Cra из других приложений";
-"Set up Cra’s share extension to add links from other apps to your tabs." = "Настройте расширение Cra в меню «Поделиться», чтобы добавлять ссылки из других приложений во вкладки.";
+"Save links to Via from other apps!" = "Сохраняйте ссылки в Via из других приложений";
+"Set up Via’s share extension to add links from other apps to your tabs." = "Настройте расширение Via в меню «Поделиться», чтобы добавлять ссылки из других приложений во вкладки.";
 "Set up" = "Настроить";
 "No, thanks" = "Нет, спасибо";
-"Save to Cra from any app" = "Сохраняйте в Cra из любого приложения";
+"Save to Via from any app" = "Сохраняйте в Via из любого приложения";
 "Step 1:" = "Шаг 1";
 "Open a {icon} share menu" = "Откройте меню {icon} «Поделиться»";
 "Step 2:" = "Шаг 2";
 "Scroll past the apps and\ntap “More”" = "Прокрутите ряд приложений\nи нажмите «Ещё»";
 "Step 3:" = "Шаг 3";
-"Tap Edit, find “Cra”, tap {icon}" = "Нажмите «Изменить», найдите Cra и нажмите {icon}";
+"Tap Edit, find “Via”, tap {icon}" = "Нажмите «Изменить», найдите Via и нажмите {icon}";
 "Show share menu" = "Открыть меню «Поделиться»";
 "Shared page" = "Страница, которой поделились";
 "Send Tabs to Your Mac" = "Отправлять вкладки на Mac";
@@ -2753,7 +2753,7 @@
 "Suggestions" = "Предложения";
 "Row type" = "Тип строки";
 "Saved" = "Сохранено";
-"In Cra on your Mac, open Settings and, on its first tab (the one with your name), turn on %@. Your Spaces come over through iCloud. Sign in to iCloud on this iPhone too." = "Откройте настройки Cra на Mac и включите «%@» на первой вкладке с вашим именем. Пространства перенесутся через iCloud. Войдите в iCloud и на этом iPhone.";
+"In Via on your Mac, open Settings and, on its first tab (the one with your name), turn on %@. Your Spaces come over through iCloud. Sign in to iCloud on this iPhone too." = "Откройте настройки Via на Mac и включите «%@» на первой вкладке с вашим именем. Пространства перенесутся через iCloud. Войдите в iCloud и на этом iPhone.";
 
 /* iPhone · Страница, меню и ссылки */
 "Open this page in “%@”?" = "Открыть эту страницу в приложении «%@»?";
@@ -2802,8 +2802,8 @@
 "TIP" = "СОВЕТ";
 "Did it fix the issue?" = "Помогло?";
 "Blockers disabled for %@" = "Блокировка для %@ отключена";
-"Cra couldn’t read the list." = "Не удалось прочитать список.";
-"Cra found no rules it can use in this list." = "В этом списке нет правил, которые поддерживает Cra.";
+"Via couldn’t read the list." = "Не удалось прочитать список.";
+"Via found no rules it can use in this list." = "В этом списке нет правил, которые поддерживает Via.";
 "Yes" = "Да";
 "Block Ads" = "Блокировать рекламу";
 "Block Cookie Banners" = "Скрывать баннеры о файлах cookie";
@@ -2820,7 +2820,7 @@
 "Block Lists" = "Списки блокировки";
 "Default Site Settings" = "Настройки сайтов по умолчанию";
 "Add List" = "Добавить список";
-"Add a list to block more, like ads in your country. Cra uses hosts files, domain lists and Adblock Plus lists such as EasyList, with their path and element-hiding rules, where Block Ads is on, and fetches each list again every day. Rules the iPhone’s blocker can’t run, like scriptlets, are left out and counted." = "Добавьте список, например для блокировки рекламы в вашей стране. На сайтах, где включена блокировка рекламы, Cra применяет файлы hosts, списки доменов и списки Adblock Plus, такие как EasyList. Поддерживаются правила для путей в URL и скрытия элементов. Списки обновляются ежедневно. Cra пропускает и подсчитывает правила, которые не поддерживает блокировщик iPhone, например скриптлеты.";
+"Add a list to block more, like ads in your country. Via uses hosts files, domain lists and Adblock Plus lists such as EasyList, with their path and element-hiding rules, where Block Ads is on, and fetches each list again every day. Rules the iPhone’s blocker can’t run, like scriptlets, are left out and counted." = "Добавьте список, например для блокировки рекламы в вашей стране. На сайтах, где включена блокировка рекламы, Via применяет файлы hosts, списки доменов и списки Adblock Plus, такие как EasyList. Поддерживаются правила для путей в URL и скрытия элементов. Списки обновляются ежедневно. Via пропускает и подсчитывает правила, которые не поддерживает блокировщик iPhone, например скриптлеты.";
 "Add Block List" = "Добавить список блокировки";
 "The address of a hosts file, a list of domains or an Adblock Plus list." = "Адрес файла hosts, списка доменов или списка Adblock Plus.";
 "That isn’t a list address" = "Некорректный адрес списка";
@@ -2847,7 +2847,7 @@
 "will tiktok be banned" = "запретят ли TikTok";
 "This page has too little text to summarize." = "На странице слишком мало текста для краткого пересказа.";
 "Apple Intelligence couldn't summarize this page." = "Apple Intelligence не удалось составить краткий пересказ страницы.";
-"Summarized for you by Cra" = "Краткий пересказ от Cra";
+"Summarized for you by Via" = "Краткий пересказ от Via";
 "Open Settings" = "Открыть настройки";
 "Summarizing for you..." = "Готовим краткий пересказ…";
 "Clear text" = "Очистить текст";
@@ -2862,7 +2862,7 @@
 "From Anywhere" = "Из любой части экрана";
 "From Edges" = "От краёв";
 "Native App" = "В приложении";
-"Set Cra as Default Browser" = "Сделать Cra браузером по умолчанию";
+"Set Via as Default Browser" = "Сделать Via браузером по умолчанию";
 "Change App Icon" = "Изменить значок приложения";
 "Add to Home Screen" = "На экран «Домой»";
 "Kagi Session Link" = "Ссылка на сеанс Kagi";
@@ -2878,13 +2878,13 @@
 "Open App Links in..." = "Где открывать ссылки, для которых есть приложение";
 "Share your open tab URLs" = "Поделиться адресами открытых вкладок";
 "Contact the Team" = "Связаться с командой";
-"Show Onboarding" = "Повторить знакомство с Cra";
+"Show Onboarding" = "Повторить знакомство с Via";
 "Privacy Policy" = "Политика конфиденциальности";
 "Open Source Licenses" = "Лицензии открытого исходного кода";
 "Custom Search Engine" = "Своя поисковая система";
 "The search page's address with %%s where the search goes, such as https://search.brave.com/search?q=%%s" = "Адрес страницы поиска с %%s вместо запроса, например https://search.brave.com/search?q=%%s";
 "Paste the private session link from kagi.com ▸ Settings ▸ Account. Kagi searches then come back signed in." = "На сайте kagi.com откройте Settings → Account и вставьте сюда ссылку на приватный сеанс. Тогда поиск в Kagi будет идти через ваш аккаунт.";
-"Cra is open source under the MIT License, © 2026 Victor Kildahl. Its code is at github.com/crabrowser/cra." = "Cra — браузер с открытым исходным кодом под лицензией MIT. © 2026 Victor Kildahl. Исходный код доступен на github.com/crabrowser/cra.";
+"Via is open source under the MIT License, © 2026 Victor Kildahl. Its code is at github.com/crabrowser/cra." = "Via — браузер с открытым исходным кодом под лицензией MIT. © 2026 Victor Kildahl. Исходный код доступен на github.com/crabrowser/cra.";
 
 /* Общие кнопки, действия и состояния */
 "Next" = "Далее";

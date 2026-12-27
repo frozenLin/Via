@@ -80,7 +80,7 @@ enum AppLinkPrompt {
             let name = app.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? "?"
             CraLog.note("command bar opens \(name) for \(scheme)")
             if let target { handOver(target, original: url) }
-        case .search: CraLog.note("command bar: no app opens \(scheme)\(app.map(isCra) == true ? " but Cra" : ""), searched")
+        case .search: CraLog.note("command bar: no app opens \(scheme)\(app.map(isCra) == true ? " but Via" : ""), searched")
         case .refuse: CraLog.note("command bar can't open \(scheme) (refused)")
         }
         return typed

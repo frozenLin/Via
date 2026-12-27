@@ -122,7 +122,7 @@ public enum OldTabsCard {
         /// It shows from 10 tabs, so the count is never one; the plural form is there for a language that counts
         /// differently (resources/l10n/en.lproj/Localizable.stringsdict).
         public var title: String { L10n.plural("%lld tabs haven’t been touched in a while", one: "%lld tab hasn’t been touched in a while", tabs.count) }
-        public static var message: String { L10n.tr("Cra can archive them for you. You can always reopen them from the Archive menu.") }
+        public static var message: String { L10n.tr("Via can archive them for you. You can always reopen them from the Archive menu.") }
     }
 
     /// The card for one Space, or nil. `today` is the Space's Today tabs (asked for only when the card may show), and a tab

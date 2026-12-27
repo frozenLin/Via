@@ -103,7 +103,7 @@ struct SharedExtensionsFollowUpTests {
             ExtensionsLayout.Item(id: "folder", name: "My unpacked", installedByChrome: false, profiles: nil),
         ]
         let sections = ExtensionsLayout.sections(items: items, shares: shares, allProfiles: all, names: names)
-        #expect(sections.map(\.title) == ["Shared across Profiles", "Personal", "Work", "Added to Cra"], "Hobbies has none of its own")
+        #expect(sections.map(\.title) == ["Shared across Profiles", "Personal", "Work", "Added to Via"], "Hobbies has none of its own")
         #expect(sections[0].rows == [.init(id: translate, profile: nil)])
         #expect(sections[1].rows == [.init(id: bitwarden, profile: "Default")])
         #expect(sections[2].rows == [.init(id: bitwarden, profile: "Profile W")])

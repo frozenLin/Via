@@ -143,7 +143,7 @@ struct BuiltInBoostsTests {
         let page = try store(["Add to Chrome", "Remove from Chrome"])
         page.evaluateScript(webStore.js)
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
-        #expect(page.evaluateScript("spans.map(s => s.textContent).join('|')").toString() == "Add to Cra|Remove from Cra")
+        #expect(page.evaluateScript("spans.map(s => s.textContent).join('|')").toString() == "Add to Via|Remove from Via")
         #expect(page.evaluateScript("removed.join('|')").toString().contains("switch dialog"))
         #expect(page.evaluateScript("removed.join('|')").toString().contains("info banner"))
         // Run again on the same document (a redirect restyles it): one watcher on the page, as in Arc.
@@ -157,9 +157,9 @@ struct BuiltInBoostsTests {
         let page = try store(["Add to Chrome"])
         page.evaluateScript(webStore.js)
         page.evaluateScript("var added = addButton('Add to Chrome')")
-        #expect(page.evaluateScript("added.textContent").toString() == "Add to Cra")
+        #expect(page.evaluateScript("added.textContent").toString() == "Add to Via")
         page.evaluateScript("retype(added, 'Add to Chrome')")
-        #expect(page.evaluateScript("added.textContent").toString() == "Add to Cra")
+        #expect(page.evaluateScript("added.textContent").toString() == "Add to Via")
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
     }
 
@@ -168,7 +168,7 @@ struct BuiltInBoostsTests {
         let page = try store(["Add to Chrome"])
         page.evaluateScript(webStore.js)
         page.evaluateScript("retype(spans[0], 'Add to Chrome')")
-        #expect(page.evaluateScript("spans[0].textContent").toString() == "Add to Cra")
+        #expect(page.evaluateScript("spans[0].textContent").toString() == "Add to Via")
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
     }
 
@@ -180,7 +180,7 @@ struct BuiltInBoostsTests {
         let page = try store(["Add to Chrome"])
         page.evaluateScript(webStore.js)
         page.evaluateScript("replaceText(spans[0], 'Add to Chrome')")
-        #expect(page.evaluateScript("spans[0].textContent").toString() == "Add to Cra")
+        #expect(page.evaluateScript("spans[0].textContent").toString() == "Add to Via")
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
     }
     #endif

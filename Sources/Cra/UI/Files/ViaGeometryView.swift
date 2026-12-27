@@ -39,8 +39,8 @@ final class ViaGeometryView: SCNView {
         antialiasingMode = .multisampling4X
         rendersContinuously = false
         backgroundColor = NSColor.windowBackgroundColor
-        toolTip = "拖动旋转 · 滚动或捏合缩放 · 双击还原"
-        setAccessibilityLabel(geometry.isCloud ? "三维点云" : "三维网格")
+        toolTip = L10n.via("Drag to rotate · Scroll or pinch to zoom · Double-click to reset", "拖动旋转 · 滚动或捏合缩放 · 双击还原")
+        setAccessibilityLabel(geometry.isCloud ? L10n.via("3D point cloud", "三维点云") : L10n.via("3D mesh", "三维网格"))
         updateCamera()
     }
 

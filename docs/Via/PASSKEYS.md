@@ -28,4 +28,4 @@ python3 -IB scripts/via-passkey-tests.py
 
 脚本仅对本机 localhost 上的临时站点启用 [Chromium 虚拟认证器](https://developer.chrome.com/docs/devtools/webauthn)。检查可发现凭据注册、取消时无凭据提交和再次登录。服务端验证来源、挑战、签名、用户验证结果及账号绑定。关掉测试进程后，临时资料目录随之清理。
 
-本测试不申请系统通行密钥权限。实际的 iCloud 钥匙串、Touch ID、外部安全密钥及手机跨设备验证仍需在相应设备上由本人验收。
+本测试不申请系统通行密钥权限。实际的 iCloud 钥匙串、Touch ID、外部安全密钥及手机辅助验证仍需在相应设备上由本人验收。

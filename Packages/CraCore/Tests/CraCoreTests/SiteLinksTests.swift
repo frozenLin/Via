@@ -27,25 +27,22 @@ struct SiteLinksTests {
     }
 }
 
-/// Help's links, in their order: the Cra Discord joins them after Report an Issue….
+/// Via ships its own support destinations. Release notes still use the command bar action.
 struct HelpMenuLinksTests {
     @Test func listsTheLinksInOrderWithReleaseNotesAsACommand() {
         #expect(HelpMenuLinks.all.map(\.title)
-            == ["Cra Help", "Release Notes", "Report an Issue…", "Join the Cra Discord…", "Star Cra on GitHub",
-               "Support Cra…"])
+            == ["Via Help", "Release Notes", "Report an Issue…", "Via on GitHub"])
         #expect(HelpMenuLinks.all.first { $0.title == "Release Notes" }?.url == nil)
     }
 
-    @Test func discordOpensTheServersPermanentInvite() {
-        #expect(HelpMenuLinks.discord == "https://discord.gg/nQMSBTgFRy")
-        #expect(HelpMenuLinks.all.first { $0.title == "Join the Cra Discord…" }?.url == HelpMenuLinks.discord)
+    @Test func onlyOpensViaDestinations() {
+        #expect(HelpMenuLinks.all.compactMap(\.url) == [
+            "https://github.com/frozenLin/Via#readme", "https://github.com/frozenLin/Via/issues",
+            "https://github.com/frozenLin/Via",
+        ])
     }
 
-    @Test func siteLinksCarryTheHelpMenuTagAndOthersDont() {
-        let urls = HelpMenuLinks.all.compactMap(\.url)
-        #expect(urls.contains("https://crabrowser.app/help?utm_source=cra-app&utm_campaign=help-menu"))
-        #expect(urls.contains("https://crabrowser.app/support?utm_source=cra-app&utm_campaign=help-menu"))
-        #expect(urls.contains("https://crabrowser.app/go/star?utm_source=cra-app&utm_campaign=help-menu"))
-        #expect(urls.contains("https://github.com/crabrowser/cra/issues"))
+    @Test func helpLinksHaveNoTracking() {
+        #expect(HelpMenuLinks.all.compactMap(\.url).allSatisfy { !$0.contains("utm_") })
     }
 }

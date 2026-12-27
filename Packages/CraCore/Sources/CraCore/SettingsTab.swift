@@ -23,15 +23,15 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     /// The tab Settings opens on, as Arc's always opens on its first.
     public static var first: SettingsTab { allCases[0] }
 
-    /// The tab's name with no user name to go on: the first tab is "Cra" then.
+    /// Via uses this title for its local data tab, including search breadcrumbs.
     public var title: String { title(fullName: "") }
 
     /// The tab's name. The first is the user's first name, as Arc names its Account tab after the member
     /// (Victor, 12 Nov 2026), from `AppSettings.memberFullName`: the card's chosen name, else macOS's;
-    /// "Cra" when there is none.
+    /// "Via" when there is none.
     public func title(fullName: String) -> String {
         switch self {
-        case .sync: return fullName.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "Cra"
+        case .sync: return fullName.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "Via"
         case .general: return L10n.tr("General")
         case .profiles: return L10n.tr("Profiles")
         case .design: return L10n.tr("Design")

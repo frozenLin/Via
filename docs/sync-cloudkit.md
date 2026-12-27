@@ -1,4 +1,13 @@
-# Sync through CloudKit
+# Local data and recovery in Via
+
+Via keeps profiles on this Mac. Use the [backup and recovery guide](Via/RECOVERY.md) for encrypted snapshots and restoration prerequisites.
+
+The design record below belongs to the upstream project. Its settings and deployment instructions do not apply to Via.
+
+<details>
+<summary>Archived upstream design record for issue #1670</summary>
+
+The [upstream settings format](../Packages/CraCore/Sources/CraCore/SettingsSync.swift) included filter subscription addresses and personal rules.
 
 Settings ▸ General ▸ Sync's "Sync with iCloud" goes through Cra's iCloud Documents container
 (`iCloud.dk.kildahl.cra`). That container is iCloud Drive: a Mac whose MDM profile turns iCloud
@@ -317,3 +326,5 @@ On developer.apple.com, as the Account Holder:
    ID builds use Production (`icloud-container-environment`), which saves only deployed types.
 5. For the iPhone later: the same Push Notifications capability on the iOS App ID's profile, and
    CloudKit in `iOS/Support/Cra.entitlements`.
+
+</details>

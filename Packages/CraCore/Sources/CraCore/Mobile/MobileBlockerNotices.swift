@@ -13,10 +13,10 @@ public enum MobileBlockerNotices {
         blocked > 0 && !alreadyShown && !isIncognito
     }
 
-    /// "Cra just blocked 14 trackers": the text, and the number Arc Search draws in blue.
+    /// "Via just blocked 14 trackers": the text, and the number Arc Search draws in blue.
     public static func tipTitle(_ count: Int) -> (text: String, number: String) {
         let number = String(max(count, 0))
-        return (L10n.plural("Cra just blocked %lld trackers", one: "Cra just blocked %lld tracker", max(count, 0)), number)
+        return (L10n.plural("Via just blocked %lld trackers", one: "Via just blocked %lld tracker", max(count, 0)), number)
     }
 
     /// Before and after the ⌃ glyph (drawn as the bar's chevron).

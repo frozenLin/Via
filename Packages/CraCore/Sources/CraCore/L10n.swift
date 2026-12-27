@@ -30,6 +30,11 @@ public enum L10n {
     /// The language Cra's text is in: "en", a language code, or `L10nCatalog.pseudoLanguage`.
     public static var language: String { catalog.language }
 
+    /// Product-specific copy outside the shared catalog. Evaluate only the selected language.
+    public static func via(_ english: @autoclosure () -> String, _ chinese: @autoclosure () -> String) -> String {
+        language.hasPrefix("zh") ? chinese() : english()
+    }
+
     /// Makes `catalog` the one every lookup reads (at launch, before any window).
     public static func install(_ catalog: L10nCatalog) {
         box.lock.lock()

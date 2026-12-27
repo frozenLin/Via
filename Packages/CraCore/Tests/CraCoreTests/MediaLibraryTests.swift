@@ -139,7 +139,7 @@ struct MediaLibraryTests {
     /// Arc's menu on a media pick, in its order and groups.
     @Test func arcsMenu() {
         #expect(MediaLibrary.Action.allCases.map { $0.title(isVideo: false) }
-                == ["Copy Image", "Send via iMessage", "AirDrop", "Show in Finder", "Hide from Cra"])
+                == ["Copy Image", "Send via iMessage", "AirDrop", "Show in Finder", "Hide from Via"])
         #expect(MediaLibrary.Action.allCases.filter(\.startsGroup) == [.sendMessage, .showInFinder, .hide])
         #expect(MediaLibrary.isVideo("/x/clip.MOV"))
     }
@@ -158,7 +158,7 @@ struct MediaLibraryTests {
     /// whatever was ticked before, and the other folders stay as they were.
     @Test(.bug("https://github.com/crabrowser/cra/issues/2154"))
     func aCaptureSavedToTheLibraryShowsInMedia() throws {
-        #expect(MediaLibrary.Folder.allCases.map(\.title) == ["Documents", "Desktop", "Screenshots", "Cra Captures", "Downloads"])
+        #expect(MediaLibrary.Folder.allCases.map(\.title) == ["Documents", "Desktop", "Screenshots", "Via Captures", "Downloads"])
         #expect(MediaLibrary.showingCaptures([.downloads]) == [.downloads, .captures])
         #expect(MediaLibrary.showingCaptures([.captures, .desktop]) == [.captures, .desktop])
         // A list saved before there were captures keeps what it had, until one is saved.

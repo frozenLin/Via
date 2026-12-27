@@ -1,3 +1,10 @@
+# Via governance
+
+The maintainers of [Via](https://github.com/frozenLin/Via) review changes through pull requests to the protected `main` branch. See [Contributing](CONTRIBUTING.md) for tests and [Security](SECURITY.md) for private vulnerability reports. Signed releases for Apple silicon are published on [GitHub Releases](https://github.com/frozenLin/Via/releases).
+
+<details>
+<summary>Upstream project history · separate governance and release process</summary>
+
 # Governance
 
 Cra is an independent open-source project with no company or investors behind it.
@@ -42,3 +49,5 @@ Cra's roadmap. Nothing paid for goes inside the app.
 
 The code is MIT-licensed and everything needed to build Cra, including the engine, is in
 this repository and its releases, so anyone can fork and continue it.
+
+</details>

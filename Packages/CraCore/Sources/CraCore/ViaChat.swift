@@ -72,6 +72,13 @@ extension ViaChat {
         }
 
         private static let defaults = [
+            Item(title: "Summarize", prompt: "Summarize the last answer in three bullet points, one sentence each."),
+            Item(title: "Translate to Chinese", prompt: "Translate the last answer into Simplified Chinese. Preserve formatting and code."),
+            Item(title: "Translate to English", prompt: "Translate the last answer into English. Preserve formatting and code."),
+            Item(title: "Give an example", prompt: "Illustrate the last answer with one concrete example and explain it step by step."),
+            Item(title: "Rewrite", prompt: "Make the last answer clearer and shorter. Keep its meaning and key details.")
+        ]
+        private static let chineseDefaults = [
             Item(title: "提炼要点", prompt: "请把上一个回答提炼成三条要点，每条一句话。"),
             Item(title: "翻译为中文", prompt: "请把上一个回答翻译成简体中文，保留原有格式和代码。"),
             Item(title: "翻译为英文", prompt: "请把上一个回答翻译成英文，保留原有格式和代码。"),
@@ -79,8 +86,10 @@ extension ViaChat {
             Item(title: "改写", prompt: "请将上一个回答改写得更简洁自然，保留原意和关键细节。")
         ]
         public static let customStart = defaults.count
-        public private(set) var items = defaults
-        public init() {}
+        public private(set) var items: [Item]
+        public init(chinese: Bool = false) {
+            items = chinese ? Self.chineseDefaults : Self.defaults
+        }
 
         public func canSave(_ draft: String) -> Bool {
             guard items.count < Self.customStart + 8, let prompt = ViaChat.validated(draft) else { return false }

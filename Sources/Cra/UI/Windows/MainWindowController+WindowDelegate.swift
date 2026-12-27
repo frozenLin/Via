@@ -156,7 +156,7 @@ extension MainWindowController {
         let click = NSApp.currentEvent.map { [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains($0.type) && !commandPanel.owns($0) } ?? false
         let open = Date().timeIntervalSince(commandBarOpenedAt)
         CraLog.note(String(format: "command bar lost the keys %.2f s after opening%@%@ (key window: %@)", open, click ? " to a click" : "",
-                           NSApp.isActive ? "" : ", Cra not active", NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none"))
+                           NSApp.isActive ? "" : ", Via not active", NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none"))
         if CommandBarClosing.takesKeysBack(secondsOpen: open, byClick: click) {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.commandBar.isOpen else { return }
@@ -674,7 +674,7 @@ extension MainWindowController {
             CraLog.note("cover window: hiding Cra, \(NSApp.isActive ? "active" : "not active"), this window \(window.isKeyWindow ? "key" : "not key")")
             NSApp.hide(nil)
             // AppKit hides the app after this returns: said once it has, for the scenario.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { CraLog.note("cover window: Cra \(NSApp.isHidden ? "hidden" : "not hidden")") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { CraLog.note("cover window: Via \(NSApp.isHidden ? "hidden" : "not hidden")") }
         default:
             if NSApp.isHidden { NSApp.unhide(nil) }
             if window.isMiniaturized { window.deminiaturize(nil) }

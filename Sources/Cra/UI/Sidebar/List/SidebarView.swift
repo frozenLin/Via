@@ -1566,10 +1566,16 @@ private extension SidebarTopBarView {
         return NSColor(hex: palette.chip.map { ViaPalette.chips[$0] } ?? palette.start)
     }
 
+    private func profileContext(_ tab: UUID, _ profile: UUID?) -> String {
+        let page = store.profileName(store.profileID(item: tab))
+        let next = store.profileName(profile)
+        return L10n.via("This page · \(page)   New tabs · \(next)", "此页面 · \(page)   新标签 · \(next)")
+    }
+
     func profileButton(active: Bool) -> SidebarGlyphButton {
         let available = canSwitchViaSpace
         let profile = available ? store.focusedSpace(window: ui.windowID).profileID : nil
-        var label = available ? "切换空间 · " + store.profileName(profile) + "（右键切换 Profile）" : L10n.tr("Manage Spaces")
+        var label = available ? L10n.via("Switch Spaces · \(store.profileName(profile)) (right-click to switch Profiles)", "切换空间 · \(store.profileName(profile))（右键切换 Profile）") : L10n.tr("Manage Spaces")
         let symbol = available ? "person.crop.circle.fill" : (ui.isIncognito ? "eye.slash" : "person.fill")
         let tint = available ? profileColor(profile).blended(withFraction: colors.isDark ? 0.48 : 0.25,
                                                             of: colors.isDark ? .white : .black) : nil
@@ -1578,7 +1584,7 @@ private extension SidebarTopBarView {
             let name = store.profileDirectoryName(space: store.focusedSpaceID(window: ui.windowID))
             photo = portrait.image(for: profile, directory: name, ring: tint ?? .labelColor)
             if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != profile {
-                label = "此页面 · " + store.profileName(store.profileID(item: tab)) + "，新标签 · " + store.profileName(profile)
+                label = profileContext(tab, profile)
             } else if let identity = portrait.identity {
                 label += " · " + identity.label
             }
@@ -1594,7 +1600,7 @@ private extension SidebarTopBarView {
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.isFlipped ? button.bounds.maxY : 0), in: button)
         }
         if ViaBuild.enabled {
-            control.exposeAsButton(available ? label : "当前窗口不可切换空间")
+            control.exposeAsButton(available ? label : L10n.via("You can’t switch Spaces in this window", "当前窗口不可切换空间"))
             control.tint = tint
             if available {
                 control.secondaryAction = { [weak self] view in
@@ -1614,9 +1620,9 @@ private extension SidebarTopBarView {
         let menu = NSMenu()
         menu.autoenablesItems = false
         if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != current {
-            menu.addItem(.sectionHeader(title: "此页面仍使用 " + store.profileName(store.profileID(item: tab))))
+            menu.addItem(.sectionHeader(title: L10n.via("This page still uses ", "此页面仍使用 ") + store.profileName(store.profileID(item: tab))))
         }
-        menu.addItem(.sectionHeader(title: "新标签使用所选 Profile 的登录，已打开的页面保留原登录"))
+        menu.addItem(.sectionHeader(title: L10n.via("This Profile applies to new tabs. Open pages keep their sign-ins.", "新标签使用所选 Profile 的登录，已打开的页面保留原登录")))
         let ids: [UUID?] = [nil] + store.profiles.map(\.id)
         let titles = ViaSpaceMenu.labels(ids.map { SpaceMenuTitle.plain(store.profileName($0)).title })
         func valid(_ bar: SidebarTopBarView) -> Bool {
@@ -1628,14 +1634,14 @@ private extension SidebarTopBarView {
             let item = MenuItems.add(menu, titles[index], enabled: id != current, on: id == current) { [weak self] in
                 guard let self, valid(self) else { return }
                 store.setProfile(id, forSpace: space.id)
-                actions.showToast("新标签使用「\(store.profileName(id))」，已打开的页面保留原登录")
+                actions.showToast(L10n.via("New tabs use “\(store.profileName(id))”. Open pages keep their sign-ins.", "新标签使用「\(store.profileName(id))」，已打开的页面保留原登录"))
             }
             item.tag = index + 1
             if let photo = ViaProfilePortrait.menuPhoto(id) {
                 item.setVisibleImage(ViaProfilePortrait.badge(photo, ring: profileColor(id)))
             }
             if let account = ViaProfilePortrait.bound(id) {
-                item.title += " · Google 入口 " + account.label
+                item.title += L10n.via(" · Google shortcut · ", " · Google 入口 ") + account.label
             }
         }
         if includeAccounts {
@@ -1643,11 +1649,11 @@ private extension SidebarTopBarView {
             googleItems(menu, space: space.id, profile: current)
         }
         menu.addItem(.separator())
-        MenuItems.add(menu, "新建独立 Profile…") { [weak self] in
+        MenuItems.add(menu, L10n.via("New Separate Profile…", "新建独立 Profile…")) { [weak self] in
             guard let self, valid(self) else { return }
             actions.newProfile(space.id)
         }
-        MenuItems.add(menu, "选择本机头像…", enabled: ViaGoogleAccounts.primary(current) == nil) { [weak self] in
+        MenuItems.add(menu, L10n.via("Choose Photo from This Mac…", "选择本机头像…"), enabled: ViaGoogleAccounts.primary(current) == nil) { [weak self] in
             guard let self, valid(self) else { return }
             ViaProfilePortrait.choose(for: current) { valid(self) }
             portrait.invalidate()
@@ -1655,7 +1661,7 @@ private extension SidebarTopBarView {
         }
         let file = AppPaths.viaPortrait(current)
         if FileManager.default.fileExists(atPath: file.path) {
-            MenuItems.add(menu, "恢复自动头像") { [weak self] in
+            MenuItems.add(menu, L10n.via("Use Automatic Photo", "恢复自动头像")) { [weak self] in
                 guard let self, valid(self) else { return }
                 if unlink(file.path) != 0 { NSSound.beep() }
                 portrait.invalidate()
@@ -1672,7 +1678,7 @@ private extension SidebarTopBarView {
                 && bar.store.space(space)?.profileID == profile
         }
         let bound = ViaProfilePortrait.bound(profile)
-        if let bound { menu.addItem(.sectionHeader(title: "主 Google 账号 · " + bound.label)) }
+        if let bound { menu.addItem(.sectionHeader(title: L10n.via("Primary Google account · ", "主 Google 账号 · ") + bound.label)) }
         let accounts = ViaGoogleAccounts.choices(store)
         let selected = ViaGoogleAccounts.primary(profile)
         if !accounts.isEmpty {
@@ -1692,40 +1698,43 @@ private extension SidebarTopBarView {
                 item.submenu = sub
                 menu.addItem(item)
             }
-            add("切换主 Google 账号", prefix: "viaPrimary", markPrimary: true) { bar, choice in
+            add(L10n.via("Change Primary Google Account", "切换主 Google 账号"), prefix: "viaPrimary", markPrimary: true) { bar, choice in
                 if ViaGoogleAccounts.select(choice.id, for: profile, in: bar.store) {
                     bar.sync()
-                    bar.actions.showToast("已更换主账号头像和入口，网页登录保持不变")
+                    bar.actions.showToast(L10n.via("Primary photo and shortcut updated. Your sign-ins are unchanged.", "已更换主账号头像和入口，网页登录保持不变"))
                 }
             }
-            add("在原 Profile 打开 Google", prefix: "viaOwner") { bar, choice in
+            add(L10n.via("Open Google in Original Profile", "在原 Profile 打开 Google"), prefix: "viaOwner") { bar, choice in
                 bar.actions.openGoogleShortcut(choice.id, nil)
             }
             if let page = actions.portraitPage(), let site = ViaGoogleDirectory.home(page.browser.currentURL) {
                 let navigation = page.navigationRevision
-                add("在原 Profile 打开本站首页", prefix: "viaHome") { [weak page] bar, choice in
+                add(L10n.via("Open Site Home in Original Profile", "在原 Profile 打开本站首页"), prefix: "viaHome") { [weak page] bar, choice in
                     guard let page, page === bar.actions.portraitPage(), page.navigationRevision == navigation else { return }
                     bar.actions.openGoogleShortcut(choice.id, site)
                 }
             }
-            add("从本机移除账号入口…", prefix: "viaForget") { bar, choice in
+            add(L10n.via("Remove Account Shortcut from This Mac…", "从本机移除账号入口…"), prefix: "viaForget") { bar, choice in
                 let alert = NSAlert()
-                alert.messageText = "移除「" + choice.title + "」？"
-                alert.informativeText = "所有使用此入口的 Profile 都会解除绑定。网站仍保留登录。"
-                alert.addButton(withTitle: "移除入口")
-                alert.addButton(withTitle: "取消")
+                alert.messageText = L10n.via("Remove “\(choice.title)”?", "移除「\(choice.title)」？")
+                alert.informativeText = L10n.via("All Profiles using this shortcut will be unlinked. You’ll stay signed in on websites.", "所有使用此入口的 Profile 都会解除绑定。网站仍保留登录。")
+                alert.addButton(withTitle: L10n.via("Remove Shortcut", "移除入口"))
+                alert.addButton(withTitle: L10n.tr("Cancel"))
                 guard ViaBuild.quietTest || alert.runModal() == .alertFirstButtonReturn,
                       valid(bar), ViaGoogleAccounts.choices(bar.store).contains(choice) else { return }
                 ViaGoogleAccounts.forget(choice.id, in: bar.store)
                 bar.sync()
             }
         }
-        MenuItems.add(menu, "登录或切换 Google 账号…") { [weak self] in
+        MenuItems.add(menu, L10n.via("Sign In or Switch Google Accounts…", "登录或切换 Google 账号…")) { [weak self] in
             guard let self, valid(self) else { return }
             actions.googleAccount()
         }
         let available = !ui.isLoading && ViaProfilePortrait.eligible(actions.portraitPage())
-        MenuItems.add(menu, bound == nil ? "使用当前 Google 账号…" : "保存当前账号或更新头像…", enabled: available) { [weak self] in
+        let saveTitle = bound == nil
+            ? L10n.via("Use Current Google Account…", "使用当前 Google 账号…")
+            : L10n.via("Save Current Account or Update Photo…", "保存当前账号或更新头像…")
+        MenuItems.add(menu, saveTitle, enabled: available) { [weak self] in
             guard let self, valid(self), let rt = actions.portraitPage() else { return }
             let navigation = rt.navigationRevision
             portrait.observe(rt, folder: store.profileDirectoryName(space: space), current: actions.portraitPage,
@@ -1746,12 +1755,12 @@ private extension SidebarTopBarView {
                     sync()
                 }
             }
-            let item = NSMenuItem(title: "导入 Google 账号标识…", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L10n.via("Import Google Account Details…", "导入 Google 账号标识…"), action: nil, keyEquivalent: "")
             item.submenu = imports
             menu.addItem(item)
         }
         if bound != nil {
-            let remove = MenuItems.add(menu, "解除主账号标识（不退出网站）") { [weak self] in
+            let remove = MenuItems.add(menu, L10n.via("Unlink Primary Account and Stay Signed In", "解除主账号标识（不退出网站）")) { [weak self] in
                 guard let self, valid(self), ViaProfilePortrait.bound(profile) == bound else { return }
                 guard ViaGoogleAccounts.select(nil, for: profile, in: store) else { return }
                 portrait.invalidate()
@@ -1767,7 +1776,7 @@ private extension SidebarTopBarView {
         menu.autoenablesItems = false
         let active = store.focusedSpace(window: ui.windowID).profileID
         if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != active {
-            let label = "此页面 · " + store.profileName(store.profileID(item: tab)) + "   新标签 · " + store.profileName(active)
+            let label = profileContext(tab, active)
             menu.addItem(.sectionHeader(title: label))
         }
         let groups = ViaSpaceMenu.groups(spaces: store.orderedSpaces, profiles: store.profiles)
@@ -1802,14 +1811,14 @@ private extension SidebarTopBarView {
                     profile: store.focusedSpace(window: ui.windowID).profileID)
         menu.addItem(.separator())
         if let profiles = viaProfileMenu(includeAccounts: false) {
-            let title = "当前空间使用的 Profile"
+            let title = L10n.via("Profile for This Space", "当前空间使用的 Profile")
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.submenu = profiles
             menu.addItem(item)
         }
-        MenuItems.add(menu, action: "newSpace", title: "新建空间…") { [weak self] in self?.actions.newSpace() }
-        MenuItems.add(menu, action: "manageSpaces", title: "管理空间…") { [weak self] in self?.actions.manageSpaces() }
-        MenuItems.add(menu, "管理 Profile…") { (NSApp.delegate as? AppDelegate)?.showSettingsWindow(on: SettingsPlace(.profiles)) }
+        MenuItems.add(menu, action: "newSpace", title: L10n.tr("New Space…")) { [weak self] in self?.actions.newSpace() }
+        MenuItems.add(menu, action: "manageSpaces", title: L10n.tr("Manage Spaces…")) { [weak self] in self?.actions.manageSpaces() }
+        MenuItems.add(menu, L10n.via("Manage Profiles…", "管理 Profile…")) { (NSApp.delegate as? AppDelegate)?.showSettingsWindow(on: SettingsPlace(.profiles)) }
         return menu
     }
 }

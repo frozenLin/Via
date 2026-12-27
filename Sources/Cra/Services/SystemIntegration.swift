@@ -137,7 +137,8 @@ final class SystemIntegration {
         browserNotice = nil
         let changed = await requestBrowser(Bundle.main.bundleURL)
         if ViaBuild.distribution && !isDefaultBrowser {
-            browserNotice = "macOS 尚未把两种网页链接都交给这份 Via。可在「系统设置 → 桌面与程序坞 → 默认网页浏览器」中检查。"
+            browserNotice = L10n.via("Via is not the default for both link types. Check System Settings → Desktop & Dock → Default web browser.",
+                                     "macOS 尚未把两种网页链接都交给这份 Via。可在「系统设置 → 桌面与程序坞 → 默认网页浏览器」中检查。")
         }
         return changed && isDefaultBrowser
     }
@@ -171,9 +172,11 @@ final class SystemIntegration {
         newest.rest += 1
         assignedDocuments = Self.assignedTypes()
         let count = assignedDocuments.intersection(ids).count
-        documentNotice = "本次所选类型已有 \(count)/\(ids.count) 项由 Via 打开。"
+        documentNotice = L10n.via("Via opens \(count) of \(ids.count) selected file types.", "本次所选类型已有 \(count)/\(ids.count) 项由 Via 打开。")
         if count < ids.count {
-            documentNotice? += applied ? "当前系统未识别部分文件类型。" : "macOS 未确认更改，已停止后续请求。"
+            documentNotice? += applied
+                ? L10n.via(" macOS did not recognize some file types.", "当前系统未识别部分文件类型。")
+                : L10n.via(" macOS did not confirm the change. No further requests were made.", "macOS 未确认更改，已停止后续请求。")
         }
     }
 
@@ -184,7 +187,7 @@ final class SystemIntegration {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             if on && SMAppService.mainApp.status == .requiresApproval {
-                return L10n.tr("Allow Cra in System Settings ▸ General ▸ Login Items.")
+                return L10n.tr("Allow Via in System Settings ▸ General ▸ Login Items.")
             }
             return nil
         } catch {

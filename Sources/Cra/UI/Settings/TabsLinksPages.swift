@@ -88,7 +88,7 @@ struct BehaviorPage: View {
                 SettingsCardDivider()
                 // GitHub #1015, not in Arc: Arc's first click from behind another app only brings it forward (PageFirstClick).
                 SettingsToggleRow("Switch tabs from behind other apps",
-                                  detail: "One click on a tab brings Cra forward and opens it.",
+                                  detail: "One click on a tab brings Via forward and opens it.",
                                   isOn: $store.settings.switchTabsFromBehind)
                 SettingsCardDivider()
                 // Not in Arc (#1526): Arc 1.177's ⌃Tab lists every Space's recent tabs (TabSwitcherScope); this was Cra's ⌃Tab before.
@@ -119,13 +119,13 @@ struct BehaviorPage: View {
                                  })
                 SettingsCardDivider()
                 // Not in Arc (Zen's; asked on X, Victor 5 Dec 2026): Arc keeps each pinned tab where it was (PinnedLaunchReset).
-                SettingsToggleRow("Reset pinned tabs when Cra opens",
-                                  detail: "Pinned tabs start on their pinned page when Cra opens.",
+                SettingsToggleRow("Reset pinned tabs when Via opens",
+                                  detail: "Pinned tabs start on their pinned page when Via opens.",
                                   isOn: $store.settings.resetPinnedTabsOnLaunch)
                 SettingsCardDivider()
                 // Not in Arc (asked by a Zen user, GitHub #1283): Arc loads a pinned tab when it's first opened (PinnedLaunchLoad).
-                SettingsToggleRow("Load pinned tabs when Cra opens",
-                                  detail: "Pinned tabs load in the background when Cra opens.",
+                SettingsToggleRow("Load pinned tabs when Via opens",
+                                  detail: "Pinned tabs load in the background when Via opens.",
                                   isOn: $store.settings.loadPinnedTabsOnLaunch)
                 SettingsCardDivider()
                 // Not in Arc (GitHub #1560): Arc's renamed pinned tab keeps its name on every page (RenamedTabTitle).
@@ -137,7 +137,7 @@ struct BehaviorPage: View {
             SettingsHeader("Links").padding(.top, 20)
             SettingsCard {
                 SettingsCardRow {
-                    Text(L10n.tr("Choose where links open inside Cra.")).font(.system(size: 13))
+                    Text(L10n.tr("Choose where links open inside Via.")).font(.system(size: 13))
                         .help(routesDetail)
                 } trailing: {
                     Button(L10n.tr("Air Traffic Control…")) { showsAirTrafficControl = true }
@@ -157,7 +157,7 @@ struct BehaviorPage: View {
                 SettingsCardDivider()
                 SettingsCardRow {
                     Text(L10n.tr("Links to other sites in apps:")).font(.system(size: 13))
-                        .help(L10n.tr("A link you click in an installed app to another site opens in Cra, through Air Traffic Control, or stays in the app’s window."))
+                        .help(L10n.tr("A link you click in an installed app to another site opens in Via, through Air Traffic Control, or stays in the app’s window."))
                 } trailing: {
                     Picker(L10n.tr("Links to other sites in apps"), selection: $store.settings.appLinks) {
                         ForEach(WebAppLinkPolicy.allCases) { Text($0.label).tag($0) }

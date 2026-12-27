@@ -1,10 +1,8 @@
-# Performance recorder
+# Via performance recorder
 
-Cra records its own performance on the Mac it runs on (GitHub #91): main-thread stalls with
-what Cra did just before, CPU and memory per process, tab timings, and how the last session
-ended. Settings ▸ System ▸ Reports shows it; Help ▸ Export Diagnostics adds `perf.json` and the
-hang files to the zip. It is on by default in early releases, off with one switch, and nothing
-leaves the Mac unless the user exports it.
+Use **Settings → System → Reports** to review recorded stalls, CPU and memory use, tab timings and the end of the last session. **Help → Export Diagnostics** includes `perf.json` and hang reports in the archive. Review it before sharing.
+
+For energy settings and current test instructions, see [Performance and energy](Via/P12.md). Issue numbers and dated measurements below refer to upstream builds.
 
 ## Layers
 
@@ -43,38 +41,38 @@ the main queue waits; that wait can span several passes.
   (1 s or more) and `hangs` (2 s or more) count those, and `longestFreezeMs` is the longest.
 - `tracking` (a held menu, a drag), `modal` (an alert, a save panel) and `launch` (from the
   recorder's start until the run loop first sleeps: AppKit runs `applicationDidFinishLaunching`
-  before the loop's first pass) are loops Cra is in on purpose: their stalls are in
+  before the loop's first pass) are loops Via is in on purpose: their stalls are in
   `outsideFreezes`, not in the freeze counts. `longestPassMs` and `longestPassMode` are over every
   pass, the honest answer to "how long was the main thread blocked". Copy Summary and the pane
   show both.
 - Stacks: at 2 s the watchdog writes `hang-<session>-<n>.json` while the hang lasts, then runs
-  `/usr/bin/sample` on Cra for a second. No pass in the first real exports reached 2 s, so the
+  `/usr/bin/sample` on Via for a second. No pass in the first real exports reached 2 s, so the
   session's first pass that is still going at 1 s (`slowStackMs`) gets one `sample` too, kept in
   memory as `mainThread.slowPass` (no file: it is no hang). At most three `sample` runs a session
   in all. `sample` takes a second to attach, so a pass that ends soon after shows mostly the idle
   run loop; `endedMs` against `stalledMs` says how much of the sample saw the block.
 - Breadcrumbs are HitchMonitor's marks, cut before any `?`: swipes, page shown, page loads
-  starting and ending (`load-start`, `load-end`), extension popups, scripted commands, Cra
+  starting and ending (`load-start`, `load-end`), extension popups, scripted commands, Via
   becoming active or not (`app-active`, `app-inactive`), full screen (`fullscreen-enter`,
-  `fullscreen-exit`) and `diagnostics-export`. Every stall also says whether Cra was the active
+  `fullscreen-exit`) and `diagnostics-export`. Every stall also says whether Via was the active
   app and whether a window of it was on screen (`active`, `onScreen`).
-- Time: `session.startedAt` is when Cra started (the top of `main.swift`), cut to the second as
+- Time: `session.startedAt` is when Via started (the top of `main.swift`), cut to the second as
   the files keep dates, and every `at` (stalls, marks, events, hang files) is seconds since then
-  on the clock that counts the Mac's sleep, so `startedAt + at` lines up with `cra.log`. `uptimeSeconds` is on the
+  on the clock that counts the Mac's sleep, so `startedAt + at` lines up with `via.log`. `uptimeSeconds` is on the
   same clock and `asleepSeconds` says how much of it the Mac slept; pass durations use the clock
   that stops in sleep, so a sleep is never a stall.
 
 ## What is recorded
 
 Main-thread passes as a histogram, stalls with mode, breadcrumbs, the site on screen and
-whether Cra was active. Per process kind (browser, renderer, GPU, utility, other, from
+whether Via was active. Per process kind (browser, renderer, GPU, utility, other, from
 Chromium's `--type=` argument): CPU, memory footprint, disk reads and writes, wakeups (in the
 file only), and processes started and ended. The Mac: CPU, memory pressure, thermal state, Low
-Power Mode, free disk, and Cra's average CPU while nobody used the Mac (`idle`: 5-second samples
+Power Mode, free disk, and Via's average CPU while nobody used the Mac (`idle`: 5-second samples
 with no keyboard or mouse input for a minute). Tabs by state; tab sleeping's pages closed
 (`tabSlept`), pages refusing (`sleepRefusal`, once per page and reason, then `sleepRetry` for
 each ask after the back-off) and candidates passed over without being asked (`sleepSkip`:
-loading, DevTools, Picture in Picture…, once per page and reason; cra.log names the site); and
+loading, DevTools, Picture in Picture…, once per page and reason; via.log names the site); and
 timings for tab switch (without the page created for a tab that had none, which is page
 create), page create, page load, waking a slept tab and framing an extension's popup. In the visible page,
 read with the long tasks every 5 s and never in background tabs: long tasks, Chromium's long
@@ -93,8 +91,8 @@ text, an installation id. Incognito pages give counts only.
 
 ## Files
 
-`Application Support/Cra/Perf/`, written atomically (not through `JSONStore`, which copies a
-`.bak` on every save), and only by the Cra that owns the data folder:
+`~/Library/Application Support/Via/Perf/`, written atomically (not through `JSONStore`, which copies a
+`.bak` on every save), and only by the Via instance that owns the data folder:
 
 | File | When | Size |
 |---|---|---|
@@ -106,9 +104,9 @@ text, an installation id. Incognito pages give counts only.
 
 A `session.open` found at launch means that session ended without quitting (crash, force quit,
 `kill -9`, power loss). It is made only after `CraEngineRuntime.initialize` succeeds, so the
-"another Cra is running" and failed-start exits never leave one.
+exits due to an existing instance or a failed launch never leave one.
 
-## Measured (3 Nov 2026, M-series Mac)
+## Upstream measurements (3 Nov 2026, M-series Mac)
 
 | | Budget | Measured |
 |---|---|---|
@@ -144,7 +142,7 @@ real export. On `fifty-tabs` the 13.5 ms were: observer 6.7, process sample 5.1 
   with readable Swift and Objective-C symbols even after `strip` (e.g. `AppDelegate.handleInternalURL(_:)` → `usleep`).
   It takes about 2 s for a 1 s sample, so it runs on the watchdog thread after the hang file
   is written. A notarized Developer ID build still needs a check on the first release.
-- **Isolated-world long tasks**: a `PerformanceObserver` in Cra's isolated world receives the
+- **Isolated-world long tasks**: a `PerformanceObserver` in Via's isolated world receives the
   page's long tasks. Chromium reports none while a page is hidden, so a covered window counts
   nothing (test copies run with `--disable-backgrounding-occluded-windows`).
 - **Not done (phase 2)**: Chromium's histograms over CDP, a renderer-side route for
@@ -152,12 +150,14 @@ real export. On `fifty-tabs` the 13.5 ms were: observer 6.7, process sample 5.1 
 
 ## Testing
 
+These diagnostics and environment overrides are for isolated development builds.
+
 - `swift test --package-path Packages/CraCore`: histograms, rings, stall rules, site names,
   sessions, history, process churn, the `sample` parser, insights, the summary and the golden
   `Fixtures/Perf/perf-golden.json` (re-record with `CRA_RECORD_GOLDEN=1`).
 - `scripts/test-perf.sh`: the recorder on a real main run loop: injected stalls with their
   breadcrumbs, a hang file on disk before the main thread returns, with a real `sample` stack,
-  the marker after a quit and after a simulated kill, a second Cra writing nothing, recording
+  the marker after a quit and after a simulated kill, a second instance writing nothing, recording
   off writing nothing.
 - `cra://debug?stall=<ms>` blocks the main thread; `cra://debug?perfReport=<path>` writes the
   report now.

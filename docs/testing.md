@@ -1,4 +1,11 @@
-# Testing
+# Testing Via on macOS
+
+Use an isolated ViaTest build with synthetic data. The [performance test guide](Via/P12.md) covers local fixtures, and the [release guide](Via/RELEASE.md) covers validation of staged builds.
+
+The archived test matrix includes commands that launch the upstream browser and describes its original CI configuration.
+
+<details>
+<summary>Upstream testing rules, scenarios and historical budgets</summary>
 
 How Cra is tested, what runs when, and the numbers that gate a change (GitHub #44, #45).
 Commands for each piece are in [development.md](development.md#tests).
@@ -236,3 +243,5 @@ few pixels apart; one system sample there costs 11–27 ms of CPU against under 
 What the app does fails it: `expect-log`, faults, crash reports, a page crash ("Aw, Snap!") in
 the recorder's `perf.json`, helper counts, quitting. Judge budgets and snapshots with a release
 build on a Mac.
+
+</details>

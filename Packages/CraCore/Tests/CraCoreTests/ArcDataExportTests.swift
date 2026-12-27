@@ -93,7 +93,7 @@ struct ArcDataExportTests {
     /// says Cra, as its Settings do ("Play Cra sound effects").
     @Test(.bug("https://github.com/crabrowser/cra/issues/1200"))
     func savesUnderArcsNameWithCrasWord() {
-        #expect(ArcDataExport.fileName == "Cra Data Export.md")
+        #expect(ArcDataExport.fileName == "Via Data Export.md")
     }
 
     /// A space with no name still gets a heading, so its tabs don't land under the space before it.

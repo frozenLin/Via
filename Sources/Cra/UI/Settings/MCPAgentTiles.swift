@@ -47,12 +47,12 @@ struct MCPAgentTiles: View {
 
 /// The tooltip of an agent's card: what a click does, or why it can't.
 private func tileHelp(_ agent: MCPAgentApp, _ state: MCPEntryState, installed: Bool) -> String {
-    if !installed { return "Cra didn’t find \(agent.name) on this Mac." }
+    if !installed { return "Via didn’t find \(agent.name) on this Mac." }
     switch state {
-    case .current: return "Cra is in \(agent.name)’s MCP settings."
-    case .outdated: return "\(agent.name) has Cra at another location. Click to point it at this Cra."
-    case .unreadable: return "\(agent.name)’s settings file isn’t one Cra can change safely. Copy the configuration and add it by hand."
-    case .absent: return "Add Cra to \(agent.name)’s MCP settings."
+    case .current: return "Via is in \(agent.name)’s MCP settings."
+    case .outdated: return "\(agent.name) has Via at another location. Click to point it at this Via."
+    case .unreadable: return "\(agent.name)’s settings file isn’t one Via can change safely. Copy the configuration and add it by hand."
+    case .absent: return "Add Via to \(agent.name)’s MCP settings."
     }
 }
 
@@ -119,7 +119,7 @@ private struct MCPAgentCard: View {
         .onHover { hovering = $0 }
         .help(tileHelp(agent, state, installed: installed))
         .contextMenu {
-            if state == .current || state == .outdated { Button(L10n.tr("Remove Cra from \(agent.name)")) { installer.remove(agent) } }
+            if state == .current || state == .outdated { Button(L10n.tr("Remove Via from \(agent.name)")) { installer.remove(agent) } }
             Button(L10n.tr("Show Settings File in Finder")) { installer.reveal(agent) }
         }
         .accessibilityLabel(agent.name)

@@ -153,23 +153,23 @@ struct SyncSection: View {
     }
 
     private func chooseFolder() {
-        let panel = folderPanel(prompt: L10n.tr("Sync Here"), message: L10n.tr("Choose a folder your Macs share, in Dropbox, OneDrive or a similar service. Cra keeps its files in a “Cra” folder inside it."))
+        let panel = folderPanel(prompt: L10n.tr("Sync Here"), message: L10n.tr("Choose a folder your Macs share, in Dropbox, OneDrive or a similar service. Via keeps its files in a “Via” folder inside it."))
         guard panel.runModal() == .OK, let url = panel.url else { return }
         notice = nil
         if case .failed(let reason) = sync.enable(folder: url) { notice = reason }
     }
 
     private func exportBundle() {
-        let panel = folderPanel(prompt: L10n.tr("Export"), message: L10n.tr("Choose where to save a “Cra” folder with your sidebar, settings, shortcuts and easels."))
+        let panel = folderPanel(prompt: L10n.tr("Export"), message: L10n.tr("Choose where to save a “Via” folder with your sidebar, settings, shortcuts and easels."))
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        sync.export(to: url) { notice = $0.map { L10n.tr("Not exported: \($0)") } ?? L10n.tr("Exported to \((url.path as NSString).abbreviatingWithTildeInPath)/Cra.") }
+        sync.export(to: url) { notice = $0.map { L10n.tr("Not exported: \($0)") } ?? L10n.tr("Exported to \((url.path as NSString).abbreviatingWithTildeInPath)/Via.") }
     }
 
     private func importBundle() {
-        let panel = folderPanel(prompt: L10n.tr("Import"), message: L10n.tr("Choose the folder that holds the exported “Cra” folder, or that folder itself."))
+        let panel = folderPanel(prompt: L10n.tr("Import"), message: L10n.tr("Choose the folder that holds the exported “Via” folder, or that folder itself."))
         guard panel.runModal() == .OK, let url = panel.url else { return }
         sync.summary(ofBundleIn: url) { summary in
-            if let summary { importing = (url, summary) } else { notice = L10n.tr("The folder holds no Cra settings.") }
+            if let summary { importing = (url, summary) } else { notice = L10n.tr("The folder holds no Via settings.") }
         }
     }
 }

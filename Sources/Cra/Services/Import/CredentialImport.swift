@@ -72,10 +72,10 @@ enum CredentialImportError: LocalizedError {
     case primaryPassword(String)
     var errorDescription: String? {
         switch self {
-        case .disabled: return "Via 不导入其他浏览器的密码或登录状态。"
-        case .keychainDenied(let s): return "macOS did not unlock \(s)'s data."
+        case .disabled: return L10n.via("Via doesn’t import passwords or sign-ins from other browsers.", "Via 不导入其他浏览器的密码或登录状态。")
+        case .keychainDenied(let s): return L10n.via("macOS did not unlock \(s)'s data.", "macOS 未能解锁 \(s) 的数据。")
         case .unreadable(let s): return L10n.tr("Could not read \(s)'s passwords and cookies.")
-        case .primaryPassword(let s): return "\(s) is protected by a primary password; turn it off in \(s) to import passwords."
+        case .primaryPassword(let s): return L10n.via("\(s) uses a primary password. Turn it off in \(s) to import passwords.", "\(s) 使用了主密码。如需导入密码，请先在 \(s) 中关闭主密码。")
         }
     }
 }
@@ -385,7 +385,7 @@ enum CredentialImport {
             if !cookies.isEmpty && cookiesOK { cookiesImported(profileDir: dir) }
             if cookiesOK { pending.cookies.removeAll { ($0.profile ?? "Default") == folder } }
             if loginsOK { pending.logins.removeAll { ($0.profile ?? "Default") == folder } }
-            if !cookiesOK || !loginsOK { NSLog("Cra: imported passwords/cookies for \(folder) stay pending (cookies \(cookiesOK), logins \(loginsOK))") }
+            if !cookiesOK || !loginsOK { NSLog("Via: imported passwords/cookies for \(folder) stay pending (cookies \(cookiesOK), logins \(loginsOK))") }
         }
         if pending.cookies.isEmpty && pending.logins.isEmpty {
             try? FileManager.default.removeItem(at: pendingFile)

@@ -64,7 +64,7 @@ struct PageWatchStatusTests {
     @Test func aFailedCheckSaysWhy() {
         let lines: [(PageWatchFailure?, String)] = [
             (nil, "Couldn't load the page"), (.load, "Couldn't load the page"), (.signIn, "The page asked to sign in"),
-            (.errorStatus, "The page answered with an error"), (.notAllowed, "The page led somewhere Cra doesn't watch"),
+            (.errorStatus, "The page answered with an error"), (.notAllowed, "The page led somewhere Via doesn't watch"),
             (.model, "Couldn't judge a change"), (.timeout, "The check took too long"),
         ]
         for (reason, words) in lines {

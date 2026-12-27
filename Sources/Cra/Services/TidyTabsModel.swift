@@ -11,7 +11,7 @@ enum TidyTabsModel {
         let proposals: [TidyTabs.Proposal]
         let provider: String
 
-        init(request: TidyTabs.Request, proposals: [TidyTabs.Proposal], provider: String = "Apple 智能") {
+        init(request: TidyTabs.Request, proposals: [TidyTabs.Proposal], provider: String = "Apple Intelligence") {
             self.request = request
             self.proposals = proposals
             self.provider = provider

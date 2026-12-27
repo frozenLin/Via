@@ -7,7 +7,7 @@ import Foundation
 /// changes a site's selectors reaches everyone who has it on.
 public enum BuiltInBoosts {
     /// The name the store's buttons take, where Arc puts the first word of its own.
-    public static let productName = "Cra"
+    public static let productName = "Via"
 
     /// The Chrome Web Store as Arc 1.176.0 shows it: "Add to Cra" on the install button, and no "Switch
     /// to Chrome" banner or dialog; nor Google's newer "Switch to Chrome?" popup, which Arc still shows. Arc does it with its built-in component extension (`<APP_NAME> Internal

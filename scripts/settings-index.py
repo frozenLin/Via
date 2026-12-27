@@ -18,8 +18,11 @@ OUT = os.path.join(ROOT, "Packages/CraCore/Sources/CraCore/SettingsIndex+Entries
 # The files each tab's rows are written in, in SettingsTab's order, and for a tab with pages each page's
 # (SettingsPage's order, as "tab/page").
 FILES = [
-    ("sync", ["Sources/Cra/UI/Settings/MemberCardView.swift", "Sources/Cra/UI/Settings/SyncSection.swift"]),
-    ("general", ["Sources/Cra/UI/Settings/GeneralPage.swift"]),
+    # "sync" remains a compatible pane identifier. Via exposes only local import and export.
+    ("sync", [("Sources/Cra/UI/Settings/MemberCardView.swift", "", "struct YourDataSection")]),
+    ("general", [("Sources/Cra/UI/Settings/GeneralPage.swift", "", "struct GeneralPage"),
+                 ("Sources/Cra/UI/Settings/GeneralPage.swift", "Browsing", "struct ViaLanguageRow"),
+                 ("Sources/Cra/UI/Settings/ViaDefaultViewerRow.swift", "Browsing")]),
     ("profiles", ["Sources/Cra/UI/Settings/ProfilesPane.swift", "Sources/Cra/UI/Settings/CustomSearchEngineRows.swift"]),
     ("design/addressBar", [("Sources/Cra/UI/Settings/DesignPages.swift", "", "struct DesignAddressBarPage")]),
     ("design/sidebar", [("Sources/Cra/UI/Settings/DesignPages.swift", "", "struct DesignSidebarPage")]),
@@ -36,7 +39,9 @@ FILES = [
     ("ai/agents", ["Sources/Cra/UI/Settings/AgentsPane.swift", ("Sources/Cra/UI/Settings/AnsweredAgentRow.swift", "Agents that asked"), ("Sources/Cra/UI/Settings/MCPAgentTiles.swift", "Connect an agent"), ("Sources/Cra/UI/Settings/CommandLineRow.swift", "Command line")]),
     ("shortcuts", ["Sources/Cra/UI/Settings/ShortcutsPane.swift"]),
     ("system/about", [("Sources/Cra/UI/Settings/SystemPages.swift", "", "struct SystemAboutPage")]),
-    ("system/environment", [("Sources/Cra/UI/Settings/SystemPages.swift", "", "struct SystemEnvironmentPage"), "Sources/Cra/UI/Settings/KeepActiveSitesView.swift"]),
+    ("system/environment", [("Sources/Cra/UI/Settings/SystemPages.swift", "", "struct SystemEnvironmentPage"),
+                            ("Sources/Cra/UI/Settings/SystemPages.swift", "", "extension SystemEnvironmentPage"),
+                            "Sources/Cra/UI/Settings/KeepActiveSitesView.swift"]),
     ("system/reports", ["Sources/Cra/Perf/PerformancePane.swift"]),
     ("privacy", ["Sources/Cra/UI/Settings/PrivacyPane.swift", "Sources/Cra/UI/Settings/DNSProviderMenu.swift",
                  "Sources/Cra/UI/Settings/FilterListGroupCard.swift"]),
@@ -45,7 +50,10 @@ FILES = [
 
 LIT = r'"((?:[^"\\\n]|\\.)*)"'
 # A literal may be wrapped for translation (L10n.tr("…"), Discussion #240): the index keeps the English.
-TR = r"(?:L10n\.tr\(\s*)?"
+TR = r"(?:L10n\.(?:tr|via|lookup)\(\s*)?"
+# An unavailable section can contain several nested rows and controls (for example, Passkeys).
+# Match the closing brace at the guard's own indentation before picking up any of their labels.
+NON_VIA = re.compile(r"^([ \t]*)if !ViaBuild\.enabled \{\n.*?^\1\}$", re.M | re.S)
 # Rows that carry a title (and often a detail) and mark themselves for a search (SettingsSearchTarget).
 ROW = re.compile(r"\bSettings(?:SwitchRow|ToggleRow|PlainRow|FeatureRow|SwitchLine|TileRow)\(\s*" + TR + LIT)
 HEADER = re.compile(r"\bSettingsHeader\(\s*" + TR + LIT)
@@ -103,6 +111,7 @@ def entries():
                 start = src.index(only[0])
                 nxt = re.search(r"\n(?:private |fileprivate )?(?:struct|enum|extension|final class|class) ", src[start + 1:])
                 src = src[start:start + 1 + nxt.start()] if nxt else src[start:]
+            src = NON_VIA.sub("", src)
             marks = []
             for m in HEADER.finditer(src):
                 marks.append((m.start(), "header", text(m.group(1)), m.end()))
@@ -114,10 +123,13 @@ def entries():
                 marks.append((m.start(), "label", text(m.group(1)), m.end()))
             marks.sort()
             for i, (start, kind, title, end) in enumerate(marks):
-                if not title or "…" == title:
+                if not re.search(r"[\w⌘⌥⇧⌃]", title):  # e.g. a dynamic file-type count, "… …/…"
                     continue
                 if kind == "header":
                     section = title
+                if tab == "system/about" and section == "Updates":
+                    continue  # Via handles its release channel outside this pane.
+                if kind == "header":
                     key = (tab, title, "")
                     if key not in seen:
                         seen.add(key)

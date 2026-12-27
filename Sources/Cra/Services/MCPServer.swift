@@ -618,7 +618,7 @@ extension MCPServer {
         }
         protocolSession.privateControl = { [weak self, weak protocolSession] method, params, completion in
             guard let self else {
-                completion(MCPError.content("Cra MCP server is unavailable.", code: .pageUnavailable))
+                completion(MCPError.content("Via MCP server is unavailable.", code: .pageUnavailable))
                 return
             }
             let clientName = protocolSession?.clientName ?? ""
@@ -1111,7 +1111,7 @@ extension MCPServer {
     private func authorize(client: Int32, name: String, peer: MCPPeer, completion: @escaping ([String: Any]) -> Void) -> Bool {
         let id = MCPAgents.identity(clientName: name, signer: peer.signer)
         if MCPAgents.signer(for: id) == .unknown {
-            completion(MCPProtocol.content("Cra couldn't identify the program calling it.", failed: true))
+            completion(MCPProtocol.content("Via couldn't identify the program calling it.", failed: true))
             return false
         }
         let isFirstCheckForConnection = identities[client] != id
@@ -1126,7 +1126,7 @@ extension MCPServer {
         switch access {
         case .allow: return true
         case .deny:
-            completion(MCPProtocol.content("The user didn't allow \(display) to use Cra. They can change that in Settings ▸ AI ▸ Agents.", failed: true))
+            completion(MCPProtocol.content("The user didn't allow \(display) to use Via. They can change that in Settings ▸ AI ▸ Agents.", failed: true))
             return false
         case .ask:
             ask(id: id, name: display, via: peer.via, path: peer.path, signingID: peer.signingID)
@@ -1137,7 +1137,7 @@ extension MCPServer {
 
     private func ask(id: String, name: String, via: String, path: String?, signingID: String?) {
         guard asking[id] == nil else { return }
-        let dialog = AppDialog(title: L10n.tr("Let \u{201C}\(name)\u{201D} use Cra?"),
+        let dialog = AppDialog(title: L10n.tr("Let \u{201C}\(name)\u{201D} use Via?"),
                                message: MCPAgents.approvalMessage(via: via, path: path, signingID: signingID),
                                actions: [DialogAction(L10n.tr("Allow")), DialogAction(L10n.tr("Don\u{2019}t Allow"), role: .cancel)])
         asking[id] = dialog
@@ -2615,7 +2615,7 @@ extension MCPServer {
         guard let folder = all.first(where: { $0.displayTitle.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
             fail("No folder is called \(name) in \(space.title). Folders: " + (all.isEmpty ? "none" : all.map(\.displayTitle).joined(separator: ", ")) + "."); return
         }
-        guard !folder.isLiveFolder else { fail("\(folder.displayTitle) is a live folder; change it in Cra."); return }
+        guard !folder.isLiveFolder else { fail("\(folder.displayTitle) is a live folder; change it in Via."); return }
         if tool == "folder_rename" {
             let title = MCPProtocol.label(arguments["name"] as! String)
             store.rename(folder.id, to: title)
@@ -2639,7 +2639,7 @@ extension MCPServer {
     private func tabMove(_ id: UUID, _ arguments: [String: Any], completion: @escaping ([String: Any]) -> Void) {
         guard let app else { return }
         let store = app.store
-        guard store.splitContaining(id) == nil else { completion(MCPError.content("This tab is in a split; move the split in Cra.", code: .failed)); return }
+        guard store.splitContaining(id) == nil else { completion(MCPError.content("This tab is in a split; move the split in Via.", code: .failed)); return }
         var sid = store.spaceID(ofItem: id) ?? store.focusedSpaceID(window: nil)
         // A tab of a profile closed to agents is no place to move beside, and nothing moves first (Discussion #1183).
         if let text = arguments["after"] as? String {

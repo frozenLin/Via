@@ -1,3 +1,10 @@
+# Upstream reference
+
+See the [Via documentation](../../../README.en.md) for the current product.
+
+<details>
+<summary>Original upstream resources and instructions</summary>
+
 # Cross-browser bench
 
 How Cra's speed and memory numbers are measured, against Helium, Arc and Dia and against older Cra releases, so
@@ -166,3 +173,5 @@ one 15-minute window. Arc's and Dia's Speedometer scores come from their `rounds
 An installed Cra (0.1.43) was running during the 0.1.41 rounds. 0.1.41 skips some of its start-up work when
 another Cra is running, so its numbers are if anything lower than they would be alone, which makes the improvement
 measured since then smaller, not larger.
+
+</details>

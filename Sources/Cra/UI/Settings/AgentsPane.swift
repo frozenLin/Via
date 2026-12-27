@@ -24,13 +24,13 @@ struct AgentsPane: View {
                     .offset(x: 2, y: 1)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(on ? L10n.tr("Agents can use Cra") : L10n.tr("Agents can’t use Cra yet")).font(.system(size: 17, weight: .semibold))
+                Text(on ? L10n.tr("Agents can use Via") : L10n.tr("Agents can’t use Via yet")).font(.system(size: 17, weight: .semibold))
                 if let failure = server.listening.failure {
                     // Why the server couldn't listen, as the switch row used to show it.
                     Text(failure).font(.system(size: 12)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text(on ? ((allowed.isEmpty && !server.approvesAgents) ? L10n.tr("Pick your agent below, then ask it to do something in Cra.") : server.lastTool.isEmpty ? L10n.tr("Last tool: none yet") : L10n.tr("Last tool: \(server.lastTool)"))
-                            : L10n.tr("Pick your agent below and Cra turns this on."))
+                    Text(on ? ((allowed.isEmpty && !server.approvesAgents) ? L10n.tr("Pick your agent below, then ask it to do something in Via.") : server.lastTool.isEmpty ? L10n.tr("Last tool: none yet") : L10n.tr("Last tool: \(server.lastTool)"))
+                            : L10n.tr("Pick your agent below and Via turns this on."))
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 AgentProfilesLine(model: AgentProfilesModel(store: store, server: server)).padding(.top, 3)
@@ -51,7 +51,7 @@ struct AgentsPane: View {
                 }
             }
             Spacer(minLength: 8)
-            Toggle(L10n.tr("Allow local agents to control Cra"), isOn: Binding(get: { server.enabled }, set: { server.setEnabled($0) }))
+            Toggle(L10n.tr("Allow local agents to control Via"), isOn: Binding(get: { server.enabled }, set: { server.setEnabled($0) }))
                 .toggleStyle(.switch).labelsHidden().padding(.trailing, 6)
         }
         .padding(16)
@@ -64,7 +64,7 @@ struct AgentsPane: View {
     private var guide: some View {
         HStack {
             Spacer()
-            Button(L10n.tr("How agents use Cra")) { actions.openURL(AgentsPane.guide) }
+            Button(L10n.tr("How agents use Via")) { actions.openURL(AgentsPane.guide) }
                 .buttonStyle(.link)
                 .font(.system(size: 11))
         }
@@ -76,7 +76,7 @@ struct AgentsPane: View {
             VStack(alignment: .leading, spacing: 0) {
                 AgentsBanner()
                 VStack(alignment: .leading, spacing: 0) {
-                    SettingsBlurb("Let the AI agents you already use, like Claude, Codex and Cursor, work in Cra: they open tabs, read pages and act in them, signed in as you. Pick yours and Cra adds itself to it.")
+                    SettingsBlurb("Let the AI agents you already use, like Claude, Codex and Cursor, work in Via: they open tabs, read pages and act in them, signed in as you. Pick yours and Via adds itself to it.")
                         .padding(.top, 20)
                     statusCard.padding(.top, 16)
                     profilesNote
@@ -132,7 +132,7 @@ struct AgentsPane: View {
     @ViewBuilder private var access: some View {
         let on = server.enabled
         if !SettingsGate.agentScripts.isOpen(SettingsGate.State(settings: store.settings, localAgents: on)) {
-            SettingsFootnote("What agents may do shows here once you allow local agents to control Cra.")
+            SettingsFootnote("What agents may do shows here once you allow local agents to control Via.")
         } else {
         SettingsFeatureCard {
             SettingsSwitchRow("Let agents run JavaScript in pages",
@@ -154,7 +154,7 @@ struct AgentsPane: View {
             }
             SettingsCardDivider()
             SettingsSwitchRow("Approve local agents without asking",
-                              detail: "Any program on this Mac can use Cra right away, without asking you first.",
+                              detail: "Any program on this Mac can use Via right away, without asking you first.",
                               isOn: Binding(get: { server.approvesAgents }, set: { server.approvesAgents = $0 }), enabled: on) {
                 AgentsArt.approvesAgents
             }
@@ -226,10 +226,10 @@ struct AgentsPane: View {
             }
             SettingsFootnote(server.approvesAgents
                              ? L10n.tr("Forgetting an agent clears its saved answer.")
-                             : L10n.tr("An agent you forget asks again the next time it wants to use Cra."))
+                             : L10n.tr("An agent you forget asks again the next time it wants to use Via."))
         }
     }
 
     /// The tools agents get and what each may reach (docs/mcp.md).
-    static let guide = "https://github.com/crabrowser/cra/blob/main/docs/mcp.md"
+    static let guide = "https://github.com/frozenLin/Via/blob/main/docs/Via/AGENT.md"
 }

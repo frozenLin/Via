@@ -396,7 +396,7 @@ extension MainWindowController {
                       CommandBarProfileScope.allowsOpenTab(owner: store.profileID(item: id), destination: target.profileID,
                           on: focusedSpace.profileID, sameSpace: sid == focusedSpaceID,
                           standalone: isStandalone || store.isStandalone(space: sid)) else {
-                    showToast("标签或 Profile 已改变，请重新查找")
+                    showToast(L10n.via("The tab or Profile changed. Search again.", "标签或 Profile 已改变，请重新查找"))
                     return
                 }
                 if !focusViaWindow(showing: sid, tab: id) {

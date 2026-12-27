@@ -1,4 +1,4 @@
-# Hidden sidebar regression checks
+# Via hidden sidebar regression checks
 
 Run `bash scripts/test-floating-sidebar.sh` on macOS. The test compiles the production
 floating-sidebar controller with lightweight theme/layout stubs. It uses an offscreen
@@ -11,7 +11,7 @@ re-entry during a hide animation, repeated reversals, anchoring while a hide is 
 flight, and immediate dismissal while an animated hide is pending. The tests wait
 for real AppKit animation completions; they do not establish physical hover behavior.
 
-In an isolated CraDev profile, verify:
+Use an isolated ViaTest profile for the following checks.
 
 - Hide the sidebar with Command-S and move into the 10 pt margin left of the page, or
   just outside the window. It should reveal there, and not over the page.

@@ -2,7 +2,7 @@ import CraCore
 import Foundation
 import Testing
 
-/// Block lists added on top of Cra's own (#507): what a list's text blocks, how a fetched copy
+/// Block lists added on top of Via's own (#507): what a list's text blocks, how a fetched copy
 /// is kept, when it's fetched again, and what both apps hand their blocker.
 struct CustomBlocklistTests {
 
@@ -75,6 +75,9 @@ struct CustomBlocklistTests {
         let cached = CachedBlocklist(url: "https://lists.example/abpindo.txt", list: parsed, fetched: fetched)
         let read = try #require(CachedBlocklist(text: cached.text))
         #expect(read == cached)
+        #expect(cached.text.hasPrefix("# Via block list"))
+        let legacy = cached.text.replacingOccurrences(of: "# Via", with: "# Cra", options: .anchored)
+        #expect(CachedBlocklist(text: legacy) == cached)
         #expect(read.name == "ABPindo")
         #expect(read.domains == ["a.example", "b.example"])
         #expect(read.skippedRules == 1)
@@ -141,7 +144,7 @@ struct CustomBlocklistTests {
         #expect(CustomBlocklist.due([fresh, old, new], fetched: fetched, now: now, atLaunch: false) == [new])
     }
 
-    /// The Mac engine keeps every set it's handed until Cra quits: only a new list, a removed one or a
+    /// The Mac engine keeps every set it's handed until Via quits: only a new list, a removed one or a
     /// new fetch gives it another.
     @Test(.bug("https://github.com/crabrowser/cra/issues/507")) func blockerGetsANewSetOnlyWhenTheListsChanged() {
         let a = "https://a.example/list", b = "https://b.example/list"
@@ -157,7 +160,7 @@ struct CustomBlocklistTests {
         #expect(CustomBlocklist.engineKey([], fetched: [:]) == CustomBlocklist.engineKey([a], fetched: [:]), "a list without a copy adds nothing yet")
     }
 
-    /// A day at launch; a week while Cra runs, since each list handed to the engine stays in memory.
+    /// A day at launch; a week while Via runs, since each list handed to the engine stays in memory.
     @Test(.bug("https://github.com/crabrowser/cra/issues/507")) func listsAreFetchedAgainWhenOld() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(!CustomBlocklist.isDue(fetched: now.addingTimeInterval(-23 * 3600), now: now, atLaunch: true))
@@ -174,8 +177,8 @@ struct CustomBlocklistTests {
 
     @Test(.bug("https://github.com/crabrowser/cra/issues/507")) func rowSaysWhatTheListBlocks() {
         #expect(CustomBlocklist.summary(domains: 48213, skippedRules: 0) == "48,213 domains")
-        #expect(CustomBlocklist.summary(domains: 1, skippedRules: 1) == "1 domain · 1 rule Cra can’t use")
-        #expect(CustomBlocklist.summary(domains: 12000, skippedRules: 3210) == "12,000 domains · 3,210 rules Cra can’t use")
+        #expect(CustomBlocklist.summary(domains: 1, skippedRules: 1) == "1 domain · 1 rule Via can’t use")
+        #expect(CustomBlocklist.summary(domains: 12000, skippedRules: 3210) == "12,000 domains · 3,210 rules Via can’t use")
     }
 
     /// Older settings files have no lists; the key is saved and read back, and it never goes in a usage report.
@@ -218,7 +221,7 @@ struct MobileBlockerReadinessTests {
         r.launched(addresses: ["https://big.oisd.nl"], first: true)
         #expect(!r.isReady)
         r.ownListsCompiled()
-        #expect(!r.isReady, "Cra's own lists alone would let the added list's domains through")
+        #expect(!r.isReady, "Via's own lists alone would let the added list's domains through")
         r.addedListsCompiled()
         #expect(r.isReady)
     }
@@ -240,7 +243,7 @@ struct MobileBlockerReadinessTests {
         #expect(r.isReady)
     }
 
-    /// A list added while Cra runs applies from the next load; open pages never wait for it.
+    /// A list added while Via runs applies from the next load; open pages never wait for it.
     @Test(.bug("https://github.com/crabrowser/cra/issues/507")) func aListAddedLaterHoldsNothingBack() {
         var r = MobileBlockerReadiness()
         r.launched(addresses: [], first: true)

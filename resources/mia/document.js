@@ -1,6 +1,8 @@
 (() => {
   "use strict";
-  const { text, mode, language, ros } = window.localDocument;
+  const { text, mode, language, ros, uiLanguage = "en" } = window.localDocument;
+  const zh = uiLanguage.startsWith("zh");
+  document.documentElement.lang = uiLanguage;
   const root = document.querySelector("main");
   const escape = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   function highlight(code, lang) {
@@ -64,18 +66,19 @@
   function sheet() {
     const {rows,limited} = readSheet();
     root.dataset.rows = rows.length;
-    if (!rows.length) { root.append("没有数据"); return; }
-    const bar = element("div"), filter = element("input"), count = element("output"), reset = element("button","还原");
+    if (!rows.length) { root.append(zh ? "没有数据" : "No data"); return; }
+    const bar = element("div"), filter = element("input"), count = element("output"), reset = element("button",zh ? "还原" : "Reset");
     bar.className = "sheet-tools";
     filter.type = "search";
-    filter.placeholder = "筛选行";
+    filter.placeholder = zh ? "筛选行" : "Filter rows";
     filter.setAttribute("aria-label",filter.placeholder);
     filter.autocomplete = "off";
     filter.spellcheck = false;
     bar.append(filter,count,reset);
     root.append(bar);
     if (limited) {
-      const note = element("div","预览限制为 3,000 行、512 列或 30,000 个单元格。");
+      const note = element("div",zh ? "预览限制为 3,000 行、512 列或 30,000 个单元格。"
+        : "Preview limited to 3,000 rows, 512 columns or 30,000 cells.");
       note.setAttribute("role","note");
       root.append(note);
     }
@@ -86,11 +89,11 @@
       return {row, values, search:values.join("\t").toLowerCase()};
     });
     let column = -1, direction = 0;
-    const collator = new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
+    const collator = new Intl.Collator(uiLanguage,{numeric:true,sensitivity:"base"});
     rows[0].forEach((name,index)=>{
-      const cell = header.insertCell(), button = element("button",name || "列 "+(index+1));
+      const cell = header.insertCell(), button = element("button",name || (zh ? "列 " : "Column ")+(index+1));
       cell.setAttribute("role","columnheader");
-      button.title = "点击切换升序、降序与原始顺序";
+      button.title = zh ? "点击切换升序、降序与原始顺序" : "Switch between ascending, descending and original order";
       button.onclick = () => {
         const next = index !== column ? 1 : direction === 1 ? -1 : 0;
         sort(index,next);
@@ -126,7 +129,7 @@
         item.row.hidden = !item.search.includes(query);
         if (!item.row.hidden) visible++;
       }
-      count.textContent = visible + " / " + data.length + " 行";
+      count.textContent = visible + " / " + data.length + (zh ? " 行" : data.length === 1 ? " row" : " rows");
       reset.disabled = !direction && !filter.value;
     }
     filter.oninput = update;
@@ -138,15 +141,17 @@
     root.append(scroll);
   }
   function rosInterface() {
-    const titles = [null,["Message"],["Request","Response"],["Goal","Result","Feedback"]][ros.length];
+    const titles = (zh ? [null,["消息"],["请求","响应"],["目标","结果","反馈"]]
+      : [null,["Message"],["Request","Response"],["Goal","Result","Feedback"]])[ros.length];
+    const columns = zh ? ["字段","类型","默认值或常量","说明"] : ["Field","Type","Default or constant","Description"];
     ros.forEach((fields,index)=>{
       const section = element("section");
       section.className = "ros";
       section.append(element("h3",titles[index]+" · "+fields.length));
       root.append(section);
-      if (!fields.length) { section.append("无字段"); return; }
+      if (!fields.length) { section.append(zh ? "无字段" : "No fields"); return; }
       const table = element("table"), head = table.createTHead().insertRow();
-      for (const title of ["字段","类型","默认值或常量","说明"]) head.append(element("th",title));
+      for (const title of columns) head.append(element("th",title));
       const body = table.createTBody();
       for (const field of fields) {
         const row = body.insertRow();
@@ -161,7 +166,7 @@
     window.viaMath?.(md);
     md.renderer.rules.image = (tokens,i) => {
       const t = tokens[i], path = t.attrGet("src") || "";
-      const alt = md.utils.escapeHtml(t.content || "图片");
+      const alt = md.utils.escapeHtml(t.content || (zh ? "图片" : "Image"));
       if (/^([a-z][a-z0-9+.-]*:|\/|\\)/i.test(path)) return "[" + alt + "]";
       return '<img loading="lazy" alt="'+alt+'" src="mia-image://local/'+md.utils.escapeHtml(path)+'">';
     };
@@ -174,7 +179,8 @@
       const box = p.parentElement, type = marker[1].toLowerCase();
       box.className = "alert";
       box.dataset.type = type;
-      const labels = {note:"备注",tip:"提示",important:"重要",warning:"警告",caution:"注意"};
+      const labels = zh ? {note:"备注",tip:"提示",important:"重要",warning:"警告",caution:"注意"}
+        : {note:"Note",tip:"Tip",important:"Important",warning:"Warning",caution:"Caution"};
       box.prepend(element("span",labels[type]));
       node.nodeValue = node.nodeValue.slice(marker[0].length);
       if (!p.textContent && !p.children.length) p.remove();
@@ -183,7 +189,7 @@
       const block = element("details"), pre = code.parentElement;
       block.open = true;
       pre.before(block);
-      block.append(element("summary",code.className.replace(/^language-/,"") || "代码"),pre);
+      block.append(element("summary",code.className.replace(/^language-/,"") || (zh ? "代码" : "Code")),pre);
     });
     root.querySelectorAll("li").forEach(li => {
       const n = (li.firstElementChild?.tagName === "P" ? li.firstElementChild : li).firstChild;
@@ -218,7 +224,7 @@
         if (!path || /(^\/|[\\:]|(^|\/)\.\.(\/|$))/.test(path)) return;
         link.dataset.document = "";
         link.href = "via-document://local/?path="+encodeURIComponent(path);
-      } else link.title = "本地预览已停用外部链接";
+      } else link.title = zh ? "本地预览已停用外部链接" : "External links are disabled in local previews";
     });
   } else if (mode === "sheet") sheet();
   else if (ros) rosInterface();
@@ -229,6 +235,6 @@
   }
   root.className = mode;
   const ready = () => { document.body.dataset.ready = "1"; };
-  if (mode === "markdown" && window.viaDiagrams) window.viaDiagrams(root).then(ready,ready);
+  if (mode === "markdown" && window.viaDiagrams) window.viaDiagrams(root,zh).then(ready,ready);
   else ready();
 })();

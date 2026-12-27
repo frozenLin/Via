@@ -40,10 +40,10 @@
       "detail" : "The longest lasted 1.2 s.",
       "id" : "freezes",
       "severity" : "warning",
-      "title" : "Cra froze 1 time for a second or more"
+      "title" : "Via froze 1 time for a second or more"
     },
     {
-      "detail" : "Not counted as freezes: Cra was in a loop of its own on purpose. The longest lasted 4.0 s (tracking).",
+      "detail" : "Not counted as freezes: Via was in a loop of its own on purpose. The longest lasted 4.0 s (tracking).",
       "id" : "outside-freezes",
       "severity" : "info",
       "title" : "1 long pass in menus, drags, alerts or start-up"
@@ -139,8 +139,8 @@
       "session" : "0123abcd",
       "site" : "video.example.com",
       "stack" : [
-        "10 main [Cra]",
-        "  9 layout() [Cra]"
+        "10 main [Via]",
+        "  9 layout() [Via]"
       ],
       "stalledMs" : 1000
     }

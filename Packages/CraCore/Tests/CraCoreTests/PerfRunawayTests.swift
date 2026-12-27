@@ -106,7 +106,7 @@ struct PerfRunawayTests {
         r.insights = PerfInsights.evaluate(r)
         let i = r.insights.first { $0.id == "runaway-slept" }
         #expect(i?.severity == .warning)
-        #expect(i?.title == "Cra put 2 tabs to sleep that used too much memory")
+        #expect(i?.title == "Via put 2 tabs to sleep that used too much memory")
         #expect(i?.detail == "x.com, www.instagram.com grew past 8 GB while out of sight (14.0 GB, 8.3 GB). It loads again when you open it."
                 + " Exporting diagnostics and sending them helps find out why.")
     }

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Block lists the person adds on top of the one Cra ships (GitHub #507): a regional list such as
-/// ABPindo, or a bigger one such as oisd. Not in Arc, which had no blocker of its own; Cra's comes
+/// Block lists the person adds on top of the one Via ships (GitHub #507): a regional list such as
+/// ABPindo, or a bigger one such as oisd. Not in Arc, which had no blocker of its own; Via's comes
 /// from Dia's onboarding switch, and an added list goes under that switch on the Mac and under
 /// Block Ads on the iPhone. The Mac's blocker matches domains, so only a list's domain rules apply
 /// there; the iPhone applies its other rules too (#570, BlocklistRules).
@@ -35,9 +35,9 @@ public enum CustomBlocklist {
         return String(format: "%016llx.txt", hash)
     }
 
-    /// How old a fetched list may get before Cra fetches it again. At launch a day (the lists
-    /// people add update daily); while Cra runs a week, because the engine keeps every list it
-    /// was handed until Cra quits (CraContentBlocker.h never frees a replaced set).
+    /// How old a fetched list may get before Via fetches it again. At launch a day (the lists
+    /// people add update daily); while Via runs a week, because the engine keeps every list it
+    /// was handed until Via quits (CraContentBlocker.h never frees a replaced set).
     public static func refreshAge(atLaunch: Bool) -> TimeInterval {
         atLaunch ? 24 * 3600 : 7 * 24 * 3600
     }
@@ -83,13 +83,13 @@ public enum CustomBlocklist {
     }
 
     /// What the blocker was given, as a value: it gets a new set only when this changes. Each set
-    /// handed to the Mac engine stays in memory until Cra quits, so a write to settings or a
+    /// handed to the Mac engine stays in memory until Via quits, so a write to settings or a
     /// failed fetch must not hand it the same lists again, and nor must a list that has no copy yet.
     public static func engineKey(_ addresses: [String], fetched: [String: Date]) -> [String] {
         addresses.compactMap { address in fetched[address].map { "\(address) \($0.timeIntervalSince1970)" } }
     }
 
-    /// Every domain the blocker gets: Cra's own list, then each added one, each once.
+    /// Every domain the blocker gets: Via's own list, then each added one, each once.
     public static func merged(_ lists: [[String]]) -> [String] {
         var seen = Set<String>()
         var out: [String] = []
@@ -100,7 +100,7 @@ public enum CustomBlocklist {
     }
 
     /// The row's second line: how many domains it blocks, and how many of its rules (hiding, path,
-    /// exception and per-site ones) Cra can't use.
+    /// exception and per-site ones) Via can't use.
     public static func summary(domains: Int, skippedRules: Int) -> String {
         let f = NumberFormatter()
         f.numberStyle = .decimal
@@ -108,7 +108,7 @@ public enum CustomBlocklist {
         let n = { (value: Int) in f.string(from: NSNumber(value: value)) ?? String(value) }
         var text = domains == 1 ? L10n.tr("1 domain") : L10n.tr("\(n(domains)) domains")
         if skippedRules > 0 {
-            text += " · " + (skippedRules == 1 ? L10n.tr("1 rule Cra can’t use") : L10n.tr("\(n(skippedRules)) rules Cra can’t use"))
+            text += " · " + (skippedRules == 1 ? L10n.tr("1 rule Via can’t use") : L10n.tr("\(n(skippedRules)) rules Via can’t use"))
         }
         return text
     }
@@ -123,13 +123,13 @@ public enum CustomBlocklist {
         let n = { (value: Int) in f.string(from: NSNumber(value: value)) ?? String(value) }
         var text = BlockListCount.rules(rules.appliedRules)
         if rules.skippedRules > 0 {
-            text += " · " + (rules.skippedRules == 1 ? L10n.tr("1 rule Cra can’t use") : L10n.tr("\(n(rules.skippedRules)) rules Cra can’t use"))
+            text += " · " + (rules.skippedRules == 1 ? L10n.tr("1 rule Via can’t use") : L10n.tr("\(n(rules.skippedRules)) rules Via can’t use"))
         }
         return text
     }
 }
 
-/// A list's text as Cra's domain blocker reads it. Takes hosts files ("0.0.0.0 ads.example"), plain
+/// A list's text as Via's domain blocker reads it. Takes hosts files ("0.0.0.0 ads.example"), plain
 /// domain lists, wildcard lists ("*.ads.example"), dnsmasq lines ("address=/ads.example/") and
 /// Adblock Plus syntax, of which only whole-domain rules apply ("||ads.example^", with options that
 /// don't narrow it to some sites). Hiding rules ("##.ad"), path rules and exceptions ("@@") are
@@ -142,7 +142,7 @@ public struct ParsedBlocklist: Equatable {
     public var skippedRules: Int
 
     /// Adblock Plus options that leave a whole-domain rule a whole-domain block. Anything else
-    /// (`domain=`, `~third-party`, `badfilter`, `redirect`, …) makes it a rule Cra can't apply.
+    /// (`domain=`, `~third-party`, `badfilter`, `redirect`, …) makes it a rule Via can't apply.
     static let wholeDomainOptions: Set<String> = [
         "third-party", "3p", "all", "important", "script", "image", "stylesheet", "css", "subdocument", "frame",
         "xmlhttprequest", "xhr", "media", "font", "object", "ping", "websocket", "other", "document", "doc", "popup",
@@ -276,7 +276,7 @@ public struct ParsedBlocklist: Equatable {
     }
 }
 
-/// A fetched list as Cra keeps it in the data folder: its domains one per line under a few
+/// A fetched list as Via keeps it in the data folder: its domains one per line under a few
 /// "#" lines saying where it came from, so it's readable as is and the engine's own list parser
 /// would read it too. Saved after each fetch; read at launch, before the next fetch.
 public struct CachedBlocklist: Equatable {
@@ -350,7 +350,7 @@ public struct CachedBlocklist: Equatable {
     public var text: String {
         let oneLine = { (s: String) in s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ") }
         var lines = [
-            "# Cra block list (added in Settings). One domain per line; a domain also blocks its subdomains.",
+            "# Via block list (added in Settings). One domain per line; a domain also blocks its subdomains.",
             "# url: " + oneLine(url),
         ]
         if let title { lines.append("# title: " + oneLine(title)) }
@@ -367,7 +367,7 @@ public struct CachedBlocklist: Equatable {
         return (lines + domains).joined(separator: "\n") + "\n"
     }
 
-    /// Reads a file `text` wrote; nil without its url and fetched lines.
+    /// Only the url and fetched fields are required. The heading is a comment, including in older caches.
     public init?(text: String) {
         var url: String?
         var title: String?

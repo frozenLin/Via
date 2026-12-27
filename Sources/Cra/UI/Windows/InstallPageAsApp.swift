@@ -44,7 +44,7 @@ extension PageCommands {
     private static func ask(name: String, icon: NSImage?, over window: NSWindow, done: @escaping (String?) -> Void) {
         let alert = NSAlert()
         alert.messageText = L10n.tr("Install Page as App")
-        alert.informativeText = L10n.tr("It opens in a window of its own, with its own icon in the Dock and in Applications ▸ Cra Apps.")
+        alert.informativeText = L10n.tr("It opens in a window of its own, with its own icon in the Dock and in Applications ▸ Via Apps.")
         if let icon { alert.icon = icon }
         let field = NSTextField(string: name)
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 22)

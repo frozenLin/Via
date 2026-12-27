@@ -20,6 +20,8 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
   <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo-zh.mp4">下载 21.5 秒中文演示 · MP4</a> · <a href="https://portal.opentopography.org/usgsDataset?jobId=usgs1661875042988">LiDAR · USGS 3DEP</a>
 </p>
 
+**切换界面语言**　Via 默认使用英文。打开 **Via → Settings → General → Language**，选择 **Chinese (Simplified)**（简体中文）或 **Chinese (Traditional)**（繁体中文）。点击 **Restart Via** 或稍后重启 Via 即可生效。
+
 第一次打开时，一页快速入门会带你认识常用快捷键。可以直接跳过，稍后从 Via 菜单重新打开。
 
 ## 一个项目一个 Space，登录由 Profile 决定
@@ -74,4 +76,4 @@ Via 是一款基于 Chromium 的 macOS 浏览器。你可以为每个项目保�
 
 ---
 
-Via 基于 [Cra](https://crabrowser.app/) 和 [Chromium](https://www.chromium.org/) 开发，保留了 Cra 的部分内部模块名。感谢上游项目与贡献者。参阅 [MIT 许可](LICENSE) 和应用「关于」页面中的第三方许可。
+Via 基于 [Cra](https://crabrowser.app/) 和 [Chromium](https://www.chromium.org/) 开发。感谢上游项目与贡献者。参阅 [MIT 许可](LICENSE) 和应用「关于」页面中的第三方许可。

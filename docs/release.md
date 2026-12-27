@@ -1,4 +1,11 @@
-# Releasing Cra
+# Releasing Via for macOS
+
+Use the [Mac release guide](Via/RELEASE.md) for staging, signing, notarization and packaging. Check the [distribution notes](Via/P9.md) and [update verification](Via/UPDATES.md) for installation and update behavior.
+
+The commands below publish a different product. Its signing identities, release channels and update feeds belong to the upstream project.
+
+<details>
+<summary>Upstream release process and historical packaging notes</summary>
 
 Goal: a build that installs like any other Mac app. Download the DMG, drag Cra to
 Applications, open it. No right-click, no warnings. That needs three things on top of
@@ -488,3 +495,5 @@ every hour and, when `releases/latest` has a newer tag, rewrites the version and
 from that release's `SHA256SUMS.txt`; `gh workflow run bump-cra.yml -R crabrowser/homebrew-tap`
 runs it at once. Check a tap edit with `brew style` and
 `brew audit --cask --strict --online crabrowser/tap/cra`.
+
+</details>

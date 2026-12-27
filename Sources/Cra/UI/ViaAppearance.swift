@@ -100,31 +100,31 @@ struct ViaAppearanceEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text("外观与图标").font(.system(size: 17, weight: .semibold))
+                Text(L10n.via("Appearance and Icons", "外观与图标")).font(.system(size: 17, weight: .semibold))
                 Spacer()
                 Text(store.profileName(profile)).foregroundStyle(.secondary).lineLimit(1)
             }
             if space != nil {
-                Picker("范围", selection: $scope) {
-                    Text("整个 Profile").tag(Scope.profile)
-                    Text("仅此 Space").tag(Scope.space)
-                    Text("恢复跟随").tag(Scope.inherit)
+                Picker(L10n.via("Apply to", "范围"), selection: $scope) {
+                    Text(L10n.via("Entire Profile", "整个 Profile")).tag(Scope.profile)
+                    Text(L10n.via("This Space", "仅此 Space")).tag(Scope.space)
+                    Text(L10n.via("Use Profile Theme", "恢复跟随")).tag(Scope.inherit)
                 }.pickerStyle(.segmented).labelsHidden()
             }
             header
             if scope == .inherit {
-                Text("保存后，此 Space 将随 Profile 调色。").foregroundStyle(.secondary)
+                Text(L10n.via("Save to use this Profile’s theme in this Space.", "保存后，此 Space 将随 Profile 调色。")).foregroundStyle(.secondary)
             } else {
                 ViaPaletteControls(draft: draft)
             }
             Divider()
             HStack {
                 if let showAppIcons {
-                    Button("保存并选应用图标…") { save(); showAppIcons() }.buttonStyle(.link)
+                    Button(L10n.via("Save and Choose App Icon…", "保存并选应用图标…")) { save(); showAppIcons() }.buttonStyle(.link)
                 }
                 Spacer()
-                Button("取消") { finish(false); close() }.keyboardShortcut(.cancelAction)
-                Button("保存") { save() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button(L10n.tr("Cancel")) { finish(false); close() }.keyboardShortcut(.cancelAction)
+                Button(L10n.tr("Save")) { save() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
         }
         .frame(width: 392)
@@ -150,7 +150,7 @@ struct ViaAppearanceEditor: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("更换 Space 图标")
+                .accessibilityLabel(L10n.via("Change Space Icon", "更换 Space 图标"))
                 .popover(isPresented: $pickingIcon) {
                     SpaceIconPicker(current: icon.emoji, currentSymbol: icon.symbol, currentImage: icon.image,
                                     prefersSymbols: true, restoreEmoji: space.displayedIcon != space.icon ? space.emoji : nil,
@@ -160,7 +160,7 @@ struct ViaAppearanceEditor: View {
                 }
             } else { Text(store.profileName(profile)).lineLimit(1) }
             Spacer()
-            Text(scope == .profile ? "同步 \(targets.count) 个 Space" : "当前 Space").font(.caption)
+            Text(scope == .profile ? L10n.via("Spaces affected · \(targets.count)", "应用到 \(targets.count) 个 Space") : L10n.via("This Space", "当前 Space")).font(.caption)
         }
         .foregroundStyle(ink)
         .padding(16)
@@ -213,11 +213,11 @@ private struct ViaPaletteControls: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("色板 \(index + 1) \(code)")
+        .accessibilityLabel(L10n.via("Swatch \(index + 1), \(code)", "色板 \(index + 1) \(code)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .help(selected ? "调整颜色强度" : code)
+        .help(selected ? L10n.via("Adjust intensity", "调整颜色强度") : code)
         .popover(isPresented: Binding(get: { expandedChip == index }, set: { if !$0 { expandedChip = nil } })) {
-            level("强度", value: $draft.intensity).frame(width: 234).padding(14)
+            level(L10n.via("Intensity", "强度"), value: $draft.intensity).frame(width: 234).padding(14)
         }
     }
 
@@ -226,36 +226,36 @@ private struct ViaPaletteControls: View {
             HStack(spacing: 6) {
                 ForEach(ViaPalette.chips.indices, id: \.self) { chip($0) }
                 Spacer(minLength: 0)
-                Button("重置") { draft = ViaPalette(ViaPalette.reference) }
+                Button(L10n.tr("Reset")) { draft = ViaPalette(ViaPalette.reference) }
                     .buttonStyle(.link)
             }
             HStack {
-                Text("底色")
+                Text(L10n.via("Background", "底色"))
                 Spacer()
-                Picker("底色", selection: $draft.flat) {
-                    Text("纯色").tag(true)
-                    Text("渐变").tag(false)
+                Picker(L10n.via("Background", "底色"), selection: $draft.flat) {
+                    Text(L10n.via("Solid", "纯色")).tag(true)
+                    Text(L10n.via("Gradient", "渐变")).tag(false)
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 168)
             }
             HStack {
-                ViaColorField(title: draft.flat ? "颜色" : "顶部", hex: $draft.start)
+                ViaColorField(title: draft.flat ? L10n.tr("Color") : L10n.via("Top", "顶部"), hex: $draft.start)
                 Spacer()
-                if !draft.flat { ViaColorField(title: "底部", hex: $draft.end) }
+                if !draft.flat { ViaColorField(title: L10n.via("Bottom", "底部"), hex: $draft.end) }
             }
-            level("强度", value: $draft.intensity)
+            level(L10n.via("Intensity", "强度"), value: $draft.intensity)
             HStack {
-                Text("纹理")
+                Text(L10n.via("Texture", "纹理"))
                 Spacer()
-                Picker("纹理", selection: $draft.texture) {
-                    Text("颗粒").tag(ThemeOverlay.grain)
-                    Text("砂砾").tag(ThemeOverlay.sand)
-                    Text("牛仔布").tag(ThemeOverlay.denim)
-                    Text("粗花呢").tag(ThemeOverlay.tweed)
+                Picker(L10n.via("Texture", "纹理"), selection: $draft.texture) {
+                    Text(L10n.via("Grain", "颗粒")).tag(ThemeOverlay.grain)
+                    Text(L10n.via("Sand", "砂砾")).tag(ThemeOverlay.sand)
+                    Text(L10n.via("Denim", "牛仔布")).tag(ThemeOverlay.denim)
+                    Text(L10n.via("Tweed", "粗花呢")).tag(ThemeOverlay.tweed)
                 }.labelsHidden().frame(width: 120).disabled(draft.noise == 0)
-                Toggle("Arc 质感", isOn: Binding(get: { draft.noise > 0 }, set: { draft.noise = $0 ? 0.3 : 0 }))
+                Toggle(L10n.via("Arc texture", "Arc 质感"), isOn: Binding(get: { draft.noise > 0 }, set: { draft.noise = $0 ? 0.3 : 0 }))
                     .toggleStyle(.switch).controlSize(.small)
             }
-            level("粗糙度", value: $draft.noise)
+            level(L10n.via("Roughness", "粗糙度"), value: $draft.noise)
         }
     }
 
@@ -292,7 +292,7 @@ private struct ViaColorField: View {
             .focused($focused).font(.system(size: 12, design: .monospaced)).frame(width: 84)
             .foregroundStyle(typed.map { ViaPalette.hex($0) == nil } == true ? Color.red : .primary)
             .onChange(of: focused) { _, selected in if !selected { typed = nil } }
-            .accessibilityLabel("\(title)色值")
+            .accessibilityLabel(L10n.via("\(title) color value", "\(title)色值"))
         }
     }
 }

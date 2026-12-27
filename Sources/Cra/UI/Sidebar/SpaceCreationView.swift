@@ -112,9 +112,9 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         iconButton.icon = draft.icon
         create.isOn = draft.canCreate
         switch draft.profileChoice {
-        case .undecided: pill.title = "请选择"
-        case .new: pill.title = draft.googleShortcut == nil ? "独立登录" : "独立 · Google 入口"
-        case .existing(let id): pill.title = (ViaBuild.enabled ? "共享 · " : "") + store.profileName(id)
+        case .undecided: pill.title = L10n.via("Choose…", "请选择")
+        case .new: pill.title = draft.googleShortcut == nil ? L10n.via("Separate", "独立登录") : L10n.via("Separate · Google", "独立 · Google 入口")
+        case .existing(let id): pill.title = (ViaBuild.enabled ? L10n.via("Shared · ", "共享 · ") : "") + store.profileName(id)
         }
         let engines = engineChoices(for: draft)
         enginePill.title = draft.searchEngine.flatMap { k in engines.choices.first { $0.keyword == k }?.name } ?? L10n.tr("Default (\(engines.defaultName))")
@@ -159,7 +159,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         super.layout()
         // Arc's three layouts by the sidebar's width (SpaceCreationLayout.Density).
         let density = SpaceCreationLayout.Density(sidebarWidth: bounds.width)
-        let caption = ViaBuild.enabled ? "选择共享已有登录\n或新建独立 Profile" : density.subtitle
+        let caption = ViaBuild.enabled ? L10n.via("Share existing sign-ins\nor create a new Profile", "选择共享已有登录\n或新建独立 Profile") : density.subtitle
         if subtitle.stringValue != caption { subtitle.stringValue = caption }
         subtitle.maximumNumberOfLines = density == .wide ? 2 : 4
         let room = NSRect(x: 0, y: 0, width: max(0, bounds.width - 2 * SpaceCreationLayout.inset), height: 400)
@@ -280,7 +280,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         let menu = NSMenu()
         let current = ui.spaceCreation?.profileChoice
         func item(_ title: String, _ id: UUID?) -> NSMenuItem {
-            let label = ViaBuild.enabled ? "共享登录 · " + title : title
+            let label = ViaBuild.enabled ? L10n.via("Share sign-ins · ", "共享登录 · ") + title : title
             let i = NSMenuItem(title: label, action: #selector(pickProfile(_:)), keyEquivalent: "")
             i.target = self
             i.representedObject = id
@@ -290,7 +290,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         menu.addItem(item(store.profileName(nil), nil))
         for p in store.profiles { menu.addItem(item(p.name, p.id)) }
         menu.addItem(.separator())
-        let new = NSMenuItem(title: ViaBuild.enabled ? "独立登录 · 新建同名 Profile" : L10n.tr("New Profile…"),
+        let new = NSMenuItem(title: ViaBuild.enabled ? L10n.via("Separate sign-ins · New Profile", "独立登录 · 新建同名 Profile") : L10n.tr("New Profile…"),
                              action: #selector(newProfile), keyEquivalent: "")
         new.state = current == .new && ui.spaceCreation?.googleShortcut == nil ? .on : .off
         new.target = self
@@ -298,7 +298,7 @@ final class SpaceCreationView: NSView, NSTextFieldDelegate, NSPopoverDelegate {
         if ViaBuild.enabled, !ui.isIncognito, !store.isStandalone(window: ui.windowID) {
             let choices = ViaGoogleAccounts.choices(store)
             if !choices.isEmpty {
-                let entry = NSMenuItem(title: "独立登录 · 选择 Google 入口", action: nil, keyEquivalent: "")
+                let entry = NSMenuItem(title: L10n.via("Separate sign-ins · Google Shortcut", "独立登录 · 选择 Google 入口"), action: nil, keyEquivalent: "")
                 let sub = NSMenu()
                 for choice in choices {
                     MenuItems.add(sub, choice.title, on: ui.spaceCreation?.googleShortcut == choice.id) { [weak self] in

@@ -44,8 +44,7 @@ extension MainWindowController {
 private struct ViaWelcome: View {
     enum Action { case start, importData, configureAI }
     let finish: (Action) -> Void
-    private var chinese: Bool { L10n.language.hasPrefix("zh") }
-    var title: String { chinese ? "欢迎使用 Via" : "Welcome to Via" }
+    var title: String { L10n.via("Welcome to Via", "欢迎使用 Via") }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,12 +52,12 @@ private struct ViaWelcome: View {
                 BrandMark(size: 52).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.system(size: 23, weight: .semibold))
-                    Text(chinese ? "浏览资料保存在本机。AI 默认关闭。" : "Browsing data is local. AI is off by default.")
+                    Text(L10n.via("Browsing data stays on this Mac. AI is off by default.", "浏览资料保存在本机。AI 默认关闭。"))
                         .font(.callout).foregroundStyle(.white.opacity(0.88))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                Button(chinese ? "跳过" : "Skip") { finish(.start) }
+                Button(L10n.tr("Skip")) { finish(.start) }
                     .buttonStyle(.plain).keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("ViaWelcome.skip")
             }
@@ -68,25 +67,25 @@ private struct ViaWelcome: View {
                                        startPoint: .topLeading, endPoint: .bottomTrailing))
 
             VStack(alignment: .leading, spacing: 20) {
-                feature("square.stack.3d.up", chinese ? "空间与账号" : "Spaces and profiles",
-                        chinese ? "点击左上角头像切换空间。右键选择 Profile，分开工作和个人账号。"
-                                : "Click the avatar to switch spaces. Right-click to choose a profile for work or personal sign-ins.")
-                feature("magnifyingglass", chinese ? "随时搜索" : "Search from any page",
-                        chinese ? "在当前页上方输入网址、搜索或查找已打开的标签。"
-                                : "Enter an address, search the web or find an open tab.", key: "⌘T")
-                feature("doc.richtext", chinese ? "预览本机文件" : "Preview local files",
-                        chinese ? "打开 Markdown、PDF、表格或三维点云。"
-                                : "Open Markdown, PDFs, spreadsheets or 3D point clouds.", key: "⌘O")
+                feature("square.stack.3d.up", L10n.via("Spaces and profiles", "空间与账号"),
+                        L10n.via("Click the avatar to switch spaces. Right-click to choose a profile for work or personal sign-ins.",
+                                 "点击左上角头像切换空间。右键选择 Profile，分开工作和个人账号。"))
+                feature("magnifyingglass", L10n.via("Search from any page", "随时搜索"),
+                        L10n.via("Enter an address, search the web or find an open tab.",
+                                 "在当前页上方输入网址、搜索或查找已打开的标签。"), key: "⌘T")
+                feature("doc.richtext", L10n.via("Preview local files", "预览本机文件"),
+                        L10n.via("Open Markdown, PDFs, spreadsheets or 3D point clouds.",
+                                 "打开 Markdown、PDF、表格或三维点云。"), key: "⌘O")
             }
             .padding(24)
             Divider()
             HStack(spacing: 10) {
-                Button(chinese ? "导入资料…" : "Import data…") { finish(.importData) }
+                Button(L10n.via("Import data…", "导入资料…")) { finish(.importData) }
                     .accessibilityIdentifier("ViaWelcome.import")
-                Button(chinese ? "AI 设置…" : "AI settings…") { finish(.configureAI) }
+                Button(L10n.via("AI settings…", "AI 设置…")) { finish(.configureAI) }
                     .accessibilityIdentifier("ViaWelcome.ai")
                 Spacer()
-                Button(chinese ? "开始使用" : "Start browsing") { finish(.start) }
+                Button(L10n.via("Start browsing", "开始使用")) { finish(.start) }
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("ViaWelcome.start")
             }

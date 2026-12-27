@@ -42,7 +42,7 @@ public struct MemberCard: Equatable, Sendable {
     /// The name on the card: macOS's full name for the user, or "Cra Member" when it has none.
     public static func displayName(_ fullName: String) -> String {
         let trimmed = fullName.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return trimmed.isEmpty ? "Cra Member" : trimmed
+        return trimmed.isEmpty ? "Via Member" : trimmed
     }
 
     /// The early stamp first, then in the first year the months stamp (its latest milestone only), after it the
@@ -104,10 +104,10 @@ public struct MemberCard: Equatable, Sendable {
 /// link the app opens (SiteLinks), so the site's analytics see it under the "share" campaign. Nothing is sent by Cra:
 /// the user copies the link or hands it to the system share menu.
 public enum ShareCra {
-    public static let message = "Here’s a link to download Cra, the browser I was telling you about!"
-    public static var link: String { SiteLinks.tagged("https://crabrowser.app/move-from-arc", from: .share) }
+    public static let message = "Here’s a link to download Via, the browser I was telling you about!"
+    public static var link: String { SiteLinks.tagged("https://github.com/frozenLin/Via#readme", from: .share) }
     /// The app menu's and the command bar's row, as Arc's app menu reads "Share Arc".
-    public static let menuTitle = "Share Cra"
+    public static let menuTitle = "Share Via"
     /// What the system share menu and the member card's Share… send.
     public static var text: String { "\(message)\n\n\(link)" }
 }

@@ -1,3 +1,10 @@
+# Upstream reference
+
+See the [Via documentation](../README.en.md) for the current product.
+
+<details>
+<summary>Original upstream resources and instructions</summary>
+
 # Boosts gallery
 
 Every folder here is a Boost listed on [crabrowser.app/boosts](https://crabrowser.app/boosts).
@@ -77,3 +84,5 @@ page. `ytd-comments#comments` keeps working longer than `#columns > div:nth-chil
 Sites change. When a gallery Boost stops working, open an issue or send a fix to its folder. To ask
 for a Boost nobody has made yet, use
 [Boost requests](https://github.com/crabrowser/cra/discussions/categories/boost-requests).
+
+</details>

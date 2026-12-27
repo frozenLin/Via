@@ -33,9 +33,9 @@ assert.equal(doc.querySelectorAll("script").length,0);
 assert.equal(window.miaInjected, undefined);
 console.log("PASS Markdown duplicate headings, Chinese anchor, local link encoding, blocked outbound links, HTML and tasks");
 
-function preview(mode, language, text, ros) {
+function preview(mode, language, text, ros, uiLanguage) {
   doc.body.innerHTML = "<main></main>";
-  window.localDocument = {mode, language, text, ros};
+  window.localDocument = {mode, language, text, ros, uiLanguage};
   run("document.js");
   return doc.querySelector("main");
 }
@@ -91,4 +91,19 @@ assert.match(contents(".ros").join(""),/Request.*target.*<img>.*Response/s);
 assert.equal(doc.querySelector("img"),null);
 assert.equal(preview("code","yaml","raw").querySelector("pre").textContent,"raw");
 console.log("PASS Markdown alerts, collapsible code, ROS interfaces and source fallback");
+for (const [locale, filterLabel, warning, header] of [
+  [undefined, "Filter rows", "Warning", "Field"],
+  ["zh-Hans", "筛选行", "警告", "字段"]
+]) {
+  preview("sheet", "tsv", "name\tcount\n记录\t2", null, locale);
+  assert.equal(doc.querySelector(".sheet-tools input").placeholder, filterLabel);
+  assert.deepEqual(contents("tbody td"), ["记录", "2"]);
+  preview("markdown", "md", "> [!WARNING]\n> 保留原文", null, locale);
+  assert.equal(doc.querySelector(".alert span").textContent, warning);
+  assert.equal(doc.querySelector(".alert p").textContent.trim(), "保留原文");
+  preview("code", "yaml", "", [[{name:"id",type:"string",value:"",comment:"保留原文"}]], locale);
+  assert.equal(doc.querySelector(".ros th").textContent, header);
+  assert.equal(doc.querySelector(".ros td:last-child").textContent, "保留原文");
+}
+console.log("PASS English and Chinese preview controls preserve original text");
 window.close();

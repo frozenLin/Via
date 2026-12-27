@@ -10,10 +10,10 @@ struct ShortcutPriorityTests {
     @Test(.bug("https://github.com/crabrowser/cra/issues/374"))
     func arcsValuesNamesAndWording() {
         #expect(ShortcutPriority.allCases.map(\.rawValue) == ["overrideWebView", "promptAfterConsumedByWebView", "low"])
-        #expect(ShortcutPriority.allCases.map(\.title) == ["Prefer Cra", "Use Both", "Prefer Websites"])
-        #expect(ShortcutPriority.preferCra.subtitle == "When shortcuts conflict, Cra wins.")
+        #expect(ShortcutPriority.allCases.map(\.title) == ["Prefer Via", "Use Both", "Prefer Websites"])
+        #expect(ShortcutPriority.preferCra.subtitle == "When shortcuts conflict, Via wins.")
         #expect(ShortcutPriority.useBoth.subtitle
-            == "Press this shortcut once to use the website’s shortcut. Press it twice to use Cra’s shortcut.")
+            == "Press this shortcut once to use the website’s shortcut. Press it twice to use Via’s shortcut.")
         #expect(ShortcutPriority.preferWebsites.subtitle == "When shortcuts conflict, the website wins.")
     }
 

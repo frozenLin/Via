@@ -260,7 +260,7 @@ public enum MCPScreenshot {
     private static func nativeLimitError(dimensions: String?) -> PlanError {
         let prefix = dimensions.map { "Screenshot resolution (\($0) px)" } ?? "Screenshot resolution"
         return PlanError(
-            message: "\(prefix) exceeds Cra's \(Int(nativeMaxEdge)) px edge or 16 MP limit. Capture a smaller element with ref or selector, or omit nativeResolution."
+            message: "\(prefix) exceeds Via's \(Int(nativeMaxEdge)) px edge or 16 MP limit. Capture a smaller element with ref or selector, or omit nativeResolution."
         )
     }
 
@@ -300,7 +300,7 @@ public enum MCPScreenshot {
         if options.target != .viewport {
             if maxEdge > exportMaxEdge || !area.isFinite || area > exportMaxPixels {
                 return .failure(PlanError(
-                    message: "Screenshot area exceeds Cra's \(Int(exportMaxEdge)) px edge or 16 MP limit. Capture a smaller element with ref or selector."
+                    message: "Screenshot area exceeds Via's \(Int(exportMaxEdge)) px edge or 16 MP limit. Capture a smaller element with ref or selector."
                 ))
             }
         }
@@ -476,7 +476,7 @@ public enum MCPScreenshot {
         if options.isInlineViewport {
             coordinates = plan.imageScale == 1
                 ? "x/y for page_click, page_hover, page_scroll, page_upload and page_drag are these image pixels (CSS pixels)."
-                : "x/y for page_click, page_hover, page_scroll, page_upload and page_drag are these image pixels; Cra scales them by \(1 / plan.imageScale) to CSS pixels."
+                : "x/y for page_click, page_hover, page_scroll, page_upload and page_drag are these image pixels; Via scales them by \(1 / plan.imageScale) to CSS pixels."
         } else {
             switch options.target {
             case .fullPage:

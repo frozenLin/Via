@@ -120,14 +120,14 @@ struct ProfilesPane: View {
         let primary = ViaGoogleAccounts.primary(profileID)
         return SettingsCardRow {
             VStack(alignment: .leading, spacing: 2) {
-                Text("主 Google 账号")
-                Text(accounts.isEmpty ? "在已登录的 Google 页面，点侧栏头像添加账号。" : ViaPrimaryAccountPicker.note)
+                Text(ViaPrimaryAccountPicker.title)
+                Text(accounts.isEmpty ? L10n.via("On a signed-in Google page, click the sidebar avatar to add an account.", "在已登录的 Google 页面，点侧栏头像添加账号。") : ViaPrimaryAccountPicker.note)
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } trailing: {
             if accounts.isEmpty {
-                Text("未绑定").foregroundStyle(.secondary)
+                Text(L10n.via("Not linked", "未绑定")).foregroundStyle(.secondary)
             } else {
                 ViaPrimaryAccountPicker(accounts: accounts, selection: Binding(get: { primary }, set: { account in
                     guard showsGoogleAccounts else { return }
@@ -154,8 +154,8 @@ struct ProfilesPane: View {
                         googleAccountRow(profileID)
                         SettingsCardDivider()
                     }
-                    SettingsCardRow { Text("Profile 颜色") } trailing: {
-                        Button("调整颜色与纹理…") { showingPalette = true }
+                    SettingsCardRow { Text(L10n.via("Profile color", "Profile 颜色")) } trailing: {
+                        Button(L10n.via("Adjust color and texture…", "调整颜色与纹理…")) { showingPalette = true }
                             .sheet(isPresented: $showingPalette) {
                                 ViaAppearanceEditor(store: store, profile: profileID, close: { showingPalette = false })
                             }

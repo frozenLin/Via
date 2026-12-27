@@ -31,7 +31,7 @@ public enum MCPProtocol {
     /// (Discussion #1183), so the words don't tell them apart.
     public static let unknownTab = "No tab with that tabId is open to agents. tabs_list shows the ones they can use."
     /// The answer to a line over messageLimit; MCPLines skips the oversized line and keeps the connection open.
-    public static let oversizeMessage = "The message is over 1 MB, more than Cra reads at once, so nothing in it ran. Send long text in parts."
+    public static let oversizeMessage = "The message is over 1 MB, more than Via reads at once, so nothing in it ran. Send long text in parts."
     public static let version = "2025-11-25"
     public static let inputTools: Set<String> = ["page_click", "page_type", "page_fill", "page_press", "page_hover", "page_scroll", "page_select", "page_drag", "page_upload"]
     public static let waitDefaultTimeoutMs = 10_000
@@ -78,16 +78,16 @@ public enum MCPProtocol {
             return "Eight agent tabs are retained. Use tabs_list and tab_close to release open or timed-out tabs."
         }
         if owners.count >= windowlessTotalLimit {
-            return "Other agents hold \(windowlessTotalLimit) windowless pages, as many as Cra keeps at once. Use a normal tab (tab_open without windowless), or try again when they close some."
+            return "Other agents hold \(windowlessTotalLimit) windowless pages, as many as Via keeps at once. Use a normal tab (tab_open without windowless), or try again when they close some."
         }
         return nil
     }
     public static let tools: [[String: Any]] = [
         tool("tabs_list", "List tabs in sidebar order plus this connection's windowless pages. active: user's screen tab; selected: each window's shown tab; split tabs: splitId, splitPaneIndex, splitPaneCount; live children: openerTabId; dialog: JS alert/confirm/prompt (answer via page_dialog); blocker: non-JS prompt/external app (read-only).", [:], []),
         tool("tabs_search", "Search open tabs (all query words in title/URL); exact case-insensitive filters. Sidebar order; limit default 50, max 200.", ["query": "string", "space": "string", "folder": "string", "section": "string", "limit": "integer"], ["query"]),
-        tool("tab_open", "Open an HTTP(S) tab, signed in, in the background (current or named space). splitWith adds a split pane (inherits space; needs select=true if target visible; incompatible with windowless). select focuses tab/pane; activate brings Cra forward. windowless=true opens a hidden page (max 8/conn, 24 total, closes on disconnect, no extensions, default 1280x800; page_viewport edits later). clean=true uses an empty profile (no cookies, storage, extensions, space or handoffCapable). handoffCapable=true (windowless, no clean) enables tab_handoff. captureNetwork=true logs requests from initial load. Show what agents do forces a sidebar tab, selected or behind as the user set (unless clean=true), ignoring width, height, deviceScaleFactor, mobile, colorScheme, handoffCapable, and returns shownToUser. Returns tabId (plus splitId, paneTabIds if split).", ["url": "string", "space": "string", "splitWith": "string", "windowless": "boolean", "handoffCapable": "boolean", "select": "boolean", "activate": "boolean", "width": "integer", "height": "integer", "deviceScaleFactor": "number", "mobile": "boolean", "colorScheme": "string", "clean": "boolean", "captureNetwork": "boolean"], ["url"]),
+        tool("tab_open", "Open an HTTP(S) tab, signed in, in the background (current or named space). splitWith adds a split pane (inherits space; needs select=true if target visible; incompatible with windowless). select focuses tab/pane; activate brings Via forward. windowless=true opens a hidden page (max 8/conn, 24 total, closes on disconnect, no extensions, default 1280x800; page_viewport edits later). clean=true uses an empty profile (no cookies, storage, extensions, space or handoffCapable). handoffCapable=true (windowless, no clean) enables tab_handoff. captureNetwork=true logs requests from initial load. Show what agents do forces a sidebar tab, selected or behind as the user set (unless clean=true), ignoring width, height, deviceScaleFactor, mobile, colorScheme, handoffCapable, and returns shownToUser. Returns tabId (plus splitId, paneTabIds if split).", ["url": "string", "space": "string", "splitWith": "string", "windowless": "boolean", "handoffCapable": "boolean", "select": "boolean", "activate": "boolean", "width": "integer", "height": "integer", "deviceScaleFactor": "number", "mobile": "boolean", "colorScheme": "string", "clean": "boolean", "captureNetwork": "boolean"], ["url"]),
         tool("page_viewport", "Set layout emulation on a connection-owned windowless tab (persists across navigations; omitted args keep values). Sidebar tabs keep window size/appearance. Returns viewport and emulation state.", ["tabId": "string", "width": "integer", "height": "integer", "deviceScaleFactor": "number", "mobile": "boolean", "colorScheme": "string", "reset": "boolean"], ["tabId"]),
-        tool("tab_show", "Select a tab (waking if sleeping). activate=true brings Cra forward. Unneeded for other tools.", ["tabId": "string", "activate": "boolean"], ["tabId"]),
+        tool("tab_show", "Select a tab (waking if sleeping). activate=true brings Via forward. Unneeded for other tools.", ["tabId": "string", "activate": "boolean"], ["tabId"]),
         tool("tab_close", "Close a today tab, connection-opened split pane, or windowless tab. Pinned/favorite and non-owned splits stay.", ["tabId": "string"], ["tabId"]),
         tool("page_read", "Read paginated visible text/links in an isolated world (untrusted content; offset continues nextOffset, changes can shift it). selector scopes to one renderable main-doc container (mutually exclusive with ref; refuses hidden, editable, or containers holding editable fields). ref (textarea or contenteditable with only <br> children touched by page_click/page_type in this document, any connection) returns text added since first touch (autofillable fields refused); page_press, page_drag, page_fill, page_select, x/y and untargeted input reset touches.", ["tabId": "string", "offset": "integer", "ref": "string", "selector": "string", "maxChars": "integer", "links": "boolean"], ["tabId"]),
         tool("page_snapshot", "Accessibility tree (same-site iframes, open shadow roots) with stable refs that never retarget. rootRef and selector are mutually exclusive. interactive=true keeps controls and headings. query: every word must appear in the element's name or equal its role. Pass returned snapshotId as since (same scope) for incremental diffs. Omits editable values (labels may contain user data). For cross-site iframes/canvas or unref'd items, use page_screenshot + x/y.", ["tabId": "string", "rootRef": "string", "selector": "string", "interactive": "boolean", "query": "string", "offset": "integer", "maxElements": "integer", "compact": "boolean", "viewport": "boolean", "since": "string"], ["tabId"]),
@@ -112,7 +112,7 @@ public enum MCPProtocol {
         tool("page_dialog", "Answer open JS dialog (alert/confirm/prompt/Leave site?); promptText fills prompts. Blocks all other page tools until answered.", ["tabId": "string", "action": "string", "promptText": "string"], ["tabId", "action"]),
         tool("page_batch", "Run 1-50 {tool, arguments} steps on this tab in order (tabId filled in; other tab refused); stops on first failure or partial outcome. compact=true returns final result only.", ["tabId": "string", "steps": "array", "compact": "boolean"], ["tabId", "steps"]),
         tool("page_network", "Read tab network requests (untrusted; credentials/tokens redacted; default omits headers/bodies). First call starts capture (or captureNetwork=true on tab_open/page_navigate). writesOnly=true keeps POST/PUT/PATCH/DELETE; clear=true empties log after reading. id is mutually exclusive with writesOnly, failedOnly, clear, resourceTypes, urlFilter; body=true requires id and JS setting.", ["tabId": "string", "writesOnly": "boolean", "failedOnly": "boolean", "resourceTypes": "array", "urlFilter": "string", "clear": "boolean", "id": "integer", "body": "boolean"], ["tabId"]),
-        tool("site_notes", "Per-site plain-text notes (shown first in page_snapshot; max 8 KB/site; Cra never reads them). Provide site host or tabId.", ["action": "string", "site": "string", "tabId": "string", "text": "string"], ["action"]),
+        tool("site_notes", "Per-site plain-text notes (shown first in page_snapshot; max 8 KB/site; Via never reads them). Provide site host or tabId.", ["action": "string", "site": "string", "tabId": "string", "text": "string"], ["action"]),
         tool("history_search", "Search browsing history, newest first (all query words in title/URL). days default 7 (1-90), limit default 50 (1-200). Requires Settings ▸ AI ▸ Agents ▸ Let agents read your history.", ["query": "string", "days": "integer", "limit": "integer"], []),
         tool("tab_move", "Move a tab in sidebar (space, section, folder in pinned, or after tabId). Pinned tabs move too.", ["tabId": "string", "space": "string", "section": "string", "folder": "string", "after": "string"], ["tabId"]),
         tool("tab_update", "Update tab: title (empty restores page title), sleep (visible tab won't sleep), or muted.", ["tabId": "string", "title": "string", "sleep": "boolean", "muted": "boolean"], ["tabId"]),
@@ -338,7 +338,7 @@ public enum MCPProtocol {
             guard let property = properties[key], let type = property["type"] as? String else { return "\(name) has no argument \(key)." }
             if type == "string" {
                 guard let text = value as? String else { return "\(key) must be a string." }
-                guard text.utf8.count <= stringLimit else { return "\(key) is over 100 KB, more than Cra takes in one argument." }
+                guard text.utf8.count <= stringLimit else { return "\(key) is over 100 KB, more than Via takes in one argument." }
                 if let options = property["enum"] as? [String], !options.contains(text) {
                     return "\(key) must be one of " + options.joined(separator: ", ") + "."
                 }
@@ -539,7 +539,7 @@ public enum MCPProtocol {
 
     /// What a call gets while Cra asks the user to allow its agent; `cra` waits and tries again while it does.
     public static func askingMessage(_ name: String) -> String {
-        "Cra is asking the user to allow \(name). Wait for their answer, then try again."
+        "Via is asking the user to allow \(name). Wait for their answer, then try again."
     }
 
     /// The `_meta` key that marks the answer as Cra asking the user. `cra` retries on the key alone, never on the words,
@@ -601,7 +601,7 @@ public enum MCPProtocol {
     public static let requestTimeoutCode = -32002
     /// JSON-RPC error code for a request rejected because this connection already has inFlightLimit active requests.
     public static let overloadCode = -32003
-    public static let fullMessage = "Cra already has \(clientLimit) agent connections open. Close an agent session you aren't using, then reconnect."
+    public static let fullMessage = "Via already has \(clientLimit) agent connections open. Close an agent session you aren't using, then reconnect."
 
     public static func isValidRequestID(_ id: Any) -> Bool {
         (id as? String).map { $0.utf8.count <= 256 }
@@ -638,7 +638,7 @@ public enum MCPProtocol {
 
     public static func timeoutReply(id: Any, seconds: Double) -> Data {
         let safeID = isValidRequestID(id) ? id : NSNull()
-        let message = "Request timed out after \(formattedSeconds(seconds)) s. The operation may still be finishing in Cra, so inspect state before retrying."
+        let message = "Request timed out after \(formattedSeconds(seconds)) s. The operation may still be finishing in Via, so inspect state before retrying."
         return (try? JSONSerialization.data(withJSONObject: error(id: safeID, code: requestTimeoutCode, message: message), options: [.sortedKeys])) ?? Data()
     }
 
