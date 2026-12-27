@@ -64,11 +64,11 @@ final class ViaAgent {
     func manage(_ main: MainWindowController?) {
         if scope != nil {
             stop()
-            notice("本地 Agent 已断开", "授权和未确认的提案均已失效。")
+            notice(L10n.via("Local agent disconnected", "本地 Agent 已断开"), L10n.via("Access and pending proposals have expired.", "授权和未确认的提案均已失效。"))
             return
         }
         guard let main, let target = current(main) else {
-            notice("无法配对", "请先选择一个普通窗口的 Space。")
+            notice(L10n.via("Unable to pair", "无法配对"), L10n.via("Select a space in a regular window first.", "请先选择一个普通窗口的 Space。"))
             return
         }
         guard main.window?.attachedSheet == nil else { return }
@@ -99,16 +99,16 @@ final class ViaAgent {
             listener = source
             source.resume()
             let alert = NSAlert()
-            alert.messageText = "等待本地 Agent"
-            alert.informativeText = "请在 60 秒内运行 scripts/via-agent 或让已配置的本机客户端发起查询。配对前请核对两边的数字。"
-            alert.addButton(withTitle:"取消")
+            alert.messageText = L10n.via("Waiting for a local agent", "等待本地 Agent")
+            alert.informativeText = L10n.via("Within 60 seconds, run scripts/via-agent or start a query from your configured local client. Check that both codes match before pairing.", "请在 60 秒内运行 scripts/via-agent 或让已配置的本机客户端发起查询。配对前请核对两边的数字。")
+            alert.addButton(withTitle:L10n.via("Cancel", "取消"))
             show(alert) { [weak self] _ in
                 guard let self else { return }
                 if self.fd < 0 { self.stop() } else { self.authorize() }
             }
         } catch {
             stop()
-            notice("无法启动本地 Agent", "请检查资料目录权限、路径长度和其他 Via 实例。")
+            notice(L10n.via("Unable to start the local agent", "无法启动本地 Agent"), L10n.via("Check the data folder permissions and path length, and close any other copies of Via.", "请检查资料目录权限、路径长度和其他 Via 实例。"))
         }
     }
 
@@ -171,22 +171,25 @@ final class ViaAgent {
         let code = Int.random(in:100000...999999)
         send(["pair":code])
         guard validate() else { return }
-        let history = NSButton(checkboxWithTitle:"也允许查询整个 Profile 的历史站点", target:nil, action:nil)
-        let bookmarks = NSButton(checkboxWithTitle:"也允许查询整个 Profile 的书签站点", target:nil, action:nil)
+        let history = NSButton(checkboxWithTitle:L10n.via("Also allow browsing history sites across this profile", "也允许查询整个 Profile 的历史站点"), target:nil, action:nil)
+        let bookmarks = NSButton(checkboxWithTitle:L10n.via("Also allow bookmarked sites across this profile", "也允许查询整个 Profile 的书签站点"), target:nil, action:nil)
         let options = NSStackView(views:[history,bookmarks])
         options.orientation = .vertical
         options.alignment = .leading
         options.frame.size = options.fittingSize
         let alert = NSAlert()
-        alert.messageText = "核对配对码 \(code)"
+        alert.messageText = L10n.via("Check pairing code \(code)", "核对配对码 \(code)")
         let name = owner.store.profile(owner.focusedSpace.profileID)?.name ?? "Default"
-        alert.informativeText = """
+        alert.informativeText = L10n.via("""
+        Allow only if your client shows the same code. It can see “\(owner.focusedSpace.title)” and tab sites. Organizing tabs requires separate confirmation.
+        The options below include other spaces in “\(name)”. Access expires in 15 minutes or when you switch windows or spaces. Use the pairing menu to disconnect sooner.
+        """, """
         仅在客户端显示相同数字时允许。可读取「\(owner.focusedSpace.title)」及标签站点，整理仍需单独确认。
         下方两个范围包含「\(name)」的其他 Space。授权最长 15 分钟，切换窗口或空间即断开。再次点击配对菜单可撤销。
-        """
+        """)
         alert.accessoryView = options
-        alert.addButton(withTitle:"拒绝")
-        alert.addButton(withTitle:"允许本次连接")
+        alert.addButton(withTitle:L10n.via("Deny", "拒绝"))
+        alert.addButton(withTitle:L10n.via("Allow This Connection", "允许本次连接"))
         deadline = .now + .seconds(60)
         show(alert) { [weak self] result in
             guard let self, result == .alertSecondButtonReturn, self.validate() else { self?.stop(); return }
@@ -342,8 +345,8 @@ final class ViaAgent {
         lastProposal = .now
         let rows = before.ticket.rows
         let alert = NSAlert()
-        alert.messageText = "将 \(indices.count) 个 Today 标签移入新分组？"
-        alert.informativeText = "「\(main.focusedSpace.title)」内的新分组为「\(request.name)」。仅移动下列标签，保留相对顺序。可用 ⌘Z 撤销。"
+        alert.messageText = L10n.via("Move \(indices.count) Today tabs to a new group?", "将 \(indices.count) 个 Today 标签移入新分组？")
+        alert.informativeText = L10n.via("Create “\(request.name)” in “\(main.focusedSpace.title)”. Only the tabs below will move, in their current order. Use ⌘Z to undo.", "「\(main.focusedSpace.title)」内的新分组为「\(request.name)」。仅移动下列标签，保留相对顺序。可用 ⌘Z 撤销。")
         let labels = indices.map { index -> NSTextField in
             let row = rows[index]
             let title = row.title.components(separatedBy:.controlCharacters).joined(separator:" ")
@@ -357,9 +360,9 @@ final class ViaAgent {
         list.alignment = .leading
         list.frame.size = list.fittingSize
         alert.accessoryView = list
-        alert.addButton(withTitle:"拒绝")
-        alert.addButton(withTitle:"确认整理")
-        alert.addButton(withTitle:"断开授权")
+        alert.addButton(withTitle:L10n.via("Deny", "拒绝"))
+        alert.addButton(withTitle:L10n.via("Confirm Move", "确认整理"))
+        alert.addButton(withTitle:L10n.via("Disconnect", "断开授权"))
         reviewUntil = before.until
         show(alert) { [weak self] result in
             guard let self, self.validate() else { return }

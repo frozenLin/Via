@@ -68,6 +68,11 @@ struct ViaChatTests {
         var templates = ViaChat.Templates()
         let builtins = templates.items
         #expect(builtins.count == 5)
+        #expect(builtins.allSatisfy { ($0.title + $0.prompt).utf8.allSatisfy { $0 < 128 } })
+        let chinese = ViaChat.Templates(chinese: true)
+        #expect(chinese.items.count == ViaChat.Templates.customStart)
+        #expect(chinese.items.first?.title == "提炼要点")
+        #expect(chinese.filling(0, draft: "Draft") == "请把上一个回答提炼成三条要点，每条一句话。 Draft")
         #expect(!templates.canSave("  "))
         #expect(!templates.canSave(String(repeating: "文", count: 1025)))
         #expect(!templates.canSave(builtins[0].prompt))

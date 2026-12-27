@@ -10,7 +10,7 @@ struct CommandLineRow: View {
 
     var body: some View {
         SettingsPlainRow("The cra command",
-                         detail: "Lets agents without MCP drive Cra from the shell.") {
+                         detail: "Lets agents without MCP drive Via from the shell.") {
             Button(word) { install() }
                 .disabled(state == .current)
         } below: {
@@ -37,7 +37,7 @@ struct CommandLineRow: View {
         var result = MCPCommandLineSetup.install()
         if result.ok, !server.enabled {
             server.setEnabled(true)
-            if server.enabled { result.message = L10n.tr("\(result.message) Allow local agents to control Cra is on now.") }
+            if server.enabled { result.message = L10n.tr("\(result.message) Allow local agents to control Via is on now.") }
         }
         report = result
         state = MCPCommandLineSetup.state()

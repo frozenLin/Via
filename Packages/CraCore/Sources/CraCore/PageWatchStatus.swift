@@ -44,7 +44,7 @@ public enum PageWatchStatus {
         case .load, nil: L10n.tr("Couldn't load the page \(when)")
         case .signIn: L10n.tr("The page asked to sign in \(when)")
         case .errorStatus: L10n.tr("The page answered with an error \(when)")
-        case .notAllowed: L10n.tr("The page led somewhere Cra doesn't watch \(when)")
+        case .notAllowed: L10n.tr("The page led somewhere Via doesn't watch \(when)")
         case .model: L10n.tr("Couldn't judge a change \(when)")
         case .timeout: L10n.tr("The check took too long \(when)")
         }

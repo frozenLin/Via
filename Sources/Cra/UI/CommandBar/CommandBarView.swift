@@ -1398,7 +1398,7 @@ final class SearchSuggestionsBannerView: NSView {
     }
 
     /// One sentence with "here" in its slot, so a translation puts the link where its grammar wants it (#2389).
-    private static let sentence = L10n.tr("Learn more about your data on Cra \(L10nSlots.at(0)).")
+    private static let sentence = L10n.tr("Learn more about your data on Via \(L10nSlots.at(0)).")
     private static let here = L10n.tr("here")
     /// The words before the link, which place its click target.
     private static var lead: String { L10nSlots.around(sentence).before }

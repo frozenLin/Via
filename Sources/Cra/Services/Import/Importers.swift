@@ -248,8 +248,8 @@ enum ImportError: LocalizedError {
     case unreadable(String)
     var errorDescription: String? {
         switch self {
-        case .notFound(let s): return "\(s) data was not found on this Mac."
-        case .unreadable(let s): return "Could not read \(s)."
+        case .notFound(let s): return L10n.via("\(s) data was not found on this Mac.", "这台 Mac 上没有找到 \(s) 的数据。")
+        case .unreadable(let s): return L10n.via("Could not read \(s).", "无法读取 \(s)。")
         }
     }
 }
@@ -485,14 +485,14 @@ enum ArcImporter {
                     if let skip = ImportSkip.leftOut(tab["savedURL"] as? String, title: title, kind: .archive) {
                         plan.archiveSkipped.append(skip)
                     } else if via, tab["savedURL"] as? String == nil {
-                        plan.archiveSkipped.append(ImportSkip(title: "缺少网址", url: "", reason: .unreadable, kind: .archive))
+                        plan.archiveSkipped.append(ImportSkip(title: L10n.via("Missing address", "缺少网址"), url: "", reason: .unreadable, kind: .archive))
                     }
                     continue
                 }
                 let reason = (e["reason"] as? String) == "auto" ? ArchiveReason.auto : .manual
                 let arcSpaceID: String? = tagged(e["source"], "space")
                 if via, let sid = arcSpaceID, spaceTitleByID[sid] == nil {
-                    plan.archiveSkipped.append(ImportSkip(title: "找不到原空间", url: "", reason: .unreadable, kind: .archive))
+                    plan.archiveSkipped.append(ImportSkip(title: L10n.via("Original space not found", "找不到原空间"), url: "", reason: .unreadable, kind: .archive))
                     continue
                 }
                 let spaceTitle = arcSpaceID.flatMap { spaceTitleByID[$0] }
@@ -515,7 +515,7 @@ enum ArcImporter {
                 plan.archive.removeLast(plan.archive.count - ArchiveLimit.kept)
             }
         } else if via, archive != nil {
-            plan.archiveSkipped.append(ImportSkip(title: "Arc 归档", url: "", reason: .unreadable, kind: .archive))
+            plan.archiveSkipped.append(ImportSkip(title: L10n.via("Arc archive", "Arc 归档"), url: "", reason: .unreadable, kind: .archive))
         }
 
         // Settings

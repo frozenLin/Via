@@ -54,7 +54,7 @@ extension MainWindowController {
             ?? (shell.sidebarHost as? SidebarView)?.siteControlsButtonFrameOnScreen
         let midX = button.map(\.midX) ?? ((toolbarBottomOnScreen()?.cardMaxX ?? window.frame.maxX) - 40)
         let rect = content.convert(window.convertFromScreen(NSRect(x: midX - 16, y: y + 4, width: 32, height: 28)), from: nil)
-        func told(_ interval: PageWatchInterval) { showToast(L10n.tr("Cra will check this page \(L10n.lowercased(interval.title))")) }
+        func told(_ interval: PageWatchInterval) { showToast(L10n.tr("Via will check this page \(L10n.lowercased(interval.title))")) }
         var model = NotifyMeModel(host: URL(string: tab.url)?.host(percentEncoded: false) ?? "", pageTitle: item.displayTitle,
                                   watch: existing, notificationsOff: PageWatchNotifier.shared.permission == .denied)
         model.confirm = { lookFor, interval in
@@ -72,7 +72,7 @@ extension MainWindowController {
         model.stopWatching = { [weak self] in
             guard let existing else { return }
             service.remove(id: existing.id)
-            self?.showToast(L10n.tr("Cra stopped watching this page"))
+            self?.showToast(L10n.tr("Via stopped watching this page"))
         }
         notifyMePopover.show(relativeTo: rect, of: content, model: model)
     }
@@ -602,7 +602,7 @@ extension MainWindowController {
     }
 
     /// The help centre's page on why Spotify, Netflix and the others play in Safari's engine.
-    static let protectedMediaHelp = SiteLinks.tagged("https://crabrowser.app/help/protected-media", from: .protectedMedia)
+    static let protectedMediaHelp = SiteLinks.tagged("https://github.com/frozenLin/Via/blob/main/docs/protected-media.md", from: .protectedMedia)
 
     func debugSiteControlsShown() -> Bool { siteControlCenter.isShown
     }
@@ -667,7 +667,7 @@ extension MainWindowController {
     func debugSiteControlsPress(_ label: String, accessory: Bool) { siteControlCenter.debugPress(label, accessory: accessory) }
 
     /// Cra's privacy page, where the command bar's search-suggestions banner says "Learn more".
-    static let privacyPage = SiteLinks.tagged("https://crabrowser.app/privacy", from: .commandBarNotice)
+    static let privacyPage = SiteLinks.tagged("https://github.com/frozenLin/Via/blob/main/SECURITY.md", from: .commandBarNotice)
 
     /// Scenario hook (#314): the command bar's (i) ("badge") or a banner button ("settings", "dismiss",
     /// "learnMore") pressed as a click would, then the bar as it stands:

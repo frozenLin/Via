@@ -6,7 +6,7 @@ import Foundation
 /// what goes on the wire and what comes out.
 public enum MCPCommandLine {
     /// The name the approval prompt shows ("Let “Cra CLI” use Cra?").
-    public static let clientName = "Cra CLI"
+    public static let clientName = "Via CLI"
 
     public enum Command: Equatable {
         case help
@@ -72,7 +72,7 @@ public enum MCPCommandLine {
         case file(String)
     }
 
-    public static let unreachable = "Cra isn't reachable and couldn't be opened. Open Cra and check Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra."
+    public static let unreachable = "Via isn't reachable and couldn't be opened. Open Via and check Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via."
 
     public struct Failure: Error, Equatable {
         public let message: String
@@ -94,18 +94,18 @@ public enum MCPCommandLine {
         Usage: cra [options] <tool> [name=value ...]
                cra <tool> '{"name": "value"}'
                cra <tool> -               the arguments as one JSON object on stdin
-               cra tools          every tool the running Cra offers
+               cra tools          every tool the running Via offers
                cra help <tool>    one tool's arguments
                cra schema <tool>  one tool's full JSON schema: each argument's description, choices and limits
-               cra doctor --mcp   passive local MCP preflight without connecting or opening Cra
+               cra doctor --mcp   passive local MCP preflight without connecting or opening Via
                cra sessions       list kept or active sessions for this agent
                cra keepalive [name] <s>  extend keepalive TTL for a session (max 1800)
                cra close [name]   end an idle kept session for this agent
                cra skill          how an agent uses cra, as a skill
                cra install        cra on your PATH (~/.local/bin) and its skill where agents find it
 
-        cra is Cra --cli (/Applications/Cra.app/Contents/MacOS/Cra --cli) until Settings ▸ AI ▸ Agents ▸ Command line installs it.
-        It uses the running Cra, with Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra on.
+        cra is Via --cli (/Applications/Via.app/Contents/MacOS/Via --cli) until Settings ▸ AI ▸ Agents ▸ Command line installs it.
+        It uses the running Via, with Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via on.
         Numbers, true/false, JSON arrays (or comma-separated lists) and JSON objects are read by the tool's argument types.
         Example: cra tab_open url=https://example.com
                  cra page_read tabId=<id from tab_open>
@@ -115,11 +115,11 @@ public enum MCPCommandLine {
                  --compact       token-efficient plain text for tabs_list, page_read and page_snapshot (or CRA_COMPACT=1)
                  --session NAME  a session of its own (or CRA_SESSION)
                  --keep S        keep session alive S seconds after command exits (default 30, max 1800; or CRA_SESSION_KEEP)
-                 --timeout S     seconds to wait for Cra's answer (default 630)
-                 --no-wait       fail at once while Cra asks the user to allow cra (it waits up to 90 s)
-                 --version       this Cra's version
+                 --timeout S     seconds to wait for Via's answer (default 630)
+                 --no-wait       fail at once while Via asks the user to allow cra (it waits up to 90 s)
+                 --version       this Via's version
                  -h, --help      this help, or one tool's arguments (-h <tool>)
-        Exit status: 0 done, 1 the tool failed or Cra refused, 2 a mistake in the command, 3 Cra isn't reachable.
+        Exit status: 0 done, 1 the tool failed or Via refused, 2 a mistake in the command, 3 Via isn't reachable.
         """
 
     private struct Subcommand {
@@ -137,13 +137,13 @@ public enum MCPCommandLine {
                    description: "Show general help, a subcommand's usage, or one tool's arguments."),
         Subcommand(name: "tools", aliases: [],
                    usage: "Usage: cra tools",
-                   description: "List every tool the running Cra offers."),
+                   description: "List every tool the running Via offers."),
         Subcommand(name: "schema", aliases: [],
                    usage: "Usage: cra [--json] schema <tool>",
                    description: "Print one tool's full JSON schema (descriptions, choices and limits)."),
         Subcommand(name: "doctor", aliases: [],
                    usage: "Usage: cra [--json] doctor --mcp",
-                   description: "Passive local MCP preflight without connecting or opening Cra."),
+                   description: "Passive local MCP preflight without connecting or opening Via."),
         Subcommand(name: "sessions", aliases: [],
                    usage: "Usage: cra sessions",
                    description: "List kept or active sessions for this agent."),
@@ -369,7 +369,7 @@ public enum MCPCommandLine {
         }
         // Cra rejects lines over messageLimit with an error rather than running them: say so here, where nothing has run.
         guard data.count <= MCPProtocol.messageLimit - 1024 else {
-            return .failure(Failure(message: "The arguments are over 1 MB, more than Cra takes in one call. Send long text in parts."))
+            return .failure(Failure(message: "The arguments are over 1 MB, more than Via takes in one call. Send long text in parts."))
         }
         return .success(.call(first, arguments: json))
     }
@@ -421,10 +421,10 @@ public enum MCPCommandLine {
     /// What to print for the reply, whether the command failed (exit status 1), and any canonical JSON `structuredContent`.
     public static func output(for line: Data, command: Command, json: Bool = false, compact: Bool = false) -> (outputs: [Output], failed: Bool, structuredContent: String?) {
         guard let reply = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
-            return ([.text("Cra sent an answer that isn't JSON.")], true, nil)
+            return ([.text("Via sent an answer that isn't JSON.")], true, nil)
         }
         if let error = reply["error"] as? [String: Any] {
-            return ([.text(error["message"] as? String ?? "Cra refused the request.")], true, nil)
+            return ([.text(error["message"] as? String ?? "Via refused the request.")], true, nil)
         }
         let result = reply["result"] as? [String: Any] ?? [:]
         if command == .tools {
@@ -555,7 +555,7 @@ public enum MCPCommandLine {
     private static func unknown(_ name: String) -> Failure {
         let names = MCPProtocol.tools.compactMap { $0["name"] as? String } + subcommands.map(\.name)
         let guess = nearest(name, among: names).map { " Did you mean \($0)?" } ?? ""
-        return Failure(message: "Cra has no tool \(name).\(guess) `cra tools` lists them.")
+        return Failure(message: "Via has no tool \(name).\(guess) `cra tools` lists them.")
     }
 
     /// The closest name to a mistyped one, when it is close: at most a third of its letters apart, or two.
@@ -791,51 +791,51 @@ public enum MCPCommandLine {
             case .missing:
                 if agentsOn == false {
                     let detail = copies == .thisFolder
-                        ? "Cra is running on this data folder, but Allow local agents to control Cra is off in saved settings and no MCP socket file exists."
+                        ? "Via is running on this data folder, but Allow local agents to control Via is off in saved settings and no MCP socket file exists."
                         : MCPAgentLaunch.agentsOffMessage
                     return Report(
                         status: "disabled", exit: .unreachable, summary: detail,
-                        next: "Open Cra and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra.")
+                        next: "Open Via and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via.")
                 }
                 if copies == .thisFolder {
                     return Report(
                         status: "no_socket", exit: .unreachable,
-                        summary: "Cra is running on this data folder, but no MCP socket file exists yet.",
-                        next: "Wait if Cra is still starting, or check Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra for that run.")
+                        summary: "Via is running on this data folder, but no MCP socket file exists yet.",
+                        next: "Wait if Via is still starting, or check Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via for that run.")
                 }
                 if let copies {
                     let detail = copies == .otherFoldersOnly
-                        ? "Cra is not running on this data folder (another Cra instance is using a different data folder; doctor did not launch Cra)."
-                        : "Cra is not running on this data folder (doctor did not launch Cra)."
+                        ? "Via is not running on this data folder (another Via instance is using a different data folder; doctor did not launch Via)."
+                        : "Via is not running on this data folder (doctor did not launch Via)."
                     let next = noOpen
-                        ? "CRA_MCP_NO_OPEN=1 disables automatic launch; open Cra manually on this data folder or unset CRA_MCP_NO_OPEN."
-                        : "Open Cra, or run a normal `cra` / `Cra --mcp` command to launch Cra hidden on demand."
+                        ? "CRA_MCP_NO_OPEN=1 disables automatic launch; open Via manually on this data folder or unset CRA_MCP_NO_OPEN."
+                        : "Open Via, or run a normal `cra` / `Via --mcp` command to launch Via hidden on demand."
                     return Report(status: "not_running", exit: .unreachable, summary: detail, next: next)
                 }
                 return Report(
                     status: "no_socket", exit: .unreachable,
                     summary: "No MCP socket file exists at the target path.",
-                    next: "Open Cra and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra.")
+                    next: "Open Via and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via.")
             case .socketPresent:
                 if copies == .thisFolder {
                     return Report(
                         status: "preflight_passed", exit: .ok,
-                        summary: "Local MCP socket file is present and a Cra process is running on this data folder (passive file and process clues only; no socket connection was made).",
+                        summary: "Local MCP socket file is present and a Via process is running on this data folder (passive file and process clues only; no socket connection was made).",
                         next: "Run `cra tools` to verify live MCP connectivity and available tools.")
                 }
                 if copies != nil {
                     if agentsOn == false {
                         return Report(
                             status: "disabled", exit: .unreachable,
-                            summary: "Allow local agents to control Cra is off in saved settings and no Cra is running on this data folder (existing socket file left untouched).",
-                            next: "Open Cra and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra.")
+                            summary: "Allow local agents to control Via is off in saved settings and no Via is running on this data folder (existing socket file left untouched).",
+                            next: "Open Via and turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via.")
                     }
                     let next = noOpen
-                        ? "CRA_MCP_NO_OPEN=1 disables automatic launch; open Cra manually on this data folder or unset CRA_MCP_NO_OPEN."
-                        : "Open Cra, or run a normal `cra` / `Cra --mcp` command (Cra replaces its own stale socket when MCP starts)."
+                        ? "CRA_MCP_NO_OPEN=1 disables automatic launch; open Via manually on this data folder or unset CRA_MCP_NO_OPEN."
+                        : "Open Via, or run a normal `cra` / `Via --mcp` command (Via replaces its own stale socket when MCP starts)."
                     return Report(
                         status: "not_running", exit: .unreachable,
-                        summary: "No Cra process is running on this data folder, though a socket file is present (passive check only; doctor did not connect to it, remove it, or launch Cra).",
+                        summary: "No Via process is running on this data folder, though a socket file is present (passive check only; doctor did not connect to it, remove it, or launch Via).",
                         next: next)
                 }
                 return Report(
@@ -855,14 +855,14 @@ public enum MCPCommandLine {
         """
         ---
         name: \(c)
-        description: Drives the user's own Cra browser (their tabs, logins and cookies) from the shell with `\(c)`. Use for any task on a page the user has open or a site they're signed in to - reading pages, filling forms, clicking, extracting data, screenshots - when the user's browser or logins matter.
+        description: Drives the user's own Via browser (their tabs, logins and cookies) from the shell with `\(c)`. Use for any task on a page the user has open or a site they're signed in to - reading pages, filling forms, clicking, extracting data, screenshots - when the user's browser or logins matter.
         allowed-tools: Bash(\(c):*)
         ---
         \(MCPCommandLineInstall.skillMarker) Settings ▸ AI ▸ Agents ▸ Command line rewrites this file. -->
 
-        # Cra from the shell
+        # Via from the shell
 
-        `\(c)` runs one of Cra's agent tools against the user's running Cra and prints the answer: JSON text, or the path
+        `\(c)` runs one of Via's agent tools against the user's running Via and prints the answer: JSON text, or the path
         of a saved image. `\(c) tools` lists the tools, `\(c) help <tool>` shows a tool's arguments and
         `\(c) schema <tool>` its full JSON schema. Arguments are `name=value` words (numbers, true/false, JSON/comma arrays,
         JSON objects) or one JSON object.
@@ -917,11 +917,11 @@ public enum MCPCommandLine {
 
         ## Answers
 
-        - Exit 0: done (stdout). 1: tool failed or Cra refused (stderr). 2: bad command. 3: Cra unreachable (`\(c) doctor --mcp`
-          runs passive preflight without opening Cra) - ask the user to open Cra and turn on Settings ▸ AI ▸ Agents ▸ Allow
-          local agents to control Cra.
-        - The first command asks the user to allow it in Cra and waits up to 90 seconds for their answer. If it then
-          fails with "Cra is asking the user to allow", tell the user and run it again once they have.
+        - Exit 0: done (stdout). 1: tool failed or Via refused (stderr). 2: bad command. 3: Via unreachable (`\(c) doctor --mcp`
+          runs passive preflight without opening Via) - ask the user to open Via and turn on Settings ▸ AI ▸ Agents ▸ Allow
+          local agents to control Via.
+        - The first command asks the user to allow it in Via and waits up to 90 seconds for their answer. If it then
+          fails with "Via is asking the user to allow", tell the user and run it again once they have.
         - `\(c) --json <tool> ...` prints one JSON object: `{"ok": true, "result": ..., "images": [...]}` or
           `{"ok": false, "code": ..., "error": ...}`.
         - `\(c) --compact <tool> ...` (or `CRA_COMPACT=1`) prints compact plain text for `tabs_list`, `page_read` and
@@ -1037,7 +1037,7 @@ public enum MCPCommandLine {
         case usage(String)
     }
 
-    public static let bridgeUsage = "Usage: Cra --mcp <socket-path>"
+    public static let bridgeUsage = "Usage: Via --mcp <socket-path>"
 
     /// Inspects `CommandLine.arguments` for `Cra --mcp`: rejects missing, empty, or extra arguments
     /// instead of falling through to launch the desktop GUI.

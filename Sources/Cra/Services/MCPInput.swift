@@ -357,7 +357,7 @@ final class MCPInput {
         var result: [String: Any] = ["status": "completed", "input": "chromium", "at": ["x": point.x * screenshotScale, "y": point.y * screenshotScale],
                                      "target": hit, "trustedEvents": counts]
         if name != "page_hover", name != "page_scroll", (counts["mousedown"] ?? 0) == 0 {
-            result["note"] = "The point is inside a frame, whose events Cra doesn't count. Check the result with page_screenshot or page_snapshot."
+            result["note"] = "The point is inside a frame, whose events Via doesn't count. Check the result with page_screenshot or page_snapshot."
         }
         return content(result)
     }
@@ -1460,7 +1460,7 @@ final class MCPInput {
                                      "from": ["x": points[0].x * screenshotScale, "y": points[0].y * screenshotScale],
                                      "to": ["x": position.x * screenshotScale, "y": position.y * screenshotScale], "target": hit, "trustedEvents": counts]
         if (counts["mousedown"] ?? 0) == 0 {
-            result["note"] = "The path starts inside a frame, whose events Cra doesn't count. Check the result with page_screenshot."
+            result["note"] = "The path starts inside a frame, whose events Via doesn't count. Check the result with page_screenshot."
         }
         return content(result)
     }

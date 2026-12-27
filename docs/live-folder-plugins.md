@@ -1,16 +1,16 @@
-# Live folder plugins
+# Live folder plugins in Via
 
 Live folders use JavaScript providers and native sidebar rows. GitHub, GitLab, Jira, Azure DevOps,
 RSS Feed and Documents ship in `resources/live-folder-plugins`; they use the same execution and presentation API as
 installed packages. Service-specific requests, parsing, filters, icons, labels and navigation triggers belong
-to the package. Cra owns tabs, persistence, scheduling, profile selection and permission checks.
+to the package. Via owns tabs, persistence, scheduling, profile selection and permission checks.
 
 ## Installing a package
 
 Open **Settings → Plugins → Add Plugin…** and select a ZIP archive containing
 `manifest.json`, a JavaScript entry file and an icon, either at the archive root or inside one folder. The dialog lists the sites it may load signed in as you, and says it can pass what it reads from one
 to another. After you accept, the
-package is copied into `LiveFolderPlugins` under Cra’s data directory. It appears in Live Folders
+package is copied into `LiveFolderPlugins` under Via’s data directory. It appears in Live Folders
 without rebuilding the application. **Reload Plugins** reloads edited packages; errors appear below the plugin list.
 Each plugin can be enabled or disabled in this pane. Duplicate IDs are rejected; bundled packages take precedence.
 Use **Remove…** to move a user package to the Trash. Built-in packages can be disabled but not removed.
@@ -59,7 +59,7 @@ repository alone when it has the project's name. Opening a page in the organizat
 Add **Live Folders → RSS Feed…** (or **New RSS Live Folder** in the command bar) and enter either a
 direct feed address (including query-string feeds such as `https://example.com/?feed=rss2`) or a normal
 website URL whose HTML advertises `<link rel="alternate" type="application/rss+xml">` or
-`application/atom+xml` on the same origin. Cra parses RSS 2.0, RSS 1.0/RDF and Atom feeds, decodes CDATA
+`application/atom+xml` on the same origin. Via parses RSS 2.0, RSS 1.0/RDF and Atom feeds, decodes CDATA
 and HTML entities, resolves relative item URLs, and renames newly created folders to the feed’s `<title>`.
 
 New RSS folders default to a 15-minute **Fetch Interval** (`5 minutes` to `8 hours` in the folder menu),
@@ -86,8 +86,8 @@ Notion pages aren't listed yet. Notion's web API answers POST requests only, and
 ## Saved folders
 
 A folder from GitHub or GitLab keeps `liveFolder` in `sidebar.json`, with the plugin’s
-configuration beside the old fields, so an older Cra still reads it as its GitHub or GitLab folder.
-Any other plugin’s folder (Jira, an installed plugin) is saved under `pluginFolder`: Cra 0.1.37 and
+configuration beside the old fields, so older builds still read it as its GitHub or GitLab folder.
+Any other plugin’s folder (Jira, an installed plugin) is saved under `pluginFolder`. Upstream Cra 0.1.37 and
 older can’t read a `liveFolder` with another source and would set the whole file aside, while
 under the new key they show a plain folder with its tabs. Fixture: `sidebar-plugin-folder.json`.
 
@@ -123,7 +123,7 @@ server-address field. `legacySource` and `legacyCommand` are reserved for bundle
 The entry script returns an object with synchronous functions. Each invocation runs in a fresh
 JavaScriptCore helper process, outside the UI process. The helper applies a macOS Seatbelt profile
 that denies new resource access before it reads the script: no files, no network, no other processes.
-Its only way out is the pipe to Cra, which checks every session request against the folder’s origins.
+Its only way out is the pipe to Via, which checks every session request against the folder’s origins.
 This is not a Node.js or DOM environment;
 imports, filesystem access and browser globals are not exposed. Promise results are rejected.
 
@@ -145,11 +145,11 @@ has `id`, `title` and `enabledByDefault`. Optional `optionGroups` defines exclus
 Optional `defaultRefreshInterval` and `refreshIntervals` (seconds) configure a per-folder **Fetch Interval**
 submenu. Optional `groups: {title, description}` controls the group exclusion submenu. Optional `setup` has
 `key`, `title`, `message`, `placeholder`, `defaultValue`, `invalidTitle`, `invalidMessage` and optional
-`allowQuery`; the native address dialog retains Cra’s normal layout.
+`allowQuery`; the native address dialog retains Via’s normal layout.
 Optional `signInSwitch: {title, item, note}` adds a submenu (GitHub: Arc's **Single Sign-On**) with
 the `note` and one ticked row (**Required**). Unticking it stores `settings.signInRequired = "false"`:
-Cra then ignores the snapshot's `warning` and `actions` (no key, no sign-in rows, no 30-second retries),
-and the plug-in should stop reporting them. Cra shows the submenu only while a snapshot has a warning or
+Via then ignores the snapshot's `warning` and `actions` (no key, no sign-in rows, no 30-second retries),
+and the plug-in should stop reporting them. Via shows the submenu only while a snapshot has a warning or
 actions, or while the switch is off (#1279).
 
 `signIn()` returns `title`, `url` and `warning`. Optional `emptyText`, `failureText`, `failureURL`,
@@ -193,7 +193,7 @@ are checked before the next request; a redirect outside the grant is treated as 
 Each invocation has a 30-second deadline and a limit of 200 requests. Invocations run on a dispatch
 queue of their own, never on Swift’s cooperative thread pool. Responses are limited to
 4 MiB, protocol messages to 8 MiB and snapshots to 10,000 items. A timed-out helper is terminated;
-the existing folder stays intact. Error details go to `cra.log` (Help ▸ Export Diagnostics), and
+the existing folder stays intact. Error details go to `via.log` (Help ▸ Troubleshooting ▸ Export Diagnostics), and
 `CRA_LIVE_FOLDER_DEBUG=1` writes every session response to `<data dir>/live-folder-debug/`.
 
 ## Verification

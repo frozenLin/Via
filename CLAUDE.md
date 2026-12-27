@@ -1,3 +1,10 @@
+# Via development notes
+
+Start with [Via's documentation](README.en.md) and [contribution guide](CONTRIBUTING.md). The macOS app uses local profiles. Remote AI requires explicit configuration. Keep compatibility identifiers stable, test with synthetic data and check for private information before committing or pushing.
+
+<details>
+<summary>Upstream architecture notes · historical product and process references</summary>
+
 # Cra: notes for coding agents
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what fits (Arc parity by default, no cloud AI,
@@ -83,3 +90,5 @@ touches it anyway, not as a side errand.
   `scripts/test-store.sh`.
 - `UI/Windows/ExtensionLaunch.swift` and `Services/DevToolsToggle.swift`: policies, tested by
   `scripts/test-policies.sh`.
+
+</details>

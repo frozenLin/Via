@@ -5,11 +5,6 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
-    private func appTitle(_ key: L10nString) -> String {
-        let title = L10n.tr(key)
-        return title.replacingOccurrences(of:"Cra", with:ViaBuild.name)
-    }
-
     /// The store, clock and flags; built the same way by the test hosts.
     let composition = AppComposition(deferSecondaryLoad: true)
     var store: SidebarStore { composition.store }
@@ -298,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // end it (#2334).
         if windowsHeldBack {
             DispatchQueue.main.asyncAfter(deadline: .now() + WebAppLaunch.waitForItsApp) { [weak self] in
-                self?.quitIfOnlyForApps("no app opened after its launcher started Cra")
+                self?.quitIfOnlyForApps("no app opened after its launcher started Via")
             }
         }
         WebKitBrowser.configureLaunchMediaGuard(for: launch)
@@ -1526,14 +1521,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         CraLog.note("quit asks: downloads in progress")
         let alert = AppDialog(title: L10n.tr("Downloads in progress"),
                               message: L10n.tr("There are downloads in progress. Closing the application will cancel them."),
-                              actions: [DialogAction(L10n.tr("Close Cra")), DialogAction(L10n.tr("Keep browsing"), role: .cancel)],
+                              actions: [DialogAction(L10n.tr("Close Via")), DialogAction(L10n.tr("Keep browsing"), role: .cancel)],
                               icon: .application)
         return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func confirmQuit() -> Bool {
         CraLog.note("quit asks: Quit Cra?")
-        let alert = AppDialog(title: appTitle("Quit Cra?"),
+        let alert = AppDialog(title: L10n.tr("Quit Via?"),
                               actions: [DialogAction(L10n.tr("Quit")), .cancel, DialogAction(L10n.tr("Quit, and don’t ask again"), role: .secondary)],
                               icon: .application, buttonSpacing: 45.5)
         // Arc takes ⌘Q again as Quit. The Quit menu item is off while the question runs modal, so the sheet reads it.
@@ -1709,7 +1704,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(.separator())
         menu.addItem(item("settings"))
         menu.addItem(.separator())
-        menu.addItem(withTitle: appTitle("Quit Cra"), action: #selector(quitFromMenuBar), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L10n.tr("Quit Via"), action: #selector(quitFromMenuBar), keyEquivalent: "").target = self
     }
 
     /// The menu bar item's Quit, and `cra://debug?quit=1`: Cra quits for real.
@@ -2566,7 +2561,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
             if let plan {
                 let r = store.apply(plan, includeArchive: q("archive") != "0", includeSettings: q("settings") != "0")
-                guard !r.failed else { NSLog("Cra: import not committed"); return }
+                guard !r.failed else { NSLog("Via: import not committed"); return }
                 favicons.reset()
                 NSLog("Cra: imported %d spaces, %d tabs, %d folders, %d archived, %d of %d tabs copied", r.spaces, r.tabs, r.folders, r.archived,
                       r.report[.tabs].copied, r.report[.tabs].total)
@@ -3578,11 +3573,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Arc's Release Notes (#1025): Cra's, in a new tab, from the Help menu or the ⌘T bar.
         case "releaseNotes":
             useNormalWindow()
-            store.createTab(url: SiteLinks.tagged("https://crabrowser.app/release-notes", from: .helpMenu), select: true)
+            store.createTab(url: SiteLinks.tagged("https://github.com/frozenLin/Via/releases", from: .helpMenu), select: true)
             main.showWindow(nil)
         case "copyAppInfo":
             copy(appInfo())
-            main.showToast(L10n.tr("Copied Cra Info!"))  // Arc's `basicInfoCopied` toast, "Copied Arc Info!"
+            main.showToast(L10n.tr("Copied Via Info!"))  // Arc's `basicInfoCopied` toast, "Copied Arc Info!"
         case "print": main.currentBrowser?.print()
         case "capturePage": main.capturePage()
         case ChatGPTCommandBar.actionID: main.newChatGPTMessage()
@@ -3751,7 +3746,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 let system = SystemIntegration.shared
                 if await !system.makeDefaultBrowser(), let notice = system.browserNotice {
                     let alert = NSAlert()
-                    alert.messageText = "未设为默认浏览器"
+                    alert.messageText = L10n.via("Via is not the default browser", "未设为默认浏览器")
                     alert.informativeText = notice
                     alert.runModal()
                 }
@@ -3787,7 +3782,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let info = Bundle.main.infoDictionary
         let os = ProcessInfo.processInfo.operatingSystemVersion
         return """
-        Cra \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))
+        Via \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))
         \(EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion()))
         macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)
         """
@@ -3799,9 +3794,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let info = Bundle.main.infoDictionary
         copy(CraVersion.line(short: info?["CFBundleShortVersionString"] as? String ?? "dev",
                              build: info?["CFBundleVersion"] as? String ?? "",
-                             engine: EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion()))
-            .replacingOccurrences(of: "Cra", with: ViaBuild.name))
-        settingsController?.showToast(appTitle("Cra version copied to clipboard"), colors: ShinyToast.colors(main.focusedSpace.theme))
+                             engine: EngineVersion.label(chromium: CraEngineRuntime.chromiumVersion())))
+        settingsController?.showToast(L10n.tr("Via version copied to clipboard"), colors: ShinyToast.colors(main.focusedSpace.theme))
     }
 
     /// The clipboard, or a test copy's own (CRA_TEST_PASTEBOARD), so a scenario's Copy URL never replaces what the
@@ -3925,7 +3919,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         leaveMenuBarForWindow()
         settingsController?.showFirstTabIfClosed()
         settingsController?.didShow()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        if ViaBuild.quietTest {
+            settingsWindow?.setFrameOrigin(NSPoint(x: -100_000, y: -100_000))
+            settingsWindow?.orderBack(nil)
+        } else {
+            settingsWindow?.makeKeyAndOrderFront(nil)
+        }
     }
 
     // MARK: Menus (Arc's layout)
@@ -3980,33 +3979,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let local = ai.mode == .device && (ViaLocalChat.installed(.qwen4) || ViaLocalChat.installed(.qwen8))
         for item in items {
             if item.action == #selector(viaTidyModel) {
-                item.title = local ? "用本机 Qwen 整理…" : "用自定义 API 整理…"
+                item.title = local ? L10n.via("Organize with Local Qwen…", "用本机 Qwen 整理…") : L10n.via("Organize with Custom API…", "用自定义 API 整理…")
                 item.isHidden = !local && !ai.offerRemoteTidy
             }
             if item.action == #selector(viaTidy) {
-                item.title = ai.mode == .device ? "智能整理当前空间…" : "按规则整理当前空间…"
+                item.title = ai.mode == .device ? L10n.via("Organize This Space…", "智能整理当前空间…") : L10n.via("Organize This Space by Rules…", "按规则整理当前空间…")
             }
         }
     }
     @objc private func viaStorage() {
         let source = Bundle.main.object(forInfoDictionaryKey: "ViaEngineMode") as? String == "source"
-        let engine = source ? "本机源码构建" : "兼容构建，使用预编译引擎"
+        let engine = source ? L10n.via("Built from source", "本机源码构建") : L10n.via("Compatibility build with prebuilt engine", "兼容构建，使用预编译引擎")
         let auth = ViaLaunchAuthentication.enabled
         let alert = NSAlert()
-        alert.messageText = ViaBuild.testing ? "ViaTest · 仅合成测试" : "Via · 本地存储与安全"
+        alert.messageText = ViaBuild.testing ? L10n.via("ViaTest · Synthetic tests only", "ViaTest · 仅合成测试") : L10n.via("Via · Local Data and Security", "Via · 本地存储与安全")
         var rows = ["Chromium \(CraEngineRuntime.chromiumVersion()) · \(engine)",
-                    "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。",
+                    L10n.via("Via uses its own keychain. Spaces sharing a profile share sign-ins. Importing does not transfer passwords or cookies.", "使用应用专属钥匙串。共享同一 Profile 的空间也共享登录。Via 的导入工具不会迁移密码或 Cookie。"),
                     ViaBuild.releaseSummary]
-        alert.addButton(withTitle: "完成")
+        alert.addButton(withTitle: L10n.via("Done", "完成"))
         if ViaBuild.local {
-            rows.append("启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。")
-            alert.addButton(withTitle: auth ? "关闭启动验证…" : "开启启动验证…")
+            rows.append(L10n.via("Launch authentication is \(auth ? "on" : "off"). When enabled, macOS verifies you each time you reopen Via after quitting. Open windows remain unlocked and browsing history is not encrypted by this setting.", "启动验证已\(auth ? "开启" : "关闭")。开启后，每次完全退出再启动时需通过 macOS 验证。此选项不会锁定已打开的窗口或加密历史记录。"))
+            alert.addButton(withTitle: auth ? L10n.via("Turn Off Launch Authentication…", "关闭启动验证…") : L10n.via("Turn On Launch Authentication…", "开启启动验证…"))
         }
         alert.informativeText = rows.joined(separator: "\n\n")
         guard alert.runModal() == .alertSecondButtonReturn, ViaBuild.local else { return }
         ViaLaunchAuthentication.change(to: !auth) { changed in
             let result = NSAlert()
-            result.messageText = changed ? (auth ? "启动验证已关闭" : "下次启动 Via 时将验证身份") : "未更改启动验证"
+            result.messageText = changed ? (auth ? L10n.via("Launch authentication is off", "启动验证已关闭") : L10n.via("macOS will verify you the next time you open Via", "下次启动 Via 时将验证身份")) : L10n.via("Launch authentication is unchanged", "未更改启动验证")
             result.runModal()
         }
     }
@@ -4016,21 +4015,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let menubar = NSMenu()
 
         let appMenu = NSMenu(title: ViaBuild.name)
-        appMenu.addItem(withTitle: appTitle("About Cra"), action: #selector(showAbout), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: L10n.tr("About Via"), action: #selector(showAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         if ViaBuild.enabled {
             for (label, selector, symbol) in [
-                ("Via 快速入门…", #selector(viaWelcome), "hand.wave"),
-                ("导入 Dia 工作区…", #selector(viaImportDia), "square.and.arrow.down"),
-                ("AI 与聊天设置…", #selector(viaAISettings), "slider.horizontal.3"),
-                ("外观与图标…", #selector(viaAppearance), "paintpalette"),
-                ("应用图标…", #selector(viaAppIcons), "app.dashed"),
-                ("智能整理当前空间…", #selector(viaTidy), "square.grid.2x2"),
-                ("用本机 Qwen 整理…", #selector(viaTidyModel), "sparkles"),
-                ("今日回顾…", #selector(viaBrief), "chart.bar"),
-                ("空间与分屏笔记…", #selector(viaNotes), "square.and.pencil"),
-                ("本地 Agent · 配对或撤销…", #selector(viaAgent), "link"),
-                ("本地存储与安全…", #selector(viaStorage), "lock.shield")
+                (L10n.via("Get Started with Via…", "Via 快速入门…"), #selector(viaWelcome), "hand.wave"),
+                (L10n.via("Import Dia Workspaces…", "导入 Dia 工作区…"), #selector(viaImportDia), "square.and.arrow.down"),
+                (L10n.via("AI and Chat Settings…", "AI 与聊天设置…"), #selector(viaAISettings), "slider.horizontal.3"),
+                (L10n.via("Appearance and Icons…", "外观与图标…"), #selector(viaAppearance), "paintpalette"),
+                (L10n.via("App Icon…", "应用图标…"), #selector(viaAppIcons), "app.dashed"),
+                (L10n.via("Organize This Space…", "智能整理当前空间…"), #selector(viaTidy), "square.grid.2x2"),
+                (L10n.via("Organize with Local Qwen…", "用本机 Qwen 整理…"), #selector(viaTidyModel), "sparkles"),
+                (L10n.via("Daily Review…", "今日回顾…"), #selector(viaBrief), "chart.bar"),
+                (L10n.via("Space and Split View Notes…", "空间与分屏笔记…"), #selector(viaNotes), "square.and.pencil"),
+                (L10n.via("Pair or Disconnect Local Agent…", "本地 Agent · 配对或撤销…"), #selector(viaAgent), "link"),
+                (L10n.via("Local Data and Security…", "本地存储与安全…"), #selector(viaStorage), "lock.shield")
             ] {
                 let item = appMenu.addItem(withTitle: label, action: selector, keyEquivalent: "")
                 item.target = self
@@ -4058,11 +4057,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
             appMenu.addItem(.separator())
         }
-        appMenu.addItem(std(appTitle("Hide Cra"), #selector(NSApplication.hide(_:)), "h", beforePage: true))
+        appMenu.addItem(std(L10n.tr("Hide Via"), #selector(NSApplication.hide(_:)), "h", beforePage: true))
         appMenu.addItem(std(L10n.tr("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], beforePage: true))
         appMenu.addItem(std(L10n.tr("Show All"), #selector(NSApplication.unhideAllApplications(_:))))
         appMenu.addItem(.separator())
-        appMenu.addItem(std(appTitle("Quit Cra"), #selector(NSApplication.terminate(_:)), "q", beforePage: true))
+        appMenu.addItem(std(L10n.tr("Quit Via"), #selector(NSApplication.terminate(_:)), "q", beforePage: true))
         menubar.addItem(submenu: appMenu, title: ViaBuild.name)
 
         // Arc's File menu, its sections and rows (FileMenu, #279).

@@ -52,7 +52,7 @@ private final class ViaNoteEditor: ObservableObject {
                 do {
                     self.notes = try result.get()
                     self.select(self.split)
-                } catch { self.failure = "无法安全读取本地笔记，原文件已保留。" }
+                } catch { self.failure = L10n.via("Via couldn’t read the local note safely. The original file is unchanged.", "无法安全读取本地笔记，原文件已保留。") }
             }
         }
     }
@@ -98,11 +98,11 @@ private final class ViaNoteEditor: ObservableObject {
             failure = nil
             dirty = false
         } catch ViaNotebook.Failure.conflict {
-            failure = "笔记已在其他窗口修改。请复制草稿后重新打开。"
+            failure = L10n.via("This note changed in another window. Copy your draft before reopening it.", "笔记已在其他窗口修改。请复制草稿后重新打开。")
         } catch ViaNotebook.Failure.tooLarge {
-            failure = "未保存。单篇上限 128 KiB，空间上限 4 MiB。"
+            failure = L10n.via("Couldn’t save. The limit is 128 KiB per note and 4 MiB per Space.", "未保存。单篇上限 128 KiB，空间上限 4 MiB。")
         } catch {
-            failure = "保存失败，请检查本地资料目录。"
+            failure = L10n.via("Couldn’t save. Check the local data folder.", "保存失败，请检查本地资料目录。")
         }
     }
 
@@ -126,7 +126,7 @@ private struct ViaNotesView: View {
     var body: some View {
         VStack(spacing: 14) {
             if !isCurrent() {
-                Text("请返回原来的空间查看笔记。")
+                Text(L10n.via("Return to the original Space to see this note.", "请返回原来的空间查看笔记。"))
             } else if let notes = editor.notes {
                 HStack(spacing: 16) {
                     sidebar(notes).frame(width: 188)
@@ -141,13 +141,13 @@ private struct ViaNotesView: View {
                 if let failure = editor.failure {
                     Text(failure).foregroundStyle(.red)
                     if editor.dirty {
-                        Button("放弃草稿…", role: .destructive) { discard = true }
+                        Button(L10n.via("Discard Draft…", "放弃草稿…"), role: .destructive) { discard = true }
                     }
                 } else if editor.notes != nil {
-                    Text(editor.dirty ? "正在保存…" : "仅保存在本机").foregroundStyle(.secondary)
+                    Text(editor.dirty ? L10n.via("Saving…", "正在保存…") : L10n.via("Saved on this Mac only", "仅保存在本机")).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("完成") { finish() }.keyboardShortcut(.cancelAction).buttonStyle(.borderedProminent)
+                Button(L10n.tr("Done")) { finish() }.keyboardShortcut(.cancelAction).buttonStyle(.borderedProminent)
             }
         }
         .frame(width: 730, height: 418)
@@ -164,9 +164,9 @@ private struct ViaNotesView: View {
             editor.flush()
         }
         .onDisappear { editor.flush() }
-        .alert("放弃未保存的修改？", isPresented: $discard) {
-            Button("取消", role: .cancel) {}
-            Button("放弃", role: .destructive) { editor.discard(); close() }
+        .alert(L10n.via("Discard unsaved changes?", "放弃未保存的修改？"), isPresented: $discard) {
+            Button(L10n.tr("Cancel"), role: .cancel) {}
+            Button(L10n.via("Discard", "放弃"), role: .destructive) { editor.discard(); close() }
         }
     }
 
@@ -177,11 +177,11 @@ private struct ViaNotesView: View {
     private func sidebar(_ notes: [ViaNotebook.Note]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: space).font(.headline).lineLimit(1)
-            TextField("搜索当前空间的笔记", text: $query).textFieldStyle(.roundedBorder)
+            TextField(L10n.via("Search notes in this Space", "搜索当前空间的笔记"), text: $query).textFieldStyle(.roundedBorder)
             ScrollView {
                 LazyVStack(spacing: 3) {
                     let rows = ViaNotebook.rows(notes, currentSplit: editor.split, query: query)
-                    if rows.isEmpty { Text("没有匹配的笔记").foregroundStyle(.secondary) }
+                    if rows.isEmpty { Text(L10n.via("No matching notes", "没有匹配的笔记")).foregroundStyle(.secondary) }
                     ForEach(rows) { note in
                         Button { editor.select(note.id) } label: {
                             HStack(spacing: 8) {
@@ -206,7 +206,7 @@ private struct ViaNotesView: View {
     }
 
     private func label(_ id: UUID?) -> String {
-        id == nil ? "空间笔记" : id == editor.split ? "当前分屏" : "分屏笔记"
+        id == nil ? L10n.via("Space Notes", "空间笔记") : id == editor.split ? L10n.via("Current Split View", "当前分屏") : L10n.via("Split View Notes", "分屏笔记")
     }
 
     private var document: some View {
@@ -215,8 +215,8 @@ private struct ViaNotesView: View {
                 Text(label(editor.selected)).font(.headline)
                 Spacer()
                 Picker("Markdown", selection: $preview) {
-                    Text("编辑").tag(false)
-                    Text("预览").tag(true)
+                    Text(L10n.tr("Edit")).tag(false)
+                    Text(L10n.tr("Preview")).tag(true)
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 132)
                     .disabled(editor.draft.utf8.count > ViaNotebook.noteLimit)
             }
@@ -235,7 +235,7 @@ private struct ViaNotesView: View {
                 } else {
                     TextEditor(text: Binding(get: { editor.draft }, set: { editor.changed($0) }))
                         .id(editor.selected)
-                        .accessibilityLabel("Markdown 笔记")
+                        .accessibilityLabel(L10n.via("Markdown notes", "Markdown 笔记"))
                         .font(.system(size: 14, design: .monospaced))
                         .scrollContentBackground(.hidden)
                         .autocorrectionDisabled()

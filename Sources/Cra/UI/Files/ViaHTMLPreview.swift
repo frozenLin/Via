@@ -6,7 +6,7 @@ import WebKit
 final class ViaHTMLPreview: WKWebView, WKNavigationDelegate {
     private var input: String?
 
-    init(text: String) {
+    init(text: String, chinese: Bool = false) {
         input = text
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
@@ -15,10 +15,11 @@ final class ViaHTMLPreview: WKWebView, WKNavigationDelegate {
         super.init(frame: .zero, configuration: config)
         navigationDelegate = self
         allowsLinkPreview = false
+        let fallback = chinese ? "没有可静态预览的内容，请切换到源码。" : "No static content to preview. Select Source to view the HTML."
         loadHTMLString("""
             <!doctype html><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-            <body>没有可静态预览的内容，请切换到源码。</body>
+            <body>\(fallback)</body>
             """, baseURL: nil)
     }
 

@@ -54,10 +54,10 @@ extension MCPAgentInstaller {
         guard !server.enabled else { return }
         server.setEnabled(true)
         if server.enabled {
-            say(message + " Allow local agents to control Cra is on now.")
+            say(message + " Allow local agents to control Via is on now.")
         } else {
             let why = server.listening.failure ?? L10n.tr("Off")
-            say(L10n.tr("Cra is added to \(agent.name), but it couldn’t start listening for agents: \(why)"), error: true)
+            say(L10n.tr("Via is added to \(agent.name), but it couldn’t start listening for agents: \(why)"), error: true)
         }
     }
 
@@ -70,13 +70,13 @@ extension MCPAgentInstaller {
             for file in targets(agent) {
                 try edit(file) { try MCPAgentSetup.adding(entry, to: $0, format: file.format) }
             }
-            let prompt = MCPServer.shared.approvesAgents ? "" : " Cra asks before it’s used the first time."
-            say("Cra is added to \(agent.name). \(agent.afterAdding)\(prompt)")
+            let prompt = MCPServer.shared.approvesAgents ? "" : " Via asks before it’s used the first time."
+            say("Via is added to \(agent.name). \(agent.afterAdding)\(prompt)")
             added = true
         } catch let failure as Failure {
-            say("Cra couldn’t change \(failure.path), so it left the file as it was. Copy the configuration and add it by hand.", error: true)
+            say("Via couldn’t change \(failure.path), so it left the file as it was. Copy the configuration and add it by hand.", error: true)
         } catch {
-            say("Cra couldn’t add itself to \(agent.name): \(error.localizedDescription)", error: true)
+            say("Via couldn’t add itself to \(agent.name): \(error.localizedDescription)", error: true)
         }
         refresh()
         return added
@@ -88,11 +88,11 @@ extension MCPAgentInstaller {
             for file in targets(agent) where FileManager.default.fileExists(atPath: url(file).path) {
                 try edit(file) { try MCPAgentSetup.removing(name, from: $0, format: file.format) }
             }
-            say("Cra is removed from \(agent.name).")
+            say("Via is removed from \(agent.name).")
         } catch let failure as Failure {
-            say("Cra couldn’t change \(failure.path), so it left the file as it was.", error: true)
+            say("Via couldn’t change \(failure.path), so it left the file as it was.", error: true)
         } catch {
-            say("Cra couldn’t remove itself from \(agent.name): \(error.localizedDescription)", error: true)
+            say("Via couldn’t remove itself from \(agent.name): \(error.localizedDescription)", error: true)
         }
         refresh()
     }

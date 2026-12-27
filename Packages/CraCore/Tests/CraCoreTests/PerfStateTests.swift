@@ -35,7 +35,7 @@ struct PerfStateTests {
         s.pageLongTasks(count: 3, totalMs: 420, durations: [60, 120, 240])
         s.pageFrames(PerfPageFrames(longFrames: 4, longestFrameMs: 180, videoFrames: 600, droppedVideoFrames: 12))
         s.slowPass = PerfHang(session: "0123abcd", number: 0, at: 100.5, stalledMs: 1000, endedMs: 1200, mode: "default",
-                              marks: ["swipe-begin", "page-shown"], site: "video.example.com", stack: ["10 main [Cra]", "  9 layout() [Cra]"])
+                              marks: ["swipe-begin", "page-shown"], site: "video.example.com", stack: ["10 main [Via]", "  9 layout() [Via]"])
         s.userIdle = true
         s.idleSample(cpuPct: 3)
         s.userIdle = false
@@ -156,7 +156,7 @@ struct PerfStateTests {
 
     @Test func aHangFileRoundTrips() throws {
         let h = PerfHang(session: "0123abcd", number: 1, at: 12.5, stalledMs: 2100, mode: "default", marks: ["page-shown"],
-                         site: "example.com", stack: ["10 main [Cra]"])
+                         site: "example.com", stack: ["10 main [Via]"])
         #expect(try PerfReport.decoder.decode(PerfHang.self, from: PerfReport.encoder().encode(h)) == h)
     }
 
@@ -209,7 +209,7 @@ struct PerfInsightTests {
         }
         #expect(r.insights.map(\.id) == ["previous-abnormal", "freezes", "stalls", "outside-freezes", "profiler-overhead", "idle-cpu",
                                          "renderer-crashes", "unresponsive", "memory-pressure", "thermal", "low-power", "low-disk", "footprint"])
-        #expect(r.insights[1].title == "Cra froze 2 times for a second or more")
+        #expect(r.insights[1].title == "Via froze 2 times for a second or more")
         #expect(r.insights[1].detail == "The longest lasted 2.6 s; 1 went past 2 s.")
         #expect(r.insights[3].title == "3 long passes in menus, drags, alerts or start-up")
         #expect(r.insights[3].detail.hasSuffix("The longest lasted 3.1 s (modal)."))
@@ -217,7 +217,7 @@ struct PerfInsightTests {
         #expect(r.insights[5].detail.hasPrefix("31 % of a core on average over 2 min"))
         #expect(r.insights[6].title == "1 page stopped (“Aw, Snap!”)")
         #expect(r.insights[11].detail.hasPrefix("1.0 GB free"))
-        #expect(r.insights[12].title == "Cra uses 9.0 GB of memory")
+        #expect(r.insights[12].title == "Via uses 9.0 GB of memory")
         #expect(r.insights[12].detail.contains("Settings ▸ System ▸ Environment"))
     }
 
@@ -259,11 +259,11 @@ struct PerfInsightTests {
         let text = PerfSummary.text(r)
         #expect(!text.contains("example.com"))
         #expect(text.contains("Main thread: 2 freezes ≥250 ms (1 ≥1 s, 0 ≥2 s), longest freeze 1.2 s; longest pass 4.0 s (tracking), 1 outside freezes"))
-        #expect(text.contains("Slow pass sampled: 1.2 s (default), top: 10 main [Cra]"))
+        #expect(text.contains("Slow pass sampled: 1.2 s (default), top: 10 main [Via]"))
         #expect(text.contains("Video: 12 of 600 frames dropped"))
         #expect(text.contains("Idle: 3.0 % CPU over 0 min"))
         #expect(text.contains("renderer ×3: 12.2 % CPU, 900 MB"))
-        #expect(text.contains("Previous session: ended without quitting (Cra 0.1.26)"))
+        #expect(text.contains("Previous session: ended without quitting (Via 0.1.26)"))
         #expect(text.contains("Tabs: 40, 6 loaded, 3 asleep, 1 window"))
         #expect(text.contains("tab switch: median 8 ms, p95 40 ms (2)"))
         #expect(text.contains("loadError: -105 ×1"))

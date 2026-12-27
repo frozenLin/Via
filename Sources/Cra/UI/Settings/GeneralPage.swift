@@ -59,11 +59,15 @@ struct GeneralPage: View {
 
             SettingsHeader("Browsing").padding(.top, 20)
             SettingsFeatureCard {
+                if ViaBuild.enabled {
+                    ViaLanguageRow()
+                    SettingsCardDivider()
+                }
                 if SystemIntegration.canChangeBrowser {
                     SettingsPlainRow("Default browser",
-                                     detail: ViaBuild.distribution ? (system.browserNotice ?? "其他应用中的 HTTP 和 HTTPS 链接。") : system.isDefaultBrowser
-                                         ? L10n.tr("Links you click in other apps open in Cra.")
-                                         : L10n.tr("Links you click in other apps open in \(system.defaultBrowserName ?? L10n.tr("another browser")). Cra works best as your default browser."),
+                                     detail: ViaBuild.distribution ? (system.browserNotice ?? L10n.via("Open HTTP and HTTPS links from other apps.", "打开其他应用中的 HTTP 和 HTTPS 链接。")) : system.isDefaultBrowser
+                                         ? L10n.tr("Links you click in other apps open in Via.")
+                                         : L10n.tr("Links you click in other apps open in \(system.defaultBrowserName ?? L10n.tr("another browser")). Via works best as your default browser."),
                                      trailing: {
                         if system.isDefaultBrowser {
                             Label(L10n.tr("Default"), systemImage: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(.secondary)
@@ -97,10 +101,10 @@ struct GeneralPage: View {
                 })
             }
 
-            SettingsHeader("When Cra opens").padding(.top, 20)
+            SettingsHeader("When Via opens").padding(.top, 20)
             SettingsFeatureCard {
-                SettingsToggleRow("Open Cra at login",
-                                  detail: "Cra opens by itself when you log in to your Mac.",
+                SettingsToggleRow("Open Via at login",
+                                  detail: "Via opens by itself when you log in to your Mac.",
                                   isOn: Binding(get: { system.launchesAtLogin }, set: { error = system.setLaunchAtLogin($0) }))
                 SettingsCardDivider()
                 // Arc's Advanced ▸ "When opening Arc, restore windows from previous session".
@@ -110,12 +114,42 @@ struct GeneralPage: View {
                 SettingsCardDivider()
                 // Not in Arc (X DM 7 Nov 2026): Arc opens on the tab in use last.
                 SettingsToggleRow("Start on a new tab",
-                                  detail: "When Cra opens, it starts on a new tab instead of the tab you used last.",
+                                  detail: "When Via opens, it starts on a new tab instead of the tab you used last.",
                                   isOn: $store.settings.startOnNewTab)
             }
             if let error { SettingsFootnote(error).foregroundStyle(.red) }
         }
         .onAppear { system.refreshSoon() }
+    }
+}
+
+private struct ViaLanguageRow: View {
+    @AppStorage(ViaInterfaceLanguage.defaultsKey) private var interfaceLanguage = ViaInterfaceLanguage.english
+    @State private var restartDeferred = false
+
+    var body: some View {
+        SettingsPlainRow("Language", detail: L10n.via("Choose the interface language for this Mac.", "选择这台 Mac 上的界面语言。"), trailing: {
+            Picker(L10n.lookup("Language"), selection: $interfaceLanguage) {
+                Text(L10n.via("English", "英语")).tag(ViaInterfaceLanguage.english)
+                Text(L10n.tr("Chinese (Simplified)")).tag(ViaInterfaceLanguage.simplified)
+                Text(L10n.tr("Chinese (Traditional)")).tag(ViaInterfaceLanguage.traditional)
+            }
+            .labelsHidden().fixedSize()
+            .onChange(of: interfaceLanguage) { _, _ in restartDeferred = false }
+        }) {
+            if interfaceLanguage.rawValue != L10n.language {
+                Text(restartDeferred
+                     ? L10n.via("Via is busy. Your language will change the next time it opens.", "Via 正在处理其他任务，下次启动时会应用语言更改。")
+                     : L10n.via("Restart Via to apply the change.", "重新启动 Via 以应用更改。"))
+                Button(L10n.via("Restart Via", "重新启动 Via")) {
+                    guard let app = NSApp.delegate as? AppDelegate, app.autoUpdateBlocker() == nil else {
+                        restartDeferred = true
+                        return
+                    }
+                    app.relaunch()
+                }
+            }
+        }
     }
 }
 

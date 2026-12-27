@@ -50,7 +50,7 @@ public struct BlockListCount: Equatable, Sendable {
     public var summary: String {
         guard applied > 0 || skipped > 0 else { return "" }
         var text = Self.rules(applied)
-        if skipped > 0 { text += " · " + L10n.tr("\(Self.number(skipped)) Cra can’t use") }
+        if skipped > 0 { text += " · " + L10n.tr("\(Self.number(skipped)) Via can’t use") }
         return text
     }
 

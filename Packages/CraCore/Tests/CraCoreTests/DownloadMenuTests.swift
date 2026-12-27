@@ -48,7 +48,7 @@ struct DownloadMenuTests {
         #expect(DownloadMenu.title(.cancel, kind: nil, fileName: "x") == "Cancel Download")
         #expect(DownloadMenu.title(.pause, kind: nil, fileName: "x") == "Pause Download")
         #expect(DownloadMenu.title(.resume, kind: nil, fileName: "x") == "Resume Download")
-        #expect(DownloadMenu.title(.hide, kind: nil, fileName: "x") == "Hide from Cra")
+        #expect(DownloadMenu.title(.hide, kind: nil, fileName: "x") == "Hide from Via")
         #expect(DownloadMenu.title(.moveToTrash, kind: nil, fileName: "x") == "Move to Trash")
         #expect(DownloadMenu.title(.showInFinder, kind: nil, fileName: "x") == "Show in Finder")
     }
@@ -99,7 +99,7 @@ struct DownloadMenuTests {
         var quit = QuitRequests()
         var requests: [QuitRequests.Request] = []
         requests.append(quit.begin())  // ⌘Q
-        requests.append(quit.begin())  // macOS asks again while "Quit Cra?" is open
+        requests.append(quit.begin())  // macOS asks again while "Quit Via?" is open
         quit.answered(quit: true)
         requests.append(quit.begin())  // Chromium's terminate while the pages close
         requests.append(quit.begin())

@@ -15,7 +15,7 @@ public enum MediaLibrary {
             case .documents: L10n.tr("Documents")
             case .desktop: L10n.tr("Desktop")
             case .screenshots: L10n.tr("Screenshots")
-            case .captures: L10n.tr("Cra Captures")
+            case .captures: L10n.tr("Via Captures")
             case .downloads: L10n.tr("Downloads")
             }
         }
@@ -68,7 +68,7 @@ public enum MediaLibrary {
             case .sendMessage: return L10n.tr("Send via iMessage")
             case .airDrop: return "AirDrop"
             case .showInFinder: return L10n.tr("Show in Finder")
-            case .hide: return L10n.tr("Hide from Cra")
+            case .hide: return L10n.tr("Hide from Via")
             }
         }
 

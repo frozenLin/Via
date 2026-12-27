@@ -607,7 +607,7 @@ final class UpdatedCard: BannerCard {
             }
         }
         super.init(frame: .zero)
-        title.stringValue = L10n.tr("Cra updated!")
+        title.stringValue = L10n.tr("Via updated!")
         // Arc's ✕ here is larger and lighter than the ready card's hover one.
         close.image = SidebarSymbols.image("xmark", size: 12, weight: .regular)
         addSubview(title)
@@ -700,11 +700,11 @@ final class SharingCard: BannerCard {
         rows = [BannerRow(symbol: "chart.bar", text: L10n.tr("Share usage stats")) { SharingCard.answer(share: true) },
                 BannerRow(symbol: "lock", text: L10n.tr("What’s sent")) {
                     guard let app = NSApp.delegate as? AppDelegate else { return }
-                    app.store.createTab(url: SiteLinks.tagged("https://crabrowser.app/privacy", from: .sharingCard), select: true)
+                    app.store.createTab(url: SiteLinks.tagged("https://github.com/frozenLin/Via/blob/main/SECURITY.md", from: .sharingCard), select: true)
                     app.main.showWindow(nil)
                 }]
         super.init(frame: .zero)
-        title.stringValue = L10n.tr("Help improve Cra")
+        title.stringValue = L10n.tr("Help improve Via")
         subtitle.stringValue = L10n.tr("Anonymous, never the sites you visit")
         subtitle.lineBreakMode = .byTruncatingTail
         close.image = SidebarSymbols.image("xmark", size: 12, weight: .regular)

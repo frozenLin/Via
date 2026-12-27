@@ -115,7 +115,7 @@ public struct ExtensionInstallDialogText: Equatable, Sendable {
     public static let acceptDelay: TimeInterval = 0.5
 
     public init(_ ask: ExtensionInstallAsk) {
-        title = L10n.tr("Add the “\(ask.name)” extension to Cra?")
+        title = L10n.tr("Add the “\(ask.name)” extension to Via?")
         lines = ask.permissions
         message = lines.isEmpty ? Self.noPermissions : nil
         heading = lines.isEmpty ? nil : Self.permissionsHeading

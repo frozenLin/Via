@@ -1,3 +1,10 @@
+# Upstream reference
+
+See the [Via documentation](../docs/Via/APP-ICONS.md) for the current product.
+
+<details>
+<summary>Original upstream resources and instructions</summary>
+
 # Cra brand marks
 
 Chosen 2026-10-24 from the layered explorations. The mark is built from translucent
@@ -26,3 +33,5 @@ On dark backgrounds use normal blending (the site's `LogoMark` does this when `o
 
 The geometry lives in `website/src/components/site/brand-marks.ts`, written by the same
 script that produced these files. Change the colours there and in this file together.
+
+</details>

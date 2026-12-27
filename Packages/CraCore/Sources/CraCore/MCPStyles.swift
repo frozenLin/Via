@@ -513,7 +513,7 @@ public enum MCPStyles {
                 let returnedEnd = startIndex + pageRules.count
                 if returnedEnd < totalRules { out["nextOffset"] = returnedEnd }
                 if budgetTruncated {
-                    notes.append("Output was trimmed to stay under Cra's 200 KB limit. Pass properties or a smaller limit.")
+                    notes.append("Output was trimmed to stay under Via's 200 KB limit. Pass properties or a smaller limit.")
                 }
             }
             if !notes.isEmpty {

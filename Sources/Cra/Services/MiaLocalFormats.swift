@@ -4,7 +4,7 @@ extension MiaDocument {
     private static let invalid = CocoaError(.fileReadCorruptFile)
     private static let archiveTypes: Set<String> = ["zip","jar","tar","tgz","tbz","tbz2","txz","taz","7z","rar","cpio","ar","deb","rpm","apk","whl","npz"]
 
-    static func supplement(_ file: URL) throws -> MiaDocument? {
+    static func supplement(_ file: URL, zh: Bool) throws -> MiaDocument? {
         let ext = file.pathExtension.lowercased()
         if ext == "pgm" { return try map(file) }
         guard archiveTypes.contains(ext) || file.deletingPathExtension().pathExtension.lowercased() == "tar" else { return nil }
@@ -38,8 +38,10 @@ extension MiaDocument {
             guard process.terminationStatus == 0 else { throw Self.invalid }
         }
         let names = String(decoding:listing.prefix(maxBytes), as:UTF8.self)
-        let info = clipped ? "目录仅显示前 128 KiB" : "目录共 \(names.utf8.filter { $0 == 10 }.count) 项"
-        return Self(.summary,names,note:info+" · 未解包")
+        let count = names.utf8.filter { $0 == 10 }.count
+        let info = clipped ? (zh ? "目录仅显示前 128 KiB" : "First 128 KiB of the file list")
+            : (zh ? "目录共 \(count) 项" : count == 1 ? "1 item" : "\(count) items")
+        return Self(.summary, names, note: info + (zh ? " · 未解包" : " · Not extracted"))
     }
 
     /// Netpbm grayscale maps exported by ROS map_server, both ASCII P2 and big-endian binary P5.

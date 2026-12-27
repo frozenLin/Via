@@ -25,7 +25,7 @@ final class ViaCommandReply {
         model = models.first ?? .qwen4
         if !send(prompt) {
             state = .failed
-            text = "请输入问题，长度请控制在 3072 字节以内。"
+            text = L10n.via("Enter a question of up to 3,072 bytes.", "请输入问题，长度请控制在 3072 字节以内。")
         }
     }
 
@@ -44,7 +44,7 @@ final class ViaCommandReply {
         let api = remote, revision = consent
         guard ViaAI.shared.revision == revision, ViaAI.shared.mode == (api ? .api : .device) else { clear(); return }
         state = .generating
-        text = api ? "正在等待自定义 API 回答…" : "正在本机生成回答…"
+        text = api ? L10n.via("Waiting for your API…", "正在等待自定义 API 回答…") : L10n.via("Generating a reply on this Mac…", "正在本机生成回答…")
         task = Task { [weak self] in
             let result: Result<String, Error>
             guard !Task.isCancelled, ViaAI.shared.revision == revision else { return }
@@ -61,7 +61,7 @@ final class ViaCommandReply {
                 text = reply
             case .failure(let error):
                 state = .failed
-                text = api ? "API 请求未完成，请检查服务地址、模型及权限。" : error.localizedDescription
+                text = api ? L10n.via("The API request failed. Check the endpoint, model, and permissions.", "API 请求未完成，请检查服务地址、模型及权限。") : error.localizedDescription
             }
             task = nil
         }
@@ -73,7 +73,7 @@ final class ViaCommandReply {
         task = nil
         chat.finish(request, answer: nil)
         state = .stopped
-        text = "已停止生成。"
+        text = L10n.via("Generation stopped.", "已停止生成。")
     }
 
     func clear() {

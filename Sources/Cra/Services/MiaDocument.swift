@@ -28,19 +28,20 @@ struct MiaDocument {
         "zsh":"bash","service":"ini","timer":"ini","conf":"ini","cmake":"cmake","toml":"ini","js":"javascript"
     ]
 
-    static func inspect(_ url: URL, asBytes: Bool = false) throws -> Self {
+    static func inspect(_ url: URL, asBytes: Bool = false, uiLanguage: String = "en") throws -> Self {
+        let zh = uiLanguage.hasPrefix("zh")
         let attrs = try url.resourceValues(forKeys: [.isRegularFileKey,.fileSizeKey,.contentTypeKey])
         guard attrs.isRegularFile == true else { throw CocoaError(.fileReadUnsupportedScheme) }
         let ext = url.pathExtension.lowercased()
         if !asBytes {
             if ext == "pdf" { return Self(.pdf) }
             if office.contains(ext) { return Self(.system) }
-            if let summary = try MiaDeveloperFile.summary(for: url) {
+            if let summary = try MiaDeveloperFile.summary(for: url, zh: zh) {
                 var doc = Self(.summary, summary)
                 if ["pcd","ply","stl"].contains(ext) { doc.geometry = try? ViaGeometry(file:url) }
                 return doc
             }
-            if let local = try supplement(url) { return local }
+            if let local = try supplement(url, zh: zh) { return local }
             if media.contains(ext) && ext != "ts" || attrs.contentType?.conforms(to: .audio) == true ||
                 (attrs.contentType?.conforms(to: .movie) == true && ext != "ts") { return Self(.media) }
             if attrs.contentType?.conforms(to: .image) == true && ext != "svg" { return Self(.system) }
@@ -50,8 +51,8 @@ struct MiaDocument {
         let limit = asBytes ? 8192 : 2 * 1024 * 1024
         let data = try file.read(upToCount: limit) ?? Data()
         let length = attrs.fileSize ?? data.count
-        let size = ByteCountFormatter.string(fromByteCount: Int64(length), countStyle: .file)
-        if data.isEmpty { return Self(.code, "", note: "空文件") }
+        let size = Int64(length).formatted(.byteCount(style: .file).locale(Locale(identifier: uiLanguage)))
+        if data.isEmpty { return Self(.code, "", note: zh ? "空文件" : "Empty file") }
         if !asBytes {
             let text: String?
             if data.starts(with: [0xff,0xfe]) || data.starts(with: [0xfe,0xff]) {
@@ -63,7 +64,7 @@ struct MiaDocument {
                 text = String(data: utf8, encoding: .utf8) ?? (length > limit ? String(decoding: utf8, as: UTF8.self) : nil)
             }
             if let text {
-                let note = length > limit ? "只显示前 2 MiB，共 \(size)" : size
+                let note = length > limit ? (zh ? "只显示前 2 MiB，共 \(size)" : "First 2 MiB of \(size)") : size
                 if ["html", "htm", "shtml", "shtm"].contains(ext) {
                     return Self(.html, text, language: "html", note: note)
                 }
@@ -83,6 +84,6 @@ struct MiaDocument {
             let ascii = String(decoding: row.map { (32...126).contains($0) ? $0 : 46 }, as: UTF8.self)
             lines.append(String(format:"%08X   ",index) + hex.padding(toLength: 50, withPad:" ", startingAt:0) + ascii)
         }
-        return Self(.bytes, lines.joined(separator: "\n"), note: "显示 \(slice.count) 字节，共 \(size)")
+        return Self(.bytes, lines.joined(separator: "\n"), note: zh ? "显示 \(slice.count) 字节，共 \(size)" : "Showing \(slice.count) bytes of \(size)")
     }
 }

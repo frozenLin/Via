@@ -7,7 +7,7 @@ struct UpdatedCardRowsTests {
     @Test func aFreshCardAsksForAStarAtTheBottom() {
         let rows = UpdatedCardRow.rows(AppSettings())
         #expect(rows == [.whatsNew, .sponsor, .star])
-        #expect(rows.map(\.title) == ["What’s new", "Sponsor Cra", "Star on GitHub"])
+        #expect(rows.map(\.title) == ["What’s new", "Report an Issue…", "Star on GitHub"])
         #expect(UpdatedCardRow.cardHeight(rows: rows.count) == 102 + 31.7)
     }
 
@@ -21,10 +21,10 @@ struct UpdatedCardRowsTests {
     }
 
     /// Sponsor and Star go through the site's counted redirects to GitHub; What's new to the release notes, as before.
-    @Test func eachRowOpensItsTaggedLink() {
-        #expect(UpdatedCardRow.whatsNew.url == "https://crabrowser.app/release-notes?utm_source=cra-app&utm_campaign=whats-new")
-        #expect(UpdatedCardRow.sponsor.url == "https://crabrowser.app/go/sponsor?utm_source=cra-app&utm_campaign=updated-card")
-        #expect(UpdatedCardRow.star.url == "https://crabrowser.app/go/star?utm_source=cra-app&utm_campaign=updated-card")
+    @Test func eachRowOpensItsViaLink() {
+        #expect(UpdatedCardRow.whatsNew.url == "https://github.com/frozenLin/Via/releases")
+        #expect(UpdatedCardRow.sponsor.url == "https://github.com/frozenLin/Via/issues")
+        #expect(UpdatedCardRow.star.url == "https://github.com/frozenLin/Via")
     }
 
     /// Settings from before the row haven't clicked it; the click is saved and syncs to the
@@ -49,7 +49,7 @@ struct UpdatedCardRowsTests {
         let home = UUID(), work = UUID()
         var s = AppSettings()
         #expect(UpdatedCardRow.allCases.allSatisfy { $0.routedSpace(s) == nil })
-        s.linkRoutes = [LinkRoute(text: "crabrowser.app/release-notes", destination: .space(work)),
+        s.linkRoutes = [LinkRoute(text: "github.com/frozenLin/Via/releases", destination: .space(work)),
                         LinkRoute(text: "github.com/sponsors", destination: .space(work))]
         #expect(UpdatedCardRow.whatsNew.routedSpace(s) == work)
         #expect(UpdatedCardRow.sponsor.routedSpace(s) == nil, "its address is the site's redirect, not GitHub's")

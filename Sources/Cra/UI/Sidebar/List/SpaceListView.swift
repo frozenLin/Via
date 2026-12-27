@@ -961,7 +961,7 @@ final class SpaceListView: NSView, NSDraggingSource {
     /// An easel's glyph, where its row would show a favicon (Arc's EaselCellView): one image for the easel's row and a
     /// group it heads, so cra://debug?groupIcons= can tell the picture the group draws.
     static let easelGlyph = NSImage(systemSymbolName: "pencil.and.scribble", accessibilityDescription: L10n.tr("Easel"))
-    private static let documentGlyph = NSImage(systemSymbolName:"doc.text", accessibilityDescription:"本地预览")
+    private static let documentGlyph = NSImage(systemSymbolName:"doc.text", accessibilityDescription:L10n.via("Local preview", "本地预览"))
 
     /// On cards, a group's icon as a tab's row draws the same key (GroupIcon). A tab's icon not on hand is
     /// asked for as that tab's row asks, `visible` the group's row on screen: a closed group lists no row for its first
@@ -3393,7 +3393,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         ProfileMoveDialog.ask(copying ? [] : group, toSpace: spaceID, in: store, over: window) { [weak self] in
             guard let self else { return }
             if let state, dropState(target, rows: group) != state {
-                actions.showToast("标签或目标位置已改变，未移动标签")
+                actions.showToast(L10n.via("The tab or destination changed. No tabs were moved.", "标签或目标位置已改变，未移动标签"))
                 return
             }
             let selectedBefore = store.selectedTabID(window: ui.windowID)

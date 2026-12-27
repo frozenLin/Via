@@ -8,8 +8,8 @@ import Testing
 struct SettingsTabTests {
     @Test func pacctsTabsInHisOrder() {
         #expect(SettingsTab.allCases == [.sync, .general, .profiles, .design, .tabs, .ai, .shortcuts, .system, .privacy, .extensions])
-        #expect(SettingsTab.allCases.map(\.title) == ["Cra", "General", "Profiles", "Design", "Tabs & Links", "AI", "Shortcuts", "System", "Privacy", "Extensions"])
-        #expect(SettingsTab.first == .sync, "Cra has no account: the member card and sync take the first place")
+        #expect(SettingsTab.allCases.map(\.title) == ["Via", "General", "Profiles", "Design", "Tabs & Links", "AI", "Shortcuts", "System", "Privacy", "Extensions"])
+        #expect(SettingsTab.first == .sync, "Via has no account: the member card and sync take the first place")
     }
 
     @Test func theTabsThatHoldManySettingsHavePages() {
@@ -64,8 +64,8 @@ struct SettingsTabTests {
     @Test func theFirstTabCarriesTheUsersFirstNameAsArcsDoes() {
         #expect(SettingsTab.sync.title(fullName: "Victor Kildahl Petersen") == "Victor")
         #expect(SettingsTab.sync.title(fullName: "  Ada  ") == "Ada")
-        #expect(SettingsTab.sync.title(fullName: "") == "Cra", "macOS has no name: the app's")
-        #expect(SettingsTab.sync.title == "Cra")
+        #expect(SettingsTab.sync.title(fullName: "") == "Via")
+        #expect(SettingsTab.sync.title == "Via")
         #expect(SettingsTab.design.title(fullName: "Victor") == "Design", "the other tabs keep their names")
     }
 

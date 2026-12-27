@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Cra's counted text in English (Discussion #240): one entry for each L10n.plural("%lld …", count) in the code.
+<!-- Via's counted text in English (Discussion #240): one entry for each L10n.plural("%lld …", count) in the code.
      Another language copies the entries it translates into its own Localizable.stringsdict, with the forms its
      grammar has (zero, one, two, few, many, other). scripts/l10n.py check reads them. -->
 <plist version="1.0">
@@ -213,7 +213,7 @@
 			<string>%lld tabs haven’t been touched in a while</string>
 		</dict>
 	</dict>
-	<key>Cra just blocked %lld trackers</key>
+	<key>Via just blocked %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -224,12 +224,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Cra just blocked %lld tracker</string>
+			<string>Via just blocked %lld tracker</string>
 			<key>other</key>
-			<string>Cra just blocked %lld trackers</string>
+			<string>Via just blocked %lld trackers</string>
 		</dict>
 	</dict>
-	<key>Cra scrubbed %lld trackers</key>
+	<key>Via scrubbed %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -240,9 +240,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Cra scrubbed %lld tracker</string>
+			<string>Via scrubbed %lld tracker</string>
 			<key>other</key>
-			<string>Cra scrubbed %lld trackers</string>
+			<string>Via scrubbed %lld trackers</string>
 		</dict>
 	</dict>
 	<key>Import %lld Extensions</key>
@@ -309,7 +309,7 @@
 			<string>Reading %lld web pages</string>
 		</dict>
 	</dict>
-	<key>Send the %lld crash reports to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
+	<key>Send the %lld crash reports to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -320,9 +320,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Send the crash report to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</string>
+			<string>Send the crash report to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</string>
 			<key>other</key>
-			<string>Send the %lld crash reports to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</string>
+			<string>Send the %lld crash reports to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</string>
 		</dict>
 	</dict>
 	<key>YEARS</key>
@@ -357,7 +357,7 @@
 			<string>%lld rings</string>
 		</dict>
 	</dict>
-	<key>Cra just blocked %lld trackers</key>
+	<key>Via just blocked %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -368,9 +368,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Cra just blocked %lld tracker</string>
+			<string>Via just blocked %lld tracker</string>
 			<key>other</key>
-			<string>Cra just blocked %lld trackers</string>
+			<string>Via just blocked %lld trackers</string>
 		</dict>
 	</dict>
 	<key>It opens as a new Easel in this space, with %lld items. Changes you make stay on this Mac.</key>

@@ -6,6 +6,15 @@ import Security
 @MainActor @Observable
 final class ViaAIProvider {
     static let shared = ViaAIProvider()
+
+    // The standalone provider harness runs without the application’s localization catalog.
+    nonisolated private static func label(_ english: String, _ chinese: String) -> String {
+        #if canImport(CraCore)
+        L10n.via(english, chinese)
+        #else
+        english
+        #endif
+    }
     private static let key = "ViaAIProvider.v1"
     private let vault = ViaAIVault()
     private let defaults: UserDefaults?
@@ -120,7 +129,7 @@ final class ViaAIProvider {
         let output = try await complete([["role": "system", "content": instructions],
                                          ["role": "user", "content": batch.prompt]])
         guard let suggestions = batch.proposals(output) else { throw Failure.unusable }
-        return .init(request: batch.request, proposals: suggestions, provider: "自定义 API")
+        return .init(request: batch.request, proposals: suggestions, provider: ViaAIProvider.label("Custom API", "自定义 API"))
     }
 
     private func complete(_ messages: [[String: String]]) async throws -> String {
@@ -252,14 +261,16 @@ final class ViaAIProvider {
         case busy, invalid, storage, disabled, service, authorization, models, unusable
         var errorDescription: String? {
             switch self {
-            case .busy: "正在更新 API 设置，请稍后再试。"
-            case .invalid: "请检查 Base URL、Token 和模型名称。远程服务需要 HTTPS，地址中不能包含凭据、查询或片段。"
-            case .storage: "无法读取或保存 API 凭据，请检查钥匙串或重新配置。"
-            case .disabled: "请先在设置中启用 API。"
-            case .service: "无法连接所选 API，请检查网络、地址和模型名称。"
-            case .authorization: "服务拒绝访问，请检查 Token 和账户权限。"
-            case .models: "无法自动选择模型，请在设置中填写模型名称。"
-            case .unusable: "未获得可用的回答，请重试或更换模型。"
+            case .busy: ViaAIProvider.label("API settings are updating. Try again shortly.", "正在更新 API 设置，请稍后再试。")
+            case .invalid: ViaAIProvider.label(
+                "Check the base URL, token, and model name. Remote services require HTTPS. Remove credentials, query parameters, and fragments from the URL.",
+                "请检查 Base URL、Token 和模型名称。远程服务需要 HTTPS，地址中不能包含凭据、查询或片段。")
+            case .storage: ViaAIProvider.label("Via couldn’t read or save API credentials. Check Keychain or configure the API again.", "无法读取或保存 API 凭据，请检查钥匙串或重新配置。")
+            case .disabled: ViaAIProvider.label("Enable the API in Settings first.", "请先在设置中启用 API。")
+            case .service: ViaAIProvider.label("Couldn’t reach the API. Check your network, URL, and model name.", "无法连接所选 API，请检查网络、地址和模型名称。")
+            case .authorization: ViaAIProvider.label("Access denied. Check your token and account permissions.", "服务拒绝访问，请检查 Token 和账户权限。")
+            case .models: ViaAIProvider.label("Via couldn’t select a model automatically. Enter its name in Settings.", "无法自动选择模型，请在设置中填写模型名称。")
+            case .unusable: ViaAIProvider.label("No usable reply. Try again or choose another model.", "未获得可用的回答，请重试或更换模型。")
             }
         }
     }

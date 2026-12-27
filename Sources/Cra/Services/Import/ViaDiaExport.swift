@@ -8,10 +8,10 @@ enum ViaDiaExport {
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: "请选择 Dia 导出的本地 Markdown 文件（.md）。"
-            case .format: "文件结构不完整。请从 Dia 的 Settings → Advanced → Export Data 重新导出。"
-            case .limit: "文件过大或分组层级过深。没有导入任何内容。"
-            case .address: "文件包含无效地址或带登录凭据的链接。请检查后重新导入。"
+            case .unreadable: L10n.via("Choose a local Markdown file (.md) exported from Dia.", "请选择 Dia 导出的本地 Markdown 文件（.md）。")
+            case .format: L10n.via("Incomplete file. In Dia, use Settings → Advanced → Export Data to export it again.", "文件结构不完整。请从 Dia 的 Settings → Advanced → Export Data 重新导出。")
+            case .limit: L10n.via("The file is too large or has too many group levels. Nothing was imported.", "文件过大或分组层级过深。没有导入任何内容。")
+            case .address: L10n.via("Check the file for invalid addresses or links with credentials, then try again.", "文件包含无效地址或带登录凭据的链接。请检查后重新导入。")
             }
         }
     }

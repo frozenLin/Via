@@ -141,7 +141,7 @@ final class PaneToolbarView: NSView {
         addButton.alignment = .center
         addButton.target = self
         addButton.action = #selector(showAddMenu)
-        addButton.setAccessibilityLabel("Add")
+        addButton.setAccessibilityLabel(L10n.tr("Add"))
         addSubview(addButton)
         placeholderLabel.stringValue = ToolbarComposition.placeholder
         urlButton.action = { [weak self] in self?.editURL() }

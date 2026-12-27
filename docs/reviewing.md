@@ -1,4 +1,12 @@
-# Reviewing a pull request
+# Reviewing a Via pull request
+
+Check the [repository privacy requirements](Via/PRIVACY-REVIEW.md) and the [Via privacy workflow](../.github/workflows/via-privacy.yml).
+Use synthetic profiles for screenshots and test fixtures. Identify the build used for each test.
+
+The historical review criteria below describe the upstream project’s design goals and contribution process.
+
+<details>
+<summary>Upstream review guidelines</summary>
 
 What a review of a change to Cra checks, in the order to check it, and what decides whether it
 gets in. It applies to contributors' PRs and to our own work alike. The rules come from
@@ -166,3 +174,5 @@ spent on six space swipes went from about 1900 ms to 440 ms. Keep it that way.
     Ran: test.sh on the PR merged with main ✓. Release build, live folder closed and open,
          captured next to main's: closed identical within 2/255, open now on the panel. ✓
     Follow-through: release clip of a live folder opening; credit Grigoriy (@STRENCH0).
+
+</details>

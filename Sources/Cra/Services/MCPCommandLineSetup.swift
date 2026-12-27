@@ -59,14 +59,14 @@ enum MCPCommandLineSetup {
         let shown = { (url: URL) in url.path.replacingOccurrences(of: home.path, with: "~") }
         switch MCPCommandLineInstall.scriptState(contents(scriptURL), executable: executable) {
         case .unreadable:
-            left.append("\(shown(scriptURL)) is another program, so Cra left it")
+            left.append("\(shown(scriptURL)) is another program, so Via left it")
         case .current:
             done.append(shown(scriptURL))
         case .absent, .outdated:
             if replace(scriptURL, with: MCPCommandLineInstall.script(executable: executable), mode: 0o755) {
                 done.append(shown(scriptURL))
             } else {
-                left.append("Cra couldn’t write \(shown(scriptURL))")
+                left.append("Via couldn’t write \(shown(scriptURL))")
             }
         }
         var agents: [String] = []
@@ -74,11 +74,11 @@ enum MCPCommandLineSetup {
             let file = home.appendingPathComponent(folder.path).appendingPathComponent("SKILL.md")
             switch MCPCommandLineInstall.skillState(contents(file), skill: skill) {
             case .unreadable:
-                left.append("\(shown(file.deletingLastPathComponent())) is another skill, so Cra left it")
+                left.append("\(shown(file.deletingLastPathComponent())) is another skill, so Via left it")
             case .current:
                 agents.append(folder.agent)
             case .absent, .outdated:
-                if replace(file, with: skill, mode: 0o644) { agents.append(folder.agent) } else { left.append("Cra couldn’t write \(shown(file))") }
+                if replace(file, with: skill, mode: 0o644) { agents.append(folder.agent) } else { left.append("Via couldn’t write \(shown(file))") }
             }
         }
         var message = done.isEmpty ? "" : "Installed \(done.joined(separator: ", "))"
@@ -96,7 +96,7 @@ enum MCPCommandLineSetup {
         let ok = left.isEmpty
         if ok, agentsEnabled == false {
             message += (message.isEmpty ? "" : "\n")
-                + "Local agents are off in Cra. Turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra before using \(command)."
+                + "Local agents are off in Via. Turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via before using \(command)."
         }
         return Report(ok: ok, message: message)
     }

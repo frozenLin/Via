@@ -13,11 +13,12 @@ enum ArcProfileRebuilder {
     /// Asks, moves the spaces and restarts; says so when there is nothing to do or Arc can't be read.
     static func run(store: SidebarStore, relaunch: @escaping () -> Void) {
         guard BrowserImportPolicy.legacy else {
-            alert("Via 不会重建其他浏览器的登录资料", "请通过导入菜单选择需要的空间、标签和书签。")
+            alert(L10n.via("Via can’t rebuild another browser’s sign-ins", "Via 不会重建其他浏览器的登录资料"),
+                  L10n.via("Use the Import menu to select spaces, tabs and bookmarks.", "请通过导入菜单选择需要的空间、标签和书签。"))
             return
         }
         guard let plan = try? ArcImporter.plan() else {
-            alert(L10n.tr("Cra couldn't read Arc's spaces."), L10n.tr("Arc's sidebar file is missing or in a format this version doesn't know."))
+            alert(L10n.tr("Via couldn't read Arc's spaces."), L10n.tr("Arc's sidebar file is missing or in a format this version doesn't know."))
             return
         }
         let moves = store.arcProfileMoves(plan)
@@ -26,7 +27,7 @@ enum ArcProfileRebuilder {
             return
         }
         let list = moves.map { "\($0.spaceTitle) → \($0.profileName)" }.joined(separator: "\n")
-        let message = L10n.tr("\(list)\n\nCra brings over the sign-ins, passwords and extensions these Arc profiles have, so the spaces work as they did in Arc. Sign-ins and passwords you added in Cra since the import stay with Default. macOS asks for your password to unlock Arc's data, then Cra restarts.")
+        let message = L10n.tr("\(list)\n\nCra brings over the sign-ins, passwords and extensions these Arc profiles have, so the spaces work as they did in Arc. Sign-ins and passwords you added in Via since the import stay with Default. macOS asks for your password to unlock Arc's data, then Via restarts.")
         let a = AppDialog(title: moves.count == 1 ? L10n.tr("Move this space to its Arc profile?") : L10n.tr("Move these spaces to their Arc profiles?"),
                           message: message, actions: [DialogAction(L10n.tr("Move and Restart")), .cancel])
         guard a.runModal() == .alertFirstButtonReturn else { return }
@@ -53,7 +54,7 @@ enum ArcProfileRebuilder {
             let map = store.applyArcProfileMoves(moves)
             CraLog.note("rebuild from Arc: moved \(moves.count) space(s), \(credentials.cookies.count) cookies, \(credentials.logins.count) passwords")
             if !credentials.isEmpty, !(await Task.detached(priority: .userInitiated) { CredentialImport.stage(credentials, profiles: map) }.value) {
-                alert(L10n.tr("Cra couldn't save Arc's sign-ins."), L10n.tr("The spaces moved, but they start signed out."))
+                alert(L10n.tr("Via couldn't save Arc's sign-ins."), L10n.tr("The spaces moved, but they start signed out."))
             }
             scopeExtensions(map, store: store)
             seedPins(map)

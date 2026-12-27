@@ -1,6 +1,6 @@
 // Parse one diagram at a time outside the page. Only an inert image is exposed
 // to the document; no inline SVG, callbacks or page-provided configuration.
-window.viaDiagrams = async root => {
+window.viaDiagrams = async (root, zh) => {
   const blocks = Array.from(root.querySelectorAll("pre > code")).filter(code =>
     /^language-(mermaid|mermeid)$/i.test(code.className));
   if (!blocks.length) return;
@@ -36,7 +36,7 @@ window.viaDiagrams = async root => {
     for (const [index,code] of blocks.entries()) {
       const source = code.textContent.trim(), details = code.closest("details");
       const label = details.querySelector("summary");
-      label.textContent = "Mermaid · 正在绘制";
+      label.textContent = zh ? "Mermaid · 正在绘制" : "Mermaid · Rendering…";
       try {
         if (index >= 32 || !source || source.length > Math.min(32768,remaining) ||
             /%%\s*\{|^---\s*$/m.test(source)) throw Error();
@@ -45,21 +45,21 @@ window.viaDiagrams = async root => {
         if (!result) throw Error();
         const image = new Image();
         image.className = "via-diagram";
-        image.alt = "Mermaid 图表";
+        image.alt = zh ? "Mermaid 图表" : "Mermaid diagram";
         image.width = Math.ceil(result.width);
         const blob = URL.createObjectURL(new Blob([result.svg],{type:"image/svg+xml"}));
         try {
           image.src = blob;
           await image.decode();
           if (!image.naturalWidth) throw Error();
-          label.textContent = "Mermaid · 查看源码";
+          label.textContent = zh ? "Mermaid · 查看源码" : "Mermaid · View source";
           details.open = false;
           details.before(image);
         } finally { URL.revokeObjectURL(blob); }
       } catch {
         worker?.terminate();
         worker = null;
-        label.textContent = "Mermaid · 无法绘制，保留源码";
+        label.textContent = zh ? "Mermaid · 无法绘制，保留源码" : "Mermaid · Couldn’t render diagram. Showing source.";
         details.open = true;
       }
     }

@@ -89,7 +89,7 @@ final class MiaFileBrowser: CraBrowser, NativePage {
         let value = url ?? ""
         address = value
         let file = MainActor.assumeIsolated { MiaFileReference.resolve(value, profile: profilePath, incognito: incognito) }
-        title = file?.lastPathComponent ?? "文件不可用"
+        title = file?.lastPathComponent ?? L10n.via("File unavailable", "文件不可用")
         page = MainActor.assumeIsolated { MiaFileView(frame: frame, file: file) }
         super.init()
         self.delegate = delegate

@@ -1,4 +1,9 @@
-# Arc Search parity (iPhone app)
+# Arc Search comparison on iPhone
+
+This historical study compares Arc Search with the upstream [Cra](https://github.com/crabrowser/cra) iPhone app. For Via on macOS, see the [feature inventory](Via/FEATURES.md).
+
+<details>
+<summary>Upstream mobile comparison</summary>
 
 Arc Search 1.49.0 feature by feature, against Cra for iPhone (`iOS/`, on main). The
 feature list comes from [arc-search-reference.md](arc-search-reference.md) (sections B and C);
@@ -189,3 +194,5 @@ the real app on an iPhone has to be recorded before then.
 | Dynamic Type | done | Arc Search 1.22.2's places: Browse for Me pages are sized against the system body style (no fixed sizes); the search field and suggestion rows follow the text size up to what the 48 pt field and two-line 56 pt rows hold (26 and 21 pt); the Settings lists use a text style; onboarding's titles, cards, rows and buttons scale from their design sizes (`scaledFont`). Looked at with Accessibility Large; at the largest size (Accessibility XXXL) onboarding's words wrap, the cards and the last step scroll above the buttons, and the buttons grow (#1211, `OnboardingTests.testTheLargestTextSizeWrapsAndScrolls`). |
 | Dark mode | partial | The search sheet compared with 60fps.design's dark-mode clip: sheet #2e2930 with its faint blue glow behind the rows, field #433f44 (the clip is compressed video: within a few levels). The rest of the chrome's dark colours are not compared yet. |
 | System look | done | `UIDesignRequiresCompatibility`: Arc Search's lists, sheets and keyboard are the pre-iOS 26 ones. |
+
+</details>

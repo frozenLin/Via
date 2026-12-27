@@ -27,6 +27,7 @@ if filterHelper { ChromiumFilterLists.watch() }
 // Chromium's DevTools pipe (extension buttons' popups) can only use descriptors 3 and 4: hold them before AppKit
 // or anything else opens a file, and let go just before Chromium starts (#752).
 let pipeDescriptorsAtLaunch = DevToolsPipeDescriptors.reserve()
+CraLocalization.installAtLaunch()
 if ViaBuild.local { ViaLaunchAuthentication.verifyIfEnabled() }
 
 private func folderIsFree(_ chromium: URL) -> Bool {
@@ -88,8 +89,6 @@ MainActor.assumeIsolated {
     // Start-up phases count from here, before AppDelegate decodes the data folder's files.
     AutoFillHeuristics.install()
     Perf.launch()
-    // Cra's own text in the Mac's language (#240), before the first menu or window is made.
-    CraLocalization.installAtLaunch()
     // Order matters: the bridge's NSApplication (CraApplication) must exist before Chromium
     // initializes, and Chromium must be initialized before any browser is made.
     let app = CraBrowserApplication.shared
@@ -164,12 +163,13 @@ MainActor.assumeIsolated {
     CraEngineRuntime.setExtensionPaths(paths, profiles: scopes)
     if let p = extensions.profiles { CraLog.note("extension profiles: \(p)") }
 
-    // Chromium's language follows macOS as in Chrome and Arc: it picks the voice for speech
-    // without a lang (#167), Chromium's own pages and dialogs, and pages' default date format.
+    // Use the app language on Chromium's own pages and dialogs. Leave explicitly selected
+    // website languages in each profile alone.
     let framework = EngineFramework.bundleURL
+    let uiLanguages = ViaBuild.enabled ? [L10n.language] : Locale.preferredLanguages
     let locale = ChromiumLocale.pick(available: framework.flatMap { Bundle(url: $0) }?.localizations ?? [],
-                                     preferredLanguages: Locale.preferredLanguages)
-    CraLog.note("chromium locale: \(locale ?? "en-US (default)") for \(Locale.preferredLanguages.prefix(3).joined(separator: ","))")
+                                     preferredLanguages: uiLanguages)
+    CraLog.note("chromium locale: \(locale ?? "en-US (default)") for \(uiLanguages.prefix(3).joined(separator: ","))")
     // macOS's own parts of Cra (open and save panels, the menu items it adds) take the bundle's language: one of
     // Chromium's, which Info.plist declares as Arc's bundle does (#2077, bundle-language scenario).
     CraLog.note("bundle language: \(Bundle.main.preferredLocalizations.first ?? "-")")
@@ -195,7 +195,7 @@ MainActor.assumeIsolated {
                 .activate()
             exit(0)
         }
-        let alert = AppDialog(title: L10n.tr("Cra could not start Chromium"),
+        let alert = AppDialog(title: L10n.tr("Via could not start Chromium"),
                               message: L10n.tr("Chromium failed to initialize. See \(AppPaths.log.path)."))
         alert.runModal()
         exit(1)
@@ -246,7 +246,7 @@ MainActor.assumeIsolated {
     // Page banners on UNUserNotificationCenter only where macOS can name the app: elsewhere it raises and Cra ends.
     let notificationsUsable = ChromiumStartFeatures.notificationCenterUsable(bundleIdentifier: Bundle.main.bundleIdentifier,
                                                                              bundlePath: Bundle.main.bundlePath)
-    if !notificationsUsable { CraLog.note("Notifications: macOS can't read Cra's bundle identifier; page banners are off") }
+    if !notificationsUsable { CraLog.note("Notifications: macOS can't read Via's bundle identifier; page banners are off") }
     CraEngineRuntime.setEnabledFeatures(ChromiumStartFeatures.launch(macOSMajor: macOS, notificationCenterUsable: notificationsUsable))
     CraEngineRuntime.runMessageLoop()
     if !ready { didNotStart() }

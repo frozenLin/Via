@@ -1,4 +1,9 @@
-# Cra for iPhone
+# iPhone and iPad engineering notes
+
+Via targets macOS. These build notes belong to the upstream [Cra](https://github.com/crabrowser/cra) mobile project. See [Via installation](Via/INSTALL.txt) for Mac requirements.
+
+<details>
+<summary>Upstream iOS project and build instructions</summary>
 
 The iPhone and iPad app. Where the Mac app matches Arc, this one matches Arc Search, Arc's
 iOS browser: the same screens, measurements, gestures and motion. What it has and what is
@@ -279,3 +284,5 @@ running keeps the old build: uninstall Cra before installing the new one.
 A UI test that leaves SpringBoard in home-screen edit mode makes the next run fail with "Busy
 (Application failed preflight checks)" for the test runner: `xcrun simctl shutdown` and `boot`
 the simulator, then run again.
+
+</details>

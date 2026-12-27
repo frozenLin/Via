@@ -1,4 +1,11 @@
-# Agents in Cra (MCP)
+# Local agents in Via
+
+Follow the [local agent guide](Via/AGENT.md) to pair a client with an ordinary Via window. A connection expires after 15 minutes at most. History and bookmarks require separate permission, and you review tab changes before Via applies them.
+
+The general-purpose MCP service described below is disabled in Via. Its commands and permissions apply only to the upstream browser.
+
+<details>
+<summary>Upstream MCP protocol and test documentation</summary>
 
 Cra can let the agents you already run, like Claude Code or Cursor, use the browser as it is:
 your tabs, spaces and signed-in sessions, through the
@@ -939,3 +946,5 @@ configuration for trying a real client against it; `Tests/mcp_sdk_smoke.py` (off
 SDK, no model) and `Tests/mcp_claude_smoke.py` (an authenticated Claude Code, sending only the
 fixture's synthetic content) take that configuration. Run them after changing MCP input,
 transfers, the engine integration or browser lifecycle.
+
+</details>

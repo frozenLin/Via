@@ -170,7 +170,7 @@
 			<string>%lld 个标签页</string>
 		</dict>
 	</dict>
-	<key>Cra just blocked %lld trackers</key>
+	<key>Via just blocked %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -181,10 +181,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>Cra 刚刚拦截了 %lld 个跟踪器</string>
+			<string>Via 刚刚拦截了 %lld 个跟踪器</string>
 		</dict>
 	</dict>
-	<key>Cra scrubbed %lld trackers</key>
+	<key>Via scrubbed %lld trackers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -195,7 +195,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>Cra 已清除 %lld 个跟踪器</string>
+			<string>Via 已清除 %lld 个跟踪器</string>
 		</dict>
 	</dict>
 	<key>Import %lld Extensions</key>
@@ -254,7 +254,7 @@
 			<string>正在阅读 %lld 个网页</string>
 		</dict>
 	</dict>
-	<key>Send the %lld crash reports to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
+	<key>Send the %lld crash reports to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -265,7 +265,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>发送 %lld 份崩溃报告以帮助修复问题？报告会说明 Cra 崩溃时正在执行的操作，绝不包含你访问的网站，也不会包含可识别你或此 Mac 的信息。</string>
+			<string>发送 %lld 份崩溃报告以帮助修复问题？报告会说明 Via 崩溃时正在执行的操作，绝不包含你访问的网站，也不会包含可识别你或此 Mac 的信息。</string>
 		</dict>
 	</dict>
 	<key>YEARS</key>

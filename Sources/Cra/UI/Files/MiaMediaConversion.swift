@@ -17,7 +17,9 @@ final class MiaMediaConversion {
     enum MediaError: LocalizedError {
         case noDecoder, unsupported
         var errorDescription:String? {
-            self == .noDecoder ? "系统不支持此编码，需要本机 FFmpeg。" : "转码未完成，文件损坏、编码不支持或已超过预览限制。"
+            self == .noDecoder
+                ? L10n.via("This codec requires FFmpeg on your Mac.", "系统不支持此编码，需要本机 FFmpeg。")
+                : L10n.via("Conversion failed. The file may be damaged, use an unsupported codec, or exceed the preview limit.", "转码未完成，文件损坏、编码不支持或已超过预览限制。")
         }
     }
     func convert(_ file: URL) async throws -> URL {

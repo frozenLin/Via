@@ -1,3 +1,10 @@
+# Upstream reference
+
+See the [Via documentation](../../docs/Via/APP-ICONS.md) for the current product.
+
+<details>
+<summary>Original upstream resources and instructions</summary>
+
 # Arc's icon set, with Cra's C
 
 Arc's alternate app icons (Candy, Hologram, Neon, Fluted Glass, Schoolbook, Colorful, and its
@@ -21,3 +28,5 @@ Changed from Provok's originals (23 Nov 2026): the C is 10 % larger, scaled abou
 `transform` on the group that holds its layers (in Fluted Glass, on each strip's copy of it), so its outline's outer
 edge is as large as in Cra's own Segments and Midnight icons (271 × 310 px of a 411 px tile at 512 px; it was 246 ×
 282). The tile, Hologram's frame, Neon's sparkles and Fluted Glass's strips are as drawn.
+
+</details>

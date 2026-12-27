@@ -629,7 +629,7 @@ extension MainWindowController {
     /// Arc's "Send via iMessage…": Messages' compose window with the capture attached, over the capture, which stays up
     /// until that window has gone (`done`, #2154).
     func sendCaptureViaMessages(_ png: Data, in peek: LittleWindowController? = nil, from window: NSWindow? = nil, done: @escaping () -> Void = {}) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Cra Captures", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Via Captures", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(PageCommands.captureFileName())
         guard (try? png.write(to: url)) != nil, let service = NSSharingService(named: .composeMessage),

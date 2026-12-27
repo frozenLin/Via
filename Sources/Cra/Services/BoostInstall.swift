@@ -31,7 +31,7 @@ enum BoostInstall {
         let problems = shared.problems
         guard problems.isEmpty else {
             CraLog.note("boost link from \(page) refused: \(problems.joined(separator: " "))")
-            AppDialog(title: L10n.tr("Cra Can’t Add “\(shared.name)”"),
+            AppDialog(title: L10n.tr("Via Can’t Add “\(shared.name)”"),
                       message: problems.joined(separator: "\n")).present(over: window) { _ in }
             return
         }

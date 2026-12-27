@@ -1,10 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Settings' first tab, laid out as Arc 1.172.2's Account tab (Victor, 12 Nov 2026): the default-browser banner over
-/// the window, the member card on the left with Share, Save and Copy under it, and on the right the cards: Sync where
-/// Arc has the account and Sync Sidebar, then "Share Cra with a Friend" where Arc has "Gift Arc to a Friend".
-struct SyncPane: View {
+/// Via's first tab contains local import and export tools.
+struct LocalDataPane: View {
     @Bindable var nav: SettingsNavigation
     let actions: SettingsActions
     private let system = SystemIntegration.shared
@@ -23,17 +21,11 @@ struct SyncPane: View {
                         MemberCardColumn().frame(width: MemberCardFace.size.width)
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        if ViaBuild.enabled {
-                            Text("Via · 本机资料").font(.headline)
-                            Text("未启用跨设备同步。导出的文件可能包含私人标题和完整链接，请保存在受信任的位置。")
-                                .foregroundStyle(.secondary).padding(.top, 6)
-                        } else {
+                        if !ViaBuild.enabled {
                             SyncSection()
                             ShareCraCard { nav.sharing = true }.padding(.top, 20)
                         }
-                        // Bringing your data in and taking it out, beside sync (Pacct's mockups, 11 Dec 2026; it was at the
-                        // foot of Advanced).
-                        YourDataSection(actions: actions).padding(.top, 20)
+                        YourDataSection(actions: actions).padding(.top, ViaBuild.enabled ? 0 : 20)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -70,11 +62,18 @@ private struct YourDataSection: View {
                                  detail: "Save every space and its tabs as Markdown.",
                                  trailing: { Button(L10n.tr("Export Data")) { SidebarExport.runDataExport(store, in: NSApp.keyWindow) } })
             }
+            if ViaBuild.enabled {
+                SettingsFootnote(L10n.via("Exports can include private page titles and full URLs. Save them in a secure location.",
+                                          "导出文件可能包含私人页面标题和完整网址，请保存到安全的位置。"))
+            }
         }
     }
 
     private var importDetail: String {
-        if ViaBuild.enabled { return "可导入标签和书签。此版本关闭了浏览器密码导入。" }
+        if ViaBuild.enabled {
+            return L10n.via("Import tabs and bookmarks. Passwords stay in the original browser.",
+                            "可导入标签和书签。密码保留在原浏览器中。")
+        }
         let names = ImportSource.allCases.filter { !$0.kind.takesExportedFile && $0.isAvailable }.map(\.name)
         return names.isEmpty
             ? L10n.tr("Bring bookmarks, tabs and passwords from Safari.")
@@ -89,9 +88,9 @@ private struct DefaultBrowserBanner: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(L10n.tr("Cra isn’t your default browser.")).font(.system(size: 13))
+            Text(L10n.tr("Via isn’t your default browser.")).font(.system(size: 13))
             Button(action: action) {
-                Label(prompting ? L10n.tr("Confirm in the Dialog…") : L10n.tr("Make Cra your default"), systemImage: "heart.fill")
+                Label(prompting ? L10n.tr("Confirm in the Dialog…") : L10n.tr("Make Via your default"), systemImage: "heart.fill")
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
                     .padding(.horizontal, 10).frame(height: 24)
                     .background(RoundedRectangle(cornerRadius: 5.5, style: .continuous).fill(Color.settingsAccent))
@@ -131,7 +130,7 @@ private struct MemberCardColumn: View {
             HStack(spacing: 34) {
                 if let image = Self.render(card) {
                     ShareLink(item: Image(nsImage: image), message: Text(ShareCra.text),
-                              preview: SharePreview(L10n.tr("My Cra card"), image: Image(nsImage: image))) {
+                              preview: SharePreview(L10n.tr("My Via card"), image: Image(nsImage: image))) {
                         Image(systemName: "square.and.arrow.up")
                     }
                     .help(L10n.tr("Share your card"))
@@ -166,7 +165,7 @@ private struct MemberCardColumn: View {
         guard let image = Self.render(card), let tiff = image.tiffRepresentation,
               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "My Cra Card.png"
+        panel.nameFieldStringValue = "My Via Card.png"
         panel.allowedContentTypes = [.png]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? png.write(to: url)
@@ -536,12 +535,12 @@ private struct ShareCraCard: View {
     var body: some View {
         SettingsCard {
             SettingsCardRow {
-                Text(L10n.tr("Share Cra with a Friend")).font(.system(size: 13))
+                Text(L10n.tr("Share Via with a Friend")).font(.system(size: 13))
             } trailing: {
-                Button(action: share) { Label(L10n.tr("Share Cra"), systemImage: "gift") }
+                Button(action: share) { Label(L10n.tr("Share Via"), systemImage: "gift") }
             }
             SettingsCardDivider()
-            Text(L10n.tr("Cra is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link."))
+            Text(L10n.tr("Via is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link."))
                 .font(.system(size: 13)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, SettingsMetrics.cardRowInset)
@@ -575,12 +574,12 @@ struct ShareCraSheet: View {
                 .keyboardShortcut(.cancelAction)
             }
             BrandMark(size: 64).padding(.top, 4)
-            Text(L10n.tr("Share Cra\nwith a friend"))
+            Text(L10n.tr("Share Via\nwith a friend"))
                 .font(.system(size: 44, weight: .black, design: .rounded))
                 .multilineTextAlignment(.center).lineSpacing(-6)
                 .foregroundStyle(.white)
                 .padding(.top, 14)
-            Text(L10n.tr("Thanks for sharing Cra!")).font(.system(size: 15)).foregroundStyle(.white.opacity(0.85))
+            Text(L10n.tr("Thanks for sharing Via!")).font(.system(size: 15)).foregroundStyle(.white.opacity(0.85))
                 .padding(.top, 14)
             ticket.padding(.top, 26)
             ShareLink(item: URL(string: ShareCra.link)!, message: Text(ShareCra.message)) {

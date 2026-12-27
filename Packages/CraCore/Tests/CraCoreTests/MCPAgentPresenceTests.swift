@@ -33,7 +33,7 @@ struct MCPAgentPresenceTests {
         #expect(say("page_mock", ["action": "set"], site: nil) == "Claude Code is mocking requests")
         // Upload paths are the user's files: never in the toast.
         #expect(say("page_upload", ["paths": ["/Users/me/secret.pdf"]]) == "Claude Code is uploading a file to grindnotes.com")
-        #expect(say("something_new") == "Claude Code is using Cra")
+        #expect(say("something_new") == "Claude Code is using Via")
     }
 
     @Test func pageTextIsQuotedOnOneShortLine() {

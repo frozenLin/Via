@@ -107,7 +107,7 @@ public struct SharedBoost: Codable, Equatable, Sendable {
     /// Why this boost can't be shared or installed; empty when it can.
     public var problems: [String] {
         var out: [String] = []
-        if v != Self.version { out.append(L10n.tr("Made by a newer Cra (format \(v)).")) }
+        if v != Self.version { out.append(L10n.tr("Made by a newer Via (format \(v)).")) }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if n.isEmpty { out.append(L10n.tr("It has no name.")) }
         if n.count > Self.nameLimit { out.append(L10n.tr("Its name is longer than \(Self.nameLimit) characters.")) }

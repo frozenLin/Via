@@ -1,14 +1,14 @@
 # Via 功能清单 · macOS
 
-[0.5.0 当前实现与验收](P5.md)列出 A50、D10、D25、D36、D37、D39、D44 和图标、文件预览的变化。下表的缺失项记录起点，不能直接用作当前版本的缺陷列表。V05–V07 的现有范围见[本地 Agent](AGENT.md)。
+[0.5.0 阶段验收](P5.md)列出 A50、D10、D25、D36、D37、D39、D44 和图标、文件预览的变化。下表的缺失项记录起点，不能直接用作当前版本的缺陷列表。V05–V07 的现有范围见[本地 Agent](AGENT.md)。
 
 [P2 实机验证与变化](P2.md)按下方编号记录。功能表保留开工时的状态，便于核对前后差异。
 
 [P3 实测](P3.md)补充 V01、V02 的启动校验、密码保存与更新测试，A54 的凭据导入限制，以及 D09 的新标签布局与私密窗口变化。[P4 实测](P4.md)补充了 D10、V01–V03 的验证范围，真实第三方账号、系统通行密钥和公证仍有外部前置条件。
 
-这份清单记录 **2026 年 12 月 23 日进入 P2 时的基线**。参照 Arc 最后可用的桌面版和 Dia 1.63.0。代码基于 Cra `a300831b` 加 P0、P1 修改，Via 初始快照为 `02a4f34`。为便于后续取舍，保留了重复入口、已停用服务、依赖外部账号的项目及两个产品之间的差异。P2 新代码及其验收以该阶段的实测记录为准。
+这份清单记录 **2026 年 12 月 23 日进入 P2 时的基线**。参照 Arc 最后可用的桌面版和 Dia 1.63.0。代码基于上游提交 `a300831b` 加 P0、P1 修改，Via 初始快照为 `02a4f34`。为便于后续取舍，保留了重复入口、已停用服务、依赖外部账号的项目及两个产品之间的差异。P2 新代码及其验收以该阶段的实测记录为准。
 
-共 135 组验收项，分为 Arc 基础 58 组、Max 和本地智能 9 组、Dia 新增或差异 54 组、Via 专项 14 组。开工时 41 组已有，61 组部分实现，14 组缺失，19 组待实测。每组工作量不同，这些数量不能直接折算完成度。
+清单保留原编号，方便查阅历史验收记录。现列出 133 组验收项，分为 Arc 基础 57 组、Max 和本地智能 9 组、Dia 新增或差异 53 组、Via 专项 14 组。表中 41 组已有，61 组部分实现，14 组缺失，17 组待实测。每组工作量不同，这些数量不能直接折算完成度。
 
 | 标记 | 可据此判断的范围 |
 |---|---|
@@ -92,7 +92,6 @@
 | A53 | 文件夹、分屏、画板、Boost、空间分享及导入 | 部分 | [分享范围](../sharing.md)。上游有自定义格式。Arc 服务器链接及协作不能据此认定可用。 |
 | A54 | 从 Arc、其他浏览器、HTML 导入，导出收藏 | 部分 | [导入](../../Sources/Cra/Services/Import/)、[导出](../../Sources/Cra/Services/SidebarExport.swift)。[P6](P6.md) 支持按空间增量导入、Profile 范围、归档来源和隔离对账。凭据不导入。 |
 | A55 | 账号、登录退出、会员卡、邀请、发送至 Dia、反馈和支持 | 部分 | [会员卡界面](../../Sources/Cra/UI/Settings/MemberCardView.swift)及本地帮助入口存在。原厂账号、邀请和服务均未接入。 |
-| A56 | 同步、跨设备标签、手机接续 | 部分 | [CloudKit 说明](../sync-cloudkit.md)和 [iOS 清单](../ios-parity.md)。Via 以本地为默认，签名、云权限和服务可用性另验。 |
 | A57 | 性能、内存节约、后台标签休眠、例外站点 | 已有 | [休眠策略](../../Packages/CraCore/Sources/CraCore/TabSleepPolicy.swift)、[保活名单](../../Sources/Cra/UI/Settings/KeepActiveSitesView.swift)。 |
 | A58 | 更新检查、版本记录、故障排查、报告、备份与恢复 | 部分 | [更新器](../../Sources/Cra/Services/SoftwareUpdater.swift)、[完整性检查](../../Sources/Cra/Services/SidebarIntegrity.swift)。Via 发布、更新和回滚签名需单独建立。 |
 
@@ -141,7 +140,7 @@
 | D14 | 图标式固定项与带标题固定项，悬停删除，⌘W 保留固定位置 | 已有 | [1.52](https://www.diabrowser.com/changelog/mac/1-52-0)、[1.63](https://www.diabrowser.com/changelog/mac/1-63-0)。分别对应 A09、A10。删除和卸载的图标提示仍需核对。 |
 | D15 | 分组配色、Emoji、自动命名、收起卡片、固定分组、在组内新建 | 已有 | [分组卡片](../../Packages/CraCore/Sources/CraCore/TabGroupCards.swift)、[组内点击](../../Packages/CraCore/Sources/CraCore/GroupLinkClick.swift)、[颜色](../../Packages/CraCore/Sources/CraCore/GroupColor.swift)。部分功能依赖打开卡片布局。 |
 | D16 | 嵌套分组、拖动、关闭后保留固定组、恢复已关组 | 部分 | [嵌套规则](../../Packages/CraCore/Sources/CraCore/GroupNesting.swift)、[恢复](../../Packages/CraCore/Sources/CraCore/ReopenClosedGroup.swift)。[P6 压测](P6.md) 已覆盖合成 Arc 十层目录与同名文件夹。 |
-| D17 | 搜索本身份所有标签、最近关闭、历史聊天、文件和其他设备 | 部分 | 本地浏览器部分见 A16、A24。聊天、文件索引和跨设备结果不在本地标签搜索中。 |
+| D17 | 搜索本身份所有标签、最近关闭、历史聊天和文件 | 部分 | 本地浏览器部分见 A16、A24。本地标签搜索未覆盖聊天和文件索引。 |
 | D18 | 闲置标签清理提示、临时收纳后再归档 | 部分 | [Dia 1.30](https://www.diabrowser.com/changelog/mac/1-30-0)和 [OldTabsCard](../../Packages/CraCore/Sources/CraCore/OldTabsCard.swift)都以至少 10 个旧标签为触发条件。原仓库还按身份设置提示频率。临时组行为待验。 |
 | D19 | 更频繁的归档检查、可选 8 小时阈值 | 部分 | [1.61 版本记录](https://www.diabrowser.com/changelog/mac/1-61-0)给出每两小时检查。与迁移 FAQ 的每日描述有出入，需实机分清计时器、阈值和是否默认启用。P1 未含 8 小时。 |
 | D20 | Link Rules 按域名、前缀和包含文字路由，撤销自动规则 | 部分 | Arc 路由功能覆盖较多，Dia 的[官方映射](https://resources.arc.net/hc/en-us/articles/44413577819159-Arc-Sunset-Frequently-Asked-Questions)不识别来源应用。应保留原有规则并验收撤销。 |
@@ -150,13 +149,12 @@
 | D23 | 拖标签、窗格或任务组合，移动、最小化、恢复窗格 | 部分 | 普通网页已有 A18、A19。任务窗格和逐窗格最小化待补。 |
 | D24 | 建立分屏时自动或手动收集相关文档、讨论、转录 | 缺失 | [新版 Splits](https://www.diabrowser.com/release-notes/smarter-splits)。Via 只能在用户允许的范围内读取上下文。 |
 | D25 | 分屏 Note，按组保存、重新打开、其他窗格读写 | 缺失 | [Notes](https://www.diabrowser.com/release-notes/smarter-splits)与 A49 画板、A50 旧 Notes 分开验收。跨窗格写入还需单独授权。 |
-| D26 | GitHub Live Groups、PR 堆栈、隐藏草稿、预览、重命名 | 部分 | [GitHub 插件](../../resources/live-folder-plugins/github/)及 A51。草稿过滤、堆栈顺序和状态同步需逐项核对。 |
+| D26 | GitHub Live Groups、PR 堆栈、隐藏草稿、预览、重命名 | 部分 | [GitHub 插件](../../resources/live-folder-plugins/github/)及 A51。草稿过滤、堆栈顺序和状态更新需逐项核对。 |
 | D27 | 最近文档动态组、日历选择、进入会议、会议相关标签自动收组 | 部分 | [文档插件](../../resources/live-folder-plugins/documents/)、[日历卡](../../Packages/CraCore/Sources/CraCore/CalendarPreview.swift)、A52。会议自动成组未确认。 |
 | D28 | 被其他窗口遮挡时自动画中画、恢复、靠边收起、会议共享切换 | 待实测 | [Dia 1.60](https://www.diabrowser.com/changelog/mac/1-60-0)及[窗口覆盖](../../Packages/CraCore/Sources/CraCore/WindowCoverage.swift)。需另测 Meet、权限和焦点。 |
 | D29 | 标签预览控制 YouTube、Spotify 迷你播放器、按域名静音 | 部分 | [悬停卡](../../Packages/CraCore/Sources/CraCore/TabHoverCard.swift)、[媒体卡](../../Packages/CraCore/Sources/CraCore/SidebarPlayerCards.swift)。仅有媒体控制不证明站点专属能力。 |
 | D30 | 导入 Arc 未固定页、颜色、自定义名称、Live Groups，导出身份和标签树至 Markdown | 部分 | [1.57 导入](https://www.diabrowser.com/changelog/mac/1-57-0)、[1.58 导出](https://www.diabrowser.com/changelog/mac/1-58-0)。P1 导出侧栏 HTML 排除 Today。单条链接 Markdown 另见 A27。 |
-| D31 | 同步设置、未固定页、扩展和书签，跨设备 Handoff | 待实测 | [1.26](https://www.diabrowser.com/changelog/mac/1-26-0)、[同步范围](../sync-cloudkit.md)、[接续限制](../../Packages/CraCore/Sources/CraCore/HandoffPage.swift)。不默认启用云端。 |
-| D32 | 扩展侧面板、扩展搜索引擎、停用 Manifest V2 | 部分 | Dia 已停用旧清单。Cra 仍有 [Manifest V2 支持](../../Packages/CraCore/Sources/CraCore/UBlockOrigin.swift)。需明确 Via 策略及升级风险。 |
+| D32 | 扩展侧面板、扩展搜索引擎、停用 Manifest V2 | 部分 | Dia 已停用旧清单。上游仍有 [Manifest V2 支持](../../Packages/CraCore/Sources/CraCore/UBlockOrigin.swift)。需明确 Via 策略及升级风险。 |
 | D33 | 空闲 Profile 卸载、后台页面释放、关页速度、崩溃恢复 | 待实测 | [Profile 加载](../../Sources/Cra/Services/ProfileLoads.swift)、[标签卸载](../../Packages/CraCore/Sources/CraCore/TabUnload.swift)。用固定工作集比较卡顿、唤醒、内存和恢复率。 |
 
 ### Dia AI 与服务
@@ -212,7 +210,7 @@
 | V10 | Markdown 预览/源码、表格、图片、高亮、任务列表、页内查找、HEX | 部分 | [本地资源](../../resources/mia/)已覆盖基本阅读。保留远端图片、活动脚本和目录越界限制，公式和图表需独立验收。 |
 | V11 | Linux 与 ROS 2 的代码、ELF、录包、地图、点云和三维网格 | 部分 | P1 可读文本、二进制结构、DB3 / MCAP / BAG 元数据、PGM 像素、PCD / PLY / STL 样本。录包播放、点云和网格交互另测。 |
 | V12 | 本地模型、模型不可用时离线分类、人工纠正、撤销 | 部分 | 用同一组中英文、多项目及未知站点标签，分别记录模型可用、禁网和无模型的提案、误分、重复整理及撤销。 |
-| V13 | 默认外联、遥测、同步、更新检查、搜索建议、扩展、脚本和调试通道 | 部分 | 分别观察首次启动、空闲、输入未提交、打开本地文件、整理及 Agent 查询。普通网页联网不应成为传送本地文件或凭据的授权。 |
+| V13 | 默认外联、遥测、更新检查、搜索建议、扩展、脚本和调试通道 | 部分 | 分别观察首次启动、空闲、输入未提交、打开本地文件、整理及 Agent 查询。普通网页联网不应成为传送本地文件或凭据的授权。 |
 | V14 | OAuth、媒体许可及受保护内容 | 待实测 | [上游受保护媒体方案](../protected-media.md)包括另一网页引擎。需验证 Via 的身份、站点状态和切换边界。 |
 
 ### 如何更新这份清单

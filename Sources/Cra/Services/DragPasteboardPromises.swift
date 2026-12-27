@@ -33,7 +33,7 @@ enum DragPasteboardPromises {
     }
 
     private final class Delegate: NSObject, NSFilePromiseProviderDelegate {
-        func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String { "Cra.png" }
+        func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String { "Via.png" }
         func filePromiseProvider(_ provider: NSFilePromiseProvider, writePromiseTo url: URL,
                                  completionHandler: @escaping (Error?) -> Void) { completionHandler(nil) }
     }

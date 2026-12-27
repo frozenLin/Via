@@ -88,8 +88,14 @@ final class ImportFlowModel {
         guard let plan, plan.diaExport else { return nil }
         let favorites = plan.spaces.reduce(0) { $0 + $1.favorites.count }
         let skipped = plan.spaces.reduce(0) { $0 + $1.skipped.count }
-        let counts = "\(plan.spaces.count) 个空间 · \(plan.folderCount) 个分组 · \(plan.tabCount - favorites) 个标签 · \(favorites) 个收藏"
-        return skipped == 0 ? counts : counts + " · 跳过 \(skipped) 个内部或本地链接"
+        let groups = plan.folderCount
+        let groupCount = L10n.via(groups == 1 ? "1 group" : "\(groups) groups", "\(groups) 个分组")
+        var counts = [L10n.plural("%lld spaces", plan.spaces.count), groupCount,
+                      L10n.plural("%lld tabs", plan.tabCount - favorites), L10n.plural("%lld favorites", favorites)]
+        if skipped > 0 {
+            counts.append(L10n.via("\(skipped) skipped (internal or local)", "跳过 \(skipped) 个内部或本地链接"))
+        }
+        return counts.joined(separator: " · ")
     }
     var viaArc: Bool { ViaBuild.enabled && source?.kind == .arc }
     var includeArcExtensions = false
@@ -385,7 +391,9 @@ extension ImportFlowModel {
                 switch result {
                 case .success(let p): self.setPlan(p)
                 case .failure(let error):
-                    self.loadError = self.viaArc ? "无法读取本机 Arc 侧栏。请检查资料后重新选择 Arc。" : error.localizedDescription
+                    self.loadError = self.viaArc
+                        ? L10n.via("Can’t read Arc’s sidebar. Check your local data and select Arc again.", "无法读取本机 Arc 侧栏。请检查资料后重新选择 Arc。")
+                        : error.localizedDescription
                 }
             }
         }
@@ -398,7 +406,7 @@ extension ImportFlowModel {
     private func setPlan(_ p: ImportPlan) {
         if viaArc {
             guard !p.spaces.isEmpty else {
-                loadError = "本机 Arc 中没有可导入的空间。请检查资料后重新选择 Arc。"
+                loadError = L10n.via("No Arc spaces found. Check your local data and select Arc again.", "本机 Arc 中没有可导入的空间。请检查资料后重新选择 Arc。")
                 return
             }
             let archived = p.archive.reduce(into: [String: Int]()) { counts, entry in
@@ -407,7 +415,8 @@ extension ImportFlowModel {
             arcSpaceDetails = p.spaces.map { sp in
                 let favorites = ImportPlan(source: p.source, spaces: [sp]).report(includeArchive: false)[.favorites].copied
                 let count = sp.arcID.flatMap { archived[$0] } ?? 0
-                return "\(sp.itemCount) 标签 · \(favorites) 收藏 · \(count) 归档 · \(sp.profile?.name ?? "Default")"
+                return [L10n.plural("%lld tabs", sp.itemCount), L10n.plural("%lld favorites", favorites),
+                        L10n.via("\(count) archived", "\(count) 归档"), sp.profile?.name ?? L10n.tr("Default")].joined(separator: " · ")
             }
         }
         plan = p
@@ -483,7 +492,7 @@ extension ImportFlowModel {
     func profileNames(of e: ImportableExtension) -> [String]? {
         guard let plan else { return nil }
         if viaArc {
-            return Set(plan.spaces.filter { e.sourceProfiles.contains($0.historySource) }.map { $0.profile?.name ?? "Default" }).sorted()
+            return Set(plan.spaces.filter { e.sourceProfiles.contains($0.historySource) }.map { $0.profile?.name ?? L10n.tr("Default") }).sorted()
         }
         var map = ImportProfileMap()
         var names = ["Default": store.profileName(nil)]
@@ -536,8 +545,8 @@ extension ImportFlowModel {
             case .failure(let error)?:
                 // Dia's older files no longer match its sidebar: stay here rather than import them.
                 unlockError = error is CredentialImportError
-                    ? L10n.tr("macOS didn't unlock Dia's data. Dia encrypts your spaces and tabs, so Cra needs your computer password to bring them over.")
-                    : L10n.tr("Cra couldn't read your Dia spaces and tabs. This version of Dia may store them differently.")
+                    ? L10n.tr("macOS didn't unlock Dia's data. Dia encrypts your spaces and tabs, so Via needs your computer password to bring them over.")
+                    : L10n.tr("Via couldn't read your Dia spaces and tabs. This version of Dia may store them differently.")
                 return
             case nil: break
             }
@@ -562,7 +571,8 @@ extension ImportFlowModel {
     func readExport(_ url: URL) {
         guard let source, !readingExport else { return }
         if !BrowserImportPolicy.legacy && !usesBookmarksFile && !viaDia {
-            exportError = "Via 暂不读取可能包含密码的浏览器导出文件。请使用单独导出的 HTML 书签。"
+            exportError = L10n.via("This export may contain passwords. Export bookmarks separately as HTML and choose that file.",
+                                   "Via 暂不读取可能包含密码的浏览器导出文件。请使用单独导出的 HTML 书签。")
             return
         }
         clearExport()
@@ -726,9 +736,15 @@ extension ImportFlowModel {
         guard !result.failed else {
             for i in categories.indices { categories[i].state = .failed }
             if result.loginConflict {
-                failures.append("登录环境发生变化，或已导入的空间使用其他 Profile。请核对原空间的 Profile 再重试。")
+                failures.append(L10n.via("Sign-ins changed or a space uses a different profile. Check the original profile and try again.",
+                                         "登录环境发生变化，或已导入的空间使用其他 Profile。请核对原空间的 Profile 再重试。"))
+            } else if viaDia {
+                failures.append(L10n.via("Via couldn’t save the Dia workspace. Import canceled. Check the file and available storage.",
+                                         "未能完整保存 Dia 工作区，本次导入已取消。请检查文件及磁盘空间。"))
+            } else if ViaBuild.enabled {
+                failures.append(L10n.via("Via couldn’t save this import. Check available storage and try again.", "无法保存导入的数据。请检查可用磁盘空间后重试。"))
             } else {
-                failures.append(viaDia ? "未能完整保存 Dia 工作区，本次导入已取消。请检查文件及磁盘空间。" : viaArc ? "无法保存 Arc 数据。请检查可用磁盘空间后重试。" : L10n.tr("Could not save the Arc import. Check available disk space and try again."))
+                failures.append(L10n.tr("Could not save the Arc import. Check available disk space and try again."))
             }
             finished = true
             return
@@ -740,15 +756,19 @@ extension ImportFlowModel {
         if let bindings = selection.loginBindings {
             let fresh = result.freshProfiles.count
             let shortcuts = fresh - bindings.values.filter { $0 == .fresh }.count
-            let summary = "沿用 \(bindings.count - fresh) 个已有 Profile，新建 \(fresh) 个独立 Profile。"
+            let summary = L10n.via("\(bindings.count - fresh) existing · \(fresh) new profiles. ",
+                                   "沿用 \(bindings.count - fresh) 个已有 Profile，新建 \(fresh) 个独立 Profile。")
             if result.googleShortcuts < shortcuts {
-                loginStatus = summary + "Google 入口未保存，请在 Profile 设置中重新选择。"
+                loginStatus = summary + L10n.via("Choose the missing Google shortcuts again in profile settings.", "Google 入口未保存，请在 Profile 设置中重新选择。")
             } else {
-                loginStatus = summary + (shortcuts > 0 ? "已设置 \(shortcuts) 个 Google 入口，仍在原 Profile 登录。" : "未迁入其他浏览器的网站登录。")
+                loginStatus = summary + (shortcuts > 0
+                    ? L10n.via("\(shortcuts) Google \(shortcuts == 1 ? "shortcut" : "shortcuts") added. Sign-ins stay in the original profile.", "已设置 \(shortcuts) 个 Google 入口，仍在原 Profile 登录。")
+                    : L10n.via("No website sign-ins were imported from other browsers.", "未迁入其他浏览器的网站登录。"))
             }
         }
         if viaArc {
-            arcOutcome = "新增 \(result.tabs) 个标签（含收藏）、\(result.folders) 个文件夹、\(result.archived) 条归档。"
+            arcOutcome = L10n.via("Added \(L10n.plural("%lld tabs", result.tabs)) including favorites · Folders \(result.folders) · Archived \(result.archived)",
+                                  "新增 \(result.tabs) 个标签（含收藏）、\(result.folders) 个文件夹、\(result.archived) 条归档。")
         }
         // What was typed in the browser's profiles comes with their spaces, so ⌘T completes as it did there (#809).
         if !usesLoginChoices, includeHistory, let source, source.kind.keepsTypedHistory {
@@ -769,14 +789,15 @@ extension ImportFlowModel {
                     if !credentialsStaged && credentialError == nil {
                         let ok = await Task.detached(priority: .userInitiated) { CredentialImport.stage(creds, profiles: profiles) }.value
                         credentialsStaged = ok
-                        if !ok { credentialError = L10n.tr("Cra could not save the imported passwords and cookies.") }
+                        if !ok { credentialError = L10n.tr("Via could not save the imported passwords and cookies.") }
                     }
                     try? await Task.sleep(nanoseconds: 420_000_000)
                     categories[i].state = credentialsStaged ? .done : .failed
                 default:
                     if categories[i].id == "spaces" {
                         let reused = result.spaceIDs.filter(priorSpaces.contains).count
-                        categories[i].detail = viaArc ? "新增 \(result.spaces - reused) · 已有 \(reused)" : L10n.plural("%lld spaces", result.spaces)
+                        categories[i].detail = viaArc ? L10n.via("\(result.spaces - reused) new · \(reused) existing", "新增 \(result.spaces - reused) · 已有 \(reused)")
+                                                      : L10n.plural("%lld spaces", result.spaces)
                     }
                     if let kind = ["tabs": ImportKind.tabs, "favorites": .favorites, "archive": .archive][categories[i].id] {
                         categories[i].detail = result.report[kind].summary
@@ -827,7 +848,9 @@ extension ImportFlowModel {
         categories[i].detail = L10n.plural("%lld extensions", importedExtensionCount)
         categories[i].state = failed.isEmpty ? .done : .failed
         if !failed.isEmpty {
-            failures.append(scoped ? "有 \(failed.count) 个扩展未能安全导入。" : L10n.tr("Extensions import failed for \(failed.joined(separator: ", "))"))
+            failures.append(scoped
+                ? L10n.via("Via couldn’t safely import \(L10n.plural("%lld extensions", failed.count)).", "有 \(failed.count) 个扩展未能安全导入。")
+                : L10n.tr("Extensions import failed for \(failed.joined(separator: ", "))"))
         }
     }
 
@@ -1022,7 +1045,7 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
                               backing: .buffered, defer: false)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.title = firstRun ? "Welcome to Cra" : "Import"
+        window.title = firstRun ? L10n.tr("Welcome to Via") : L10n.tr("Import")
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { window.standardWindowButton(b)?.isHidden = true }

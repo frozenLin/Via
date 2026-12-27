@@ -24,7 +24,7 @@ struct BlockListCountsTests {
         // Four network rules (two domains among them, not counted twice) and two hiding rules.
         #expect(count.applied == 6)
         #expect(count.skipped == 2)
-        #expect(count.summary == "6 rules · 2 Cra can’t use")
+        #expect(count.summary == "6 rules · 2 Via can’t use")
     }
 
     @Test func withoutNetworkRulesOnlyDomainsAndHidingApply() {
@@ -58,7 +58,7 @@ struct BlockListCountsTests {
     @Test(.bug("https://github.com/crabrowser/cra/issues/849"))
     func countsShowAndBigDomainListsStayUnderChromiumsLimit() {
         let list = DesktopHidingRules.read(abp, address: "https://lists.example/abp.txt", fetched: .distantPast)
-        #expect(BlockListCount(list, networkRules: true).summary == "6 rules · 2 Cra can’t use")
+        #expect(BlockListCount(list, networkRules: true).summary == "6 rules · 2 Via can’t use")
         let domains = (1...100_000).map { "ads\($0).example" }
         let rules = DesktopNetworkRules.compile(domains: domains, lines: [])
         #expect(rules.count == 100)
@@ -69,7 +69,7 @@ struct BlockListCountsTests {
     @Test func summariesReadAsNumbers() {
         #expect(BlockListCount(applied: 0).summary == "")
         #expect(BlockListCount(applied: 1).summary == "1 rule")
-        #expect(BlockListCount(applied: 48_210, skipped: 3_102).summary == "48,210 rules · 3,102 Cra can’t use")
+        #expect(BlockListCount(applied: 48_210, skipped: 3_102).summary == "48,210 rules · 3,102 Via can’t use")
         #expect(BlockListCount.inUse(rules: 26_332, lists: 2) == "In use: 26,332 rules from 2 lists.")
         #expect(BlockListCount.inUse(rules: 5, lists: 1) == "In use: 5 rules from 1 list.")
         #expect(BlockListCount.inUse(rules: 0, lists: 0) == "No block list is in use.")

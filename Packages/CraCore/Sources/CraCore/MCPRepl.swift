@@ -292,7 +292,7 @@ public struct MCPReplAdmission: Sendable {
             return "Another browser_repl run is already active in this session. Wait for it to finish before starting another."
         }
         if activeHelpers.count >= MCPReplLimits.maxGlobalHelpers {
-            return "Cra already has \(MCPReplLimits.maxGlobalHelpers) browser_repl runs active. Wait for one to finish and try again."
+            return "Via already has \(MCPReplLimits.maxGlobalHelpers) browser_repl runs active. Wait for one to finish and try again."
         }
         activeByOwner[owner] = invocationID
         activeHelpers.insert(invocationID)
@@ -307,7 +307,7 @@ public struct MCPReplAdmission: Sendable {
             return "browser_repl allows at most \(MCPReplLimits.maxConcurrentSubcallsPerRun) concurrent tool calls per run."
         }
         if totalInFlightSubcalls >= MCPReplLimits.maxGlobalSubcalls {
-            return "Cra already has \(MCPReplLimits.maxGlobalSubcalls) concurrent browser_repl tool calls running. Retry shortly."
+            return "Via already has \(MCPReplLimits.maxGlobalSubcalls) concurrent browser_repl tool calls running. Retry shortly."
         }
         inFlightSubcallsByRun[invocationID, default: 0] += 1
         return nil

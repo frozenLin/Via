@@ -4,25 +4,26 @@ import SQLite3
 
 /// File metadata only. Never invokes the file, imports ROS plugins or expands compressed data.
 enum MiaDeveloperFile {
-    static func summary(for url: URL) throws -> String? {
+    static func summary(for url: URL, zh: Bool) throws -> String? {
         guard url.isFileURL, [nil, "", "localhost"].contains(url.host),
               !url.absoluteString.lowercased().contains("%00") else { throw CocoaError(.fileReadUnsupportedScheme) }
         let file = try Source(url)
         let prefix = try file.read(0, 84)
-        if prefix.starts(with: [0x7f, 69, 76, 70]) { return try elf(prefix) }
+        if prefix.starts(with: [0x7f, 69, 76, 70]) { return try elf(prefix, zh: zh) }
         switch url.pathExtension.lowercased() {
         case "db3" where prefix.starts(with: "SQLite format 3\0".utf8):
-            return try database(file)
+            return try database(file, zh: zh)
         case "mcap" where prefix.starts(with: magic):
-            return try mcap(file)
+            return try mcap(file, zh: zh)
         case "bag" where prefix.starts(with: "#ROSBAG V2.0\n".utf8):
-            return try bag(file)
+            return try bag(file, zh: zh)
         case "stl" where prefix.count == 84:
             let count = try prefix.number(80, 4)
-            guard file.size == 84 + count * 50 else { return try geometry(file, format: "stl") }
-            return "STL · 二进制\n\(count) 个三角形\n每个三角形记录 50 字节"
+            guard file.size == 84 + count * 50 else { return try geometry(file, format: "stl", zh: zh) }
+            return zh ? "STL · 二进制\n\(count) 个三角形\n每个三角形记录 50 字节"
+                : "STL · Binary\nTriangles   \(count)\n50 bytes per triangle"
         case "pcd", "ply", "stl":
-            return try geometry(file, format: url.pathExtension.lowercased())
+            return try geometry(file, format: url.pathExtension.lowercased(), zh: zh)
         default:
             return nil
         }
@@ -58,7 +59,7 @@ enum MiaDeveloperFile {
         }
     }
 
-    private static func elf(_ d: Data) throws -> String {
+    private static func elf(_ d: Data, zh: Bool) throws -> String {
         guard d.count >= 52, [1, 2].contains(d[4]), [1, 2].contains(d[5]), d[6] == 1,
               d[4] == 1 || d.count >= 64 else { throw damaged }
         let big = d[5] == 2
@@ -71,18 +72,22 @@ enum MiaDeveloperFile {
         let sectionOffset = try d.number(is64 ? 40 : 32, is64 ? 8 : 4, big: big)
         let arches: [UInt64: String] = [3: "x86", 8: "MIPS", 20: "PowerPC", 21: "PowerPC64", 40: "ARM",
                                       62: "x86_64", 183: "AArch64", 243: "RISC-V", 247: "BPF", 258: "LoongArch"]
-        let kinds: [UInt64: String] = [1: "可重定位目标", 2: "可执行文件", 3: "共享对象或 PIE", 4: "核心转储"]
+        let kinds: [UInt64: String] = zh
+            ? [1: "可重定位目标", 2: "可执行文件", 3: "共享对象或 PIE", 4: "核心转储"]
+            : [1: "Relocatable", 2: "Executable", 3: "Shared object or PIE", 4: "Core dump"]
+        let endian = zh ? (big ? "大端" : "小端") : (big ? "Big-endian" : "Little-endian")
+        let unknown = zh ? "未知" : "Unknown", extended = zh ? "扩展计数" : "Extended count"
         return """
-        ELF · \(is64 ? 64 : 32) 位 · \(big ? "大端" : "小端")
-        架构   \(arches[cpu] ?? "未知")  (\(cpu))
-        类型   \(kinds[kind] ?? "未知")  (\(kind))
-        入口   0x\(String(entry, radix: 16))
-        程序头   \(programs == 0xffff ? "扩展计数" : String(programs))
-        节头   \(sections == 0 && sectionOffset != 0 ? "扩展计数" : String(sections))
+        ELF · \(is64 ? 64 : 32)\(zh ? " 位" : "-bit") · \(endian)
+        \(zh ? "架构" : "Architecture")   \(arches[cpu] ?? unknown)  (\(cpu))
+        \(zh ? "类型" : "Type")   \(kinds[kind] ?? unknown)  (\(kind))
+        \(zh ? "入口" : "Entry point")   0x\(String(entry, radix: 16))
+        \(zh ? "程序头" : "Program headers")   \(programs == 0xffff ? extended : String(programs))
+        \(zh ? "节头" : "Section headers")   \(sections == 0 && sectionOffset != 0 ? extended : String(sections))
         """
     }
 
-    private static func geometry(_ file: Source, format: String) throws -> String? {
+    private static func geometry(_ file: Source, format: String, zh: Bool) throws -> String? {
         let bytes = try file.read(0, 65536)
         let lines = bytes.split(separator: 10, maxSplits: 256).prefix(256)
         let rows = lines.map {
@@ -92,17 +97,17 @@ enum MiaDeveloperFile {
         case "pcd":
             guard rows.contains(where: { $0.hasPrefix("FIELDS ") || $0.hasPrefix("COLUMNS ") }),
                   let end = rows.firstIndex(where: { $0.hasPrefix("DATA ") }) else { return nil }
-            var result = ["PCD · 点云"] + rows.prefix(end + 1)
+            var result = [zh ? "PCD · 点云" : "PCD · Point cloud"] + rows.prefix(end + 1)
             if rows[end].lowercased() == "data ascii" {
                 result += rows.dropFirst(end + 1).prefix(10)
             } else if rows[end].lowercased() == "data binary" {
-                result += try pointSample(bytes, start: lines[end].endIndex + 1, header: rows.prefix(end))
+                result += try pointSample(bytes, start: lines[end].endIndex + 1, header: rows.prefix(end), zh: zh)
             }
             return result.joined(separator: "\n")
         case "ply":
             guard rows.first == "ply", let end = rows.firstIndex(of: "end_header") else { return nil }
             let samples = rows.contains { $0.hasPrefix("format ascii ") } ? 10 : 0
-            return (["PLY · 几何数据"] + rows.prefix(end + 1 + samples)).joined(separator: "\n")
+            return ([zh ? "PLY · 几何数据" : "PLY · Geometry"] + rows.prefix(end + 1 + samples)).joined(separator: "\n")
         default:
             guard rows.first?.hasPrefix("solid") == true, rows.contains(where: { $0.hasPrefix("facet ") }) else { return nil }
             return (["STL · ASCII"] + rows.prefix(24)).joined(separator: "\n")
@@ -110,7 +115,7 @@ enum MiaDeveloperFile {
     }
 
     /// Interleaved PCD fields from little-endian hosts. For compressed payloads show only the header.
-    private static func pointSample(_ bytes: Data, start: Int, header: ArraySlice<String>) throws -> [String] {
+    private static func pointSample(_ bytes: Data, start: Int, header: ArraySlice<String>, zh: Bool) throws -> [String] {
         func values(_ name: String) -> [Substring] {
             guard let line = header.first(where: { $0.hasPrefix(name + " ") }) else { return [] }
             return Array(line.split(separator: " ").dropFirst())
@@ -125,7 +130,7 @@ enum MiaDeveloperFile {
             fields += Array(repeating: (types[i], size), count: n)
         }
         var i = start
-        var sample = ["", "点样本 · 按小端读取"]
+        var sample = ["", zh ? "点样本 · 按小端读取" : "Point sample · Little-endian"]
         let width = fields.reduce(0) { $0 + $1.1 }
         for _ in 0..<min(10, points) where i + width <= bytes.count {
             var row: [String] = []
@@ -148,7 +153,7 @@ enum MiaDeveloperFile {
     }
 
     /// Query the closed bag as immutable. Never evaluate statements read from the selected file.
-    private static func database(_ file: Source) throws -> String {
+    private static func database(_ file: Source, zh: Bool) throws -> String {
         // Resolve the already-open file through its descriptor. Foundation rewrites /private/var
         // as /var, a symlink which correctly trips SQLite's NOFOLLOW.
         var path = [CChar](repeating: 0, count: Int(MAXPATHLEN))
@@ -198,7 +203,7 @@ enum MiaDeveloperFile {
                     }
                     topics.append((sqlite3_column_int64(s, 0), "\(text(1))  ·  \(text(2))  ·  \(text(3))"))
                 }
-            } catch { return "SQLite · DB3\n无法安全读取 ROS 2 话题表。" }
+            } catch { return zh ? "SQLite · DB3\n无法安全读取 ROS 2 话题表。" : "SQLite · DB3\nCouldn’t safely read the ROS 2 topic table." }
             var count = 0
             var first: Int64 = .max, last: Int64 = .min
             struct Timing {
@@ -210,10 +215,10 @@ enum MiaDeveloperFile {
                     start = min(start,timestamp)
                     end = max(end,timestamp)
                 }
-                var frequency: String {
+                func frequency(zh: Bool) -> String {
                     let seconds = (Double(end) - Double(start)) / 1e9
                     guard count > 1, seconds > 0 else { return "" }
-                    return String(format:"  ·  约 %.2f Hz", Double(count-1)/seconds)
+                    return String(format: zh ? "  ·  约 %.2f Hz" : "  ·  ≈ %.2f Hz", Double(count-1)/seconds)
                 }
             }
             var messages: [Int64: Timing] = [:]
@@ -226,19 +231,24 @@ enum MiaDeveloperFile {
                 }
                 count += 1
             }
-            let scope = count > 4096 ? "前 4096 条消息抽样" : "\(count) 条消息"
-            let limit = topics.count > 64 ? " · 仅列前 64 个话题" : ""
+            let scope = count > 4096 ? (zh ? "前 4096 条消息抽样" : "Sample of first 4,096 messages") : messagesLabel(count, zh: zh)
+            let limit = topics.count > 64 ? (zh ? " · 仅列前 64 个话题" : " · First 64 topics") : ""
+            let scopeNote = zh ? "仅主文件，不含未合并的 WAL" : "Main file only, excluding unmerged WAL"
             let span = count == 0 ? "" : String(format: " · %.3f s", (Double(last) - Double(first)) / 1e9)
             let rows = topics.prefix(64).map { id, topic -> String in
                 let t = messages[id] ?? Timing()
-                return "\(topic)  ·  \(t.count) 条\(t.frequency)"
+                return "\(topic)  ·  \(messagesLabel(t.count, zh: zh))\(t.frequency(zh: zh))"
             }
-            return (["ROS 2 · rosbag2 · SQLite\n\(scope)\(span)\(limit) · 仅主文件，不含未合并的 WAL\n"] + rows).joined(separator: "\n")
+            return (["ROS 2 · rosbag2 · SQLite\n\(scope)\(span)\(limit) · \(scopeNote)\n"] + rows).joined(separator: "\n")
         }
     }
 
+    private static func messagesLabel(_ count: some BinaryInteger, zh: Bool) -> String {
+        zh ? "\(count) 条消息" : count == 1 ? "1 message" : "\(count) messages"
+    }
+
     /// MCAP indexes can be reached at a known distance from EOF even in a multi-GB recording.
-    private static func mcap(_ file: Source) throws -> String {
+    private static func mcap(_ file: Source, zh: Bool) throws -> String {
         guard file.size >= 54 else { throw damaged }
         let end = file.size - 37
         let footer = try file.read(end, 37)
@@ -288,7 +298,9 @@ enum MiaDeveloperFile {
                 let start = try d.number(26, 8)
                 let stop = try d.number(34, 8)
                 let span = stop >= start ? String(format: " · %.3f s", Double(stop - start) / 1e9) : ""
-                stats = try "\(n) 条消息 · \(d.number(10, 4)) 个通道 · \(d.number(22, 4)) 个区块\(span)"
+                let channelCount = try d.number(10, 4), chunkCount = try d.number(22, 4)
+                let details = zh ? "\(channelCount) 个通道 · \(chunkCount) 个区块" : "Channels \(channelCount) · Chunks \(chunkCount)"
+                stats = "\(messagesLabel(n, zh: zh)) · \(details)\(span)"
                 let bytes = try d.number(42, 4)
                 guard bytes % 10 == 0, bytes + 46 <= size else { throw damaged }
                 statsMapped = bytes > 0
@@ -303,23 +315,23 @@ enum MiaDeveloperFile {
         let whole = offset == end && !chunks && index == 0
         var rows = ["MCAP · \(profile.value) · \(library.value)"]
         if let stats { rows.append(stats) }
-        else if whole { rows.append("\(counts.values.reduce(0, +)) 条消息") }
-        else { rows.append("无可用统计，未展开消息区块。") }
-        if offset < end { rows.append("已达 512 条记录的扫描上限。") }
-        if channels.count > 64 { rows.append("仅列前 64 个通道。") }
+        else if whole { rows.append(messagesLabel(counts.values.reduce(0, +), zh: zh)) }
+        else { rows.append(zh ? "无可用统计，未展开消息区块。" : "Statistics unavailable. Message chunks were left compressed.") }
+        if offset < end { rows.append(zh ? "已达 512 条记录的扫描上限。" : "Scan limited to 512 records.") }
+        if channels.count > 64 { rows.append(zh ? "仅列前 64 个通道。" : "Showing the first 64 channels.") }
         if !channels.isEmpty { rows.append("") }
         for key in channels.keys.sorted().prefix(64) {
             guard let c = channels[key] else { continue }
             let schema = schemas[c.schema] ?? "schema \(c.schema)"
             let count = counts[key] ?? (whole || total == 0 ? 0 : nil)
-            let suffix = (statsMapped || whole || total == 0) ? count.map { "  ·  \($0) 条" } ?? "" : ""
+            let suffix = (statsMapped || whole || total == 0) ? count.map { "  ·  \(messagesLabel($0, zh: zh))" } ?? "" : ""
             rows.append("\(c.title)  ·  \(schema)\(suffix)")
         }
         return rows.joined(separator: "\n")
     }
 
     /// A ROS 1 v2 bag stores connection headers after the data chunks.
-    private static func bag(_ file: Source) throws -> String {
+    private static func bag(_ file: Source, zh: Bool) throws -> String {
         func fields(_ d: Data, through last: String? = nil) throws -> [String: Data] {
             var result: [String: Data] = [:]
             var start = 0
@@ -347,17 +359,17 @@ enum MiaDeveloperFile {
         let header = try fields(block(&cursor, limit: 4096))
         guard header["op"]?.first == 3, let offset = try header["index_pos"]?.number(0, 8),
               let topics = try header["conn_count"]?.number(0, 4), let chunks = try header["chunk_count"]?.number(0, 4) else { throw damaged }
-        var rows = ["ROS 1 · rosbag V2.0", "\(topics) 个连接 · \(chunks) 个区块"]
-        if offset == 0 { return (rows + ["文件未建立索引。"]).joined(separator: "\n") }
+        var rows = ["ROS 1 · rosbag V2.0", zh ? "\(topics) 个连接 · \(chunks) 个区块" : "Connections \(topics) · Chunks \(chunks)"]
+        if offset == 0 { return (rows + [zh ? "文件未建立索引。" : "File has no index."]).joined(separator: "\n") }
         guard offset >= cursor, offset <= file.size else { throw damaged }
         cursor = offset
-        if topics > 64 { rows.append("仅列前 64 个连接。") }
+        if topics > 64 { rows.append(zh ? "仅列前 64 个连接。" : "Showing the first 64 connections.") }
         for _ in 0..<min(64, topics) {
             let head = try fields(block(&cursor, limit: 2048))
             guard head["op"]?.first == 7, let topic = head["topic"] else { throw damaged }
             let d = try block(&cursor, limit: 8192)
             let type = try? fields(d, through: "type")["type"]
-            rows.append("\(topic.label)  ·  \(type?.label ?? "类型未知")")
+            rows.append("\(topic.label)  ·  \(type?.label ?? (zh ? "类型未知" : "Unknown type"))")
         }
         return rows.joined(separator: "\n")
     }

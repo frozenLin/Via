@@ -1543,8 +1543,8 @@ struct MobilePageMenuTests {
     /// "Arc scrubbed 22 trackers / Problems? Tap to restore original page" in the recording.
     @Test func theFooterCountsWhatWasScrubbed() {
         #expect(MobilePageMenu.scrubbedLabel(0) == nil)
-        #expect(MobilePageMenu.scrubbedLabel(22)?.text == "Cra scrubbed 22 trackers")
-        #expect(MobilePageMenu.scrubbedLabel(1)?.text == "Cra scrubbed 1 tracker")
+        #expect(MobilePageMenu.scrubbedLabel(22)?.text == "Via scrubbed 22 trackers")
+        #expect(MobilePageMenu.scrubbedLabel(1)?.text == "Via scrubbed 1 tracker")
         #expect(MobilePageMenu.restoreHint == "Problems? Tap to restore original page")
     }
 }
@@ -3416,8 +3416,8 @@ struct MobileBlockerNoticesTests {
     }
 
     @Test func theTipCountsLikeArcSearch() {
-        #expect(MobileBlockerNotices.tipTitle(14) == ("Cra just blocked 14 trackers", "14"))
-        #expect(MobileBlockerNotices.tipTitle(1) == ("Cra just blocked 1 tracker", "1"))
+        #expect(MobileBlockerNotices.tipTitle(14) == ("Via just blocked 14 trackers", "14"))
+        #expect(MobileBlockerNotices.tipTitle(1) == ("Via just blocked 1 tracker", "1"))
     }
 
     @Test func theTipIsRememberedInSettingsAndOlderFilesHaveNotSeenIt() throws {

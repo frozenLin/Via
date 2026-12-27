@@ -42,8 +42,8 @@ struct MemberCardTests {
 
     @Test func theNameIsMacOSsFullNameTidied() {
         #expect(MemberCard.displayName("  Victor   Kildahl ") == "Victor Kildahl")
-        #expect(MemberCard.displayName("") == "Cra Member")
-        #expect(MemberCard.displayName("   ") == "Cra Member")
+        #expect(MemberCard.displayName("") == "Via Member")
+        #expect(MemberCard.displayName("   ") == "Via Member")
     }
 
     /// Discussion #1585: an optional local name for the card. nil (the default, including older files) means
@@ -95,8 +95,8 @@ struct MemberCardTests {
 
     /// The friend most likely uses Arc too, so the link opens the site's Move from Arc guide (download, import,
     /// default browser), tagged as a share and nothing else: no id, nothing about the person who sent it.
-    @Test func theSharedLinkIsTheMoveFromArcGuideTaggedAsAShare() {
-        #expect(ShareCra.link == "https://crabrowser.app/move-from-arc?utm_source=cra-app&utm_campaign=share")
+    @Test func theSharedLinkOpensVia() {
+        #expect(ShareCra.link == "https://github.com/frozenLin/Via#readme")
         #expect(ShareCra.text.hasPrefix(ShareCra.message))
         #expect(ShareCra.text.hasSuffix(ShareCra.link))
     }

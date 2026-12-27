@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Cra 的複數文字（繁體中文 zh-Hant，Discussion #240）。繁體中文無複數詞形變化，只需填寫 other。 -->
+<!-- Via 的複數文字（繁體中文 zh-Hant，Discussion #240）。繁體中文無複數詞形變化，只需填寫 other。 -->
 <plist version="1.0">
 <dict>
 	<key>%lld Spaces</key>
@@ -185,7 +185,7 @@
 			<string>正在閱讀 %lld 個網頁</string>
 		</dict>
 	</dict>
-	<key>Send the %lld crash reports to help fix it? It shows what Cra was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
+	<key>Send the %lld crash reports to help fix it? It shows what Via was doing when it crashed. It never holds the sites you visit, and nothing that identifies you or this Mac.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -196,7 +196,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>要傳送這 %lld 份當機報告以協助修正嗎？報告只會顯示 Cra 當機時的狀態，絕不包含你造訪的網站，也不會包含任何可識別你或這部 Mac 的資訊。</string>
+			<string>要傳送這 %lld 份當機報告以協助修正嗎？報告只會顯示 Via 當機時的狀態，絕不包含你造訪的網站，也不會包含任何可識別你或這部 Mac 的資訊。</string>
 		</dict>
 	</dict>
 	<key>YEARS</key>

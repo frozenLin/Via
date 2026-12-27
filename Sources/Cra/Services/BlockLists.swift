@@ -749,11 +749,11 @@ enum BlockListError: Error {
 
     var message: String {
         switch self {
-        case .network: return L10n.tr("Couldn’t reach the list. Cra tries again later.")
-        case .status(let code): return L10n.tr("The server answered \(code). Cra tries again later.")
-        case .unreadable: return L10n.tr("Cra couldn’t read the file.")
+        case .network: return L10n.tr("Couldn’t reach the list. Via tries again later.")
+        case .status(let code): return L10n.tr("The server answered \(code). Via tries again later.")
+        case .unreadable: return L10n.tr("Via couldn’t read the file.")
         case .tooBig: return L10n.tr("The list is bigger than 64 MB.")
-        case .noDomains: return L10n.tr("Cra found no supported domain, network or element-hiding rules in this list.")
+        case .noDomains: return L10n.tr("Via found no supported domain, network or element-hiding rules in this list.")
         }
     }
 }

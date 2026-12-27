@@ -1,13 +1,13 @@
-# Web features
+# Web feature tests in Via
 
-What a page asks its browser for (a file picker, print preview, a dialog, a permission, a device chooser, full
-screen, a share sheet) and the tests that keep each one working. Chromium's own tests can't do this for Cra:
-they run Chrome's own windows, and what breaks in Cra is the seam between Chrome's code and Cra's windows.
+The browser integration tests cover file pickers, print preview, dialogs, permission prompts, device choosers, full screen and the share sheet in native windows. Chromium’s tests run in Chrome windows and can miss integration problems.
 
-## Why Cra needs its own
+The issue numbers, version history and legacy release scripts below refer to the upstream project. For Via release checks, follow the [Mac release guide](Via/RELEASE.md).
+
+## Why the host window matters
 
 On the engine (docs/chromium-engine.md) every page belongs to a Chrome `Browser` whose window is never seen.
-Since 0.1.49 (#346) that window is a 1 pt strip along the top of Cra's window. Cra shows the page in its own
+Upstream version 0.1.49 (#346) introduced a 1 pt strip along the top of the host window. Via shows the page in its own
 window. Chrome's code for what a page asks often reads that `Browser` window, and gets the wrong answer:
 
 | What broke | What Chrome read | Fixed |
@@ -16,11 +16,11 @@ window. Chrome's code for what a page asks often reads that `Browser` window, an
 | Print preview 1000 × 3 pt (#574) | the window's size (`GetMaximumDialogSize`) | engine -27, `cra-page-dialogs.patch` |
 | A split's right-pane alert over the left pane (#574) | the window's middle | engine -27, `cra-page-dialogs.patch` |
 | Every `PaymentRequest.show()` turned down as from a background tab | whether the window is active (never) | `cra-payments-window.patch` |
-| No "Page Unresponsive" for a hung page, ever | any DevTools session on the page (Cra's page scripts keep one on every page) | `cra-page-hang.patch` |
+| No "Page Unresponsive" for a hung page, ever | any DevTools session on the page (the host’s page scripts keep one on every page) | `cra-page-hang.patch` |
 | `chrome.action.openPopup()` always failed ("inactive window") | whether the window is active (never) | `cra-extension-popup-window.patch` |
-| Chrome's pointer-lock bubble at the top of Cra's window, none for a page's full screen (Arc: its toasts only) | the window's bubble; full screen is Cra's | Arc's toast: the pointer's from `cra-exclusive-access-notice.patch` (Chrome's bubble gets NONE), full screen's from Cra's own |
+| Chrome's pointer-lock bubble at the top of the host window, none for a page's full screen (Arc: its toasts only) | the window's bubble; the host handles full screen | Arc's toast: the pointer's from `cra-exclusive-access-notice.patch` (Chrome's bubble gets NONE), full screen uses the host’s notice |
 | The Cast dialog (View ▸ Cast…, the page menu's Cast…) at the window's top left, over the sidebar; a page's `PresentationRequest.start()` got Chrome 159's media controls dialog, not Arc's Cast dialog | the Browser's top container, in the strip | `cra-cast-dialog.patch`: Chrome's own placement for a page without a Browser, centred on the page's top edge, and the Cast dialog for a page's request, as in Arc |
-| Closing a tab signed Discord out (#705): it writes its token back on `beforeunload`, and takes it out while it thinks DevTools are open (`outerWidth - innerWidth` > 160, which Cra's sidebar is) | nothing: Cra's close deleted the page without running its `beforeunload` or unload | engine -21, `cra-close-without-asking.patch`: Chrome's own tab close, its "Leave site?" answered Leave without showing. Since #944 a tab the user closes asks its page first (`Page.close`, `PageCloseAsk`), as Arc 1.174 does |
+| Closing a tab signed Discord out (#705): it writes its token back on `beforeunload`, and takes it out while it thinks DevTools are open (`outerWidth - innerWidth` > 160, which the sidebar exceeded) | nothing: the host deleted the page without running its `beforeunload` or unload | engine -21, `cra-close-without-asking.patch`: Chrome's own tab close, its "Leave site?" answered Leave without showing. Since #944 a tab the user closes asks its page first (`Page.close`, `PageCloseAsk`), as Arc 1.174 does |
 
 Chromium's own suites (`browser_tests`, `interactive_ui_tests`) and other browsers' tests (CEF's `ceftests`,
 Electron's specs, Brave's filtered upstream suites, Web Platform Tests) were looked at on 19 Nov 2026. None would
@@ -48,7 +48,7 @@ installed web apps only, no UI).
   `WebContentsDelegate` method of that Chrome is in the map, and none Chrome dropped is. A new Chrome's new page
   hook stops the engine until someone finds what a page does to reach it and adds its row with a test.
 
-## The gates
+## Upstream release gates
 
 - **Every release** (`scripts/release.sh`): `scripts/scenario.sh web-features` runs every scenario the map names,
   and those in `Tests/release-gate.tsv` (what a release once shipped broken outside the map: DevTools after
@@ -68,39 +68,39 @@ fixed port or compare a snapshot, as `scenario.sh all` does.
 
 ## Adding a feature or changing the seam
 
-- A change to how Cra hosts pages (the host strip, `bridge.mm`'s page views, focus, the active tab) runs
+- A change to how Via hosts pages (the host strip, `bridge.mm`'s page views, focus, the active tab) runs
   `scripts/scenario.sh web-features` before it ships. #346 changed the strip and broke uploads and print.
-- A new web feature Cra handles itself, or a new Chrome feature with UI: a row in the map, a scenario (the
+- A new web feature Via handles itself, or a new Chrome feature with UI: a row in the map, a scenario (the
   `cra://debug` readouts below), and the fixture in `Tests/Fixtures/Pages/features.html`.
-- A page hook that only needs the right window to read (the bug class above): fix it in the engine for Cra's
+- A page hook that only needs the right window to read (the bug class above): fix it in the engine for Via's
   pages only (`cra::kCraPageHostWindow`, `cra::g_page_window_active`), not by changing what Chrome's whole
   `Browser` reports. Many callers depend on that.
 
-## Readouts
+## Development harness readouts
 
 - `cra://debug?pageDialogs=<label>[&press=<button>][&fill=a,b]`: every window Chrome shows for a page
   (dialogs, bubbles, popups, the colour panel, the share popover), where it sits against the page (CraCore
   `PageDialogPlacement`: `page`, `window`, `sliver`, `off`), its text and buttons; presses and fills.
-- `cra://debug?permissionCard=<button>`: Cra's permission card and its answer.
+- `cra://debug?permissionCard=<button>`: Via's permission card and its answer.
 - `cra://debug?windowState=<label>`: sheets (`sheet=1`: the file pickers) and full screen.
 - `cra://debug?chromeWindows=<label>`: Chrome's own windows, the host strip among them.
-- `cra://debug?appWindows=<label>`: every window of Cra's on screen, for a feature no other readout knows.
+- `cra://debug?appWindows=<label>`: every window of Via's on screen, for a feature no other readout knows.
 
 ## Known, not fixed here
 
 Other Chrome code asks whether the `Browser` window is active and always hears no. `GlobalBrowserCollection::
 GetActiveBrowser()` is always empty: autofill's Google Pay card bubbles (virtual card enrollment, offers, a filled
-card's details) never show, and tab discarding has no "focused tab". Making the hidden window report Cra's
+card's details) never show, and tab discarding has no "focused tab". Making the hidden window report Via's
 window's state everywhere would also wake Chrome's own toolbar bubbles (downloads, translate) anchored to that
-never-seen strip, so only the callers that matter get Cra's answer (`cra::g_page_window_active`): payments,
+never-seen strip, so only the callers that matter get Via's answer (`cra::g_page_window_active`): payments,
 `chrome.action.openPopup()`. The share picker opens at the pointer, as in Chrome, which can be beside the page.
 
 ## Notices (Arc 1.173.1, measured 19 Nov 2026)
 
 Chrome decides the notice for a page's locks and hands it over (`cra-exclusive-access-notice.patch`); a page's
-full screen is Cra's own (`cra-fullscreen-status.patch`), so Cra says that one itself as it takes the window full
+full screen is Via's own (`cra-fullscreen-status.patch`), so Via says that one itself as it takes the window full
 screen. Either way it is Arc's toast (CraCore `ExclusiveAccessNotice`): "To exit full screen, press ⎋." in a browser window when the page takes it full screen (none
 when the window was already full screen, #1373; none in a Little Window, as in Little Arc), "Your cursor is hidden. Press 'esc' to show cursor." for a pointer lock. Under a page's keyboard lock
 Arc shows the same full-screen toast; a press of Esc is the page's and Arc offers the next ("[⎋] again to exit
-fullscreen"), which leaves full screen (`KeyboardLockEscape`). Arc's toast has "Edit the shortcut" there; Cra's Esc
+fullscreen"), which leaves full screen (`KeyboardLockEscape`). Arc's toast has "Edit the shortcut" there; Via's Esc
 isn't a shortcut you can change, so it has no button.

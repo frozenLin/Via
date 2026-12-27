@@ -268,7 +268,7 @@ extension TidyTabsService {
                     return
                 }
                 guard !plan.isEmpty else {
-                    review.notify("没有找到合适的分组，标签保持原位")
+                    review.notify(L10n.via("No suitable groups found. Your tabs stayed in place.", "没有找到合适的分组，标签保持原位"))
                     finish(key, token: token)
                     return
                 }
@@ -278,13 +278,13 @@ extension TidyTabsService {
                     defer { self.finish(key, token: token) }
                     guard let selected, !selected.isEmpty, review.current(), self.eligible(key, run: run, store: store) else { return }
                     guard self.unchanged(answer.request, in: store, space: key.space, today: run.today) else {
-                        review.notify("标签或分组已改变，请重新整理")
+                        review.notify(L10n.via("Tabs or groups changed. Try Tidy Tabs again.", "标签或分组已改变，请重新整理"))
                         return
                     }
                     let moved = (selected.newGroups.flatMap(\.tabs) + selected.joins.values.flatMap { $0 }).count
                     store.applyTidy(selected, tabIDs: answer.request.tabIDs, in: key.space, partial: selected != plan)
                     store.markTidied(key.space, tabIDs: run.excluded)
-                    review.notify("已整理 \(moved) 个标签，按 ⌘Z 撤销")
+                    review.notify(L10n.via("Organized \(L10n.plural("%lld tabs", moved)). Press ⌘Z to undo.", "已整理 \(moved) 个标签，按 ⌘Z 撤销"))
                     CraLog.note("Tidy Tabs: reviewed \(moved) tabs")
                 }
                 return
@@ -344,7 +344,7 @@ extension TidyTabsService {
         try Task.checkCancellation()
         let proposals = await topics(request)
         CraLog.note("Tidy Tabs: offline topics")
-        return .init(request: request, proposals: proposals, provider: "本机主题规则")
+        return .init(request: request, proposals: proposals, provider: L10n.via("Local topic rules", "本机主题规则"))
     }
 
     private nonisolated static func topics(_ request: TidyTabs.Request) async -> [TidyTabs.Proposal] {

@@ -10,7 +10,9 @@ final class MiaFileView: NSView {
     private let header = NSStackView()
     private let name = NSTextField(labelWithString:"")
     private let detail = NSTextField(labelWithString:"")
-    private let mode = NSSegmentedControl(labels:["预览","源码"], trackingMode:.selectOne, target:nil, action:nil)
+    private static var preview: String { L10n.via("Preview", "预览") }
+    private static var source: String { L10n.via("Source", "源码") }
+    private let mode = NSSegmentedControl(labels:[MiaFileView.preview, MiaFileView.source], trackingMode:.selectOne, target:nil, action:nil)
     private let outline = NSPopUpButton(frame:.zero, pullsDown:true)
     private let bytes = NSButton(title:"HEX", target:nil, action:nil)
     private(set) var content: NSView?
@@ -40,7 +42,7 @@ final class MiaFileView: NSView {
         layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         header.orientation = .horizontal
         header.spacing = 10
-        name.stringValue = file?.lastPathComponent ?? "文件不可用"
+        name.stringValue = file?.lastPathComponent ?? L10n.via("File unavailable", "文件不可用")
         name.lineBreakMode = .byTruncatingMiddle
         name.font = .systemFont(ofSize:13,weight:.medium)
         name.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
@@ -48,13 +50,14 @@ final class MiaFileView: NSView {
         detail.textColor = .secondaryLabelColor
         detail.lineBreakMode = .byTruncatingTail
         detail.setContentCompressionResistancePriority(.init(220),for:.horizontal)
-        let reveal = NSButton(image: NSImage(systemSymbolName:"folder",accessibilityDescription:"在访达中显示")!,
+        let revealLabel = L10n.via("Show in Finder", "在访达中显示")
+        let reveal = NSButton(image: NSImage(systemSymbolName:"folder",accessibilityDescription:revealLabel)!,
                               target:self, action:#selector(revealFile))
         reveal.isBordered = false
-        reveal.toolTip = "在访达中显示"
+        reveal.toolTip = revealLabel
         bytes.bezelStyle = .rounded
         bytes.controlSize = .small
-        bytes.toolTip = "切换字节预览"
+        bytes.toolTip = L10n.via("Toggle hex view", "切换字节预览")
         bytes.target = self
         bytes.action = #selector(toggleBytes)
         mode.controlSize = .small
@@ -64,7 +67,7 @@ final class MiaFileView: NSView {
         outline.isHidden = true
         outline.controlSize = .small
         outline.menu?.autoenablesItems = false
-        outline.setAccessibilityLabel("Markdown 大纲")
+        outline.setAccessibilityLabel(L10n.via("Markdown outline", "Markdown 大纲"))
         let gap = NSView()
         gap.setContentHuggingPriority(.init(1),for:.horizontal)
         for v in [name, detail, gap, outline, mode, bytes, reveal] as [NSView] { header.addArrangedSubview(v) }
@@ -117,7 +120,7 @@ final class MiaFileView: NSView {
     }
     private func showOutline(_ web: WKWebView, rows: [[String]]) {
         guard web === content, !rows.isEmpty, let menu = outline.menu else { return }
-        menu.addItem(withTitle:"大纲", action:nil, keyEquivalent:"")
+        menu.addItem(withTitle:L10n.via("Outline", "大纲"), action:nil, keyEquivalent:"")
         for (index, row) in rows.enumerated() where row.count == 2 {
             let item = NSMenuItem(title:row[1],action:#selector(jumpToHeading),keyEquivalent:"")
             item.tag = index
@@ -134,13 +137,14 @@ final class MiaFileView: NSView {
         stop()
         status = "loading"
         mode.isHidden = true
-        bytes.title = asBytes ? "返回" : "HEX"
-        guard let file else { fail("引用已失效或不属于当前身份，请重新按 ⌘O 选择。"); return }
-        detail.stringValue = "正在读取…"
+        bytes.title = asBytes ? L10n.via("Back", "返回") : "HEX"
+        guard let file else { fail(L10n.via("The file is unavailable in this profile. Press ⌘O to select it again.", "引用已失效或不属于当前身份，请重新按 ⌘O 选择。")); return }
+        detail.toolTip = nil
+        detail.stringValue = L10n.via("Reading…", "正在读取…")
         job = Task { [weak self] in
             do {
                 let (result, sections) = try await Task.detached(priority:.userInitiated) {
-                    let doc = try MiaDocument.inspect(file,asBytes:asBytes)
+                    let doc = try MiaDocument.inspect(file, asBytes: asBytes, uiLanguage: L10n.language)
                     let ros = doc.kind == .code ? ViaROSInterface.sections(file.pathExtension, doc.text) : nil
                     return (doc, ros)
                 }.value
@@ -149,7 +153,7 @@ final class MiaFileView: NSView {
                 switch result.kind {
                 case .pdf:
                     guard let doc = PDFDocument(url:file), doc.isLocked || doc.pageCount > 0 else {
-                        self.fail("无法读取此 PDF。可用 HEX 检查文件内容。"); return
+                        self.fail(L10n.via("Couldn’t read this PDF. Select HEX to inspect its contents.", "无法读取此 PDF。可用 HEX 检查文件内容。")); return
                     }
                     let view = PDFView()
                     view.document = doc
@@ -158,7 +162,8 @@ final class MiaFileView: NSView {
                     self.layoutSubtreeIfNeeded()
                     view.autoScales = true
                     self.savedScale = max(view.scaleFactor,0.1)
-                    self.detail.stringValue = doc.isLocked ? "需要密码" : "\(doc.pageCount) 页"
+                    self.detail.stringValue = doc.isLocked ? L10n.via("Password required", "需要密码")
+                        : L10n.via(doc.pageCount == 1 ? "1 page" : "\(doc.pageCount) pages", "\(doc.pageCount) 页")
                     self.status = "pdf pages=\(doc.pageCount)"
                 case let .raster(width,height,pixels):
                     guard let provider = CGDataProvider(data:pixels as CFData),
@@ -172,20 +177,20 @@ final class MiaFileView: NSView {
                     self.status = "raster " + result.note
                 case .system:
                     guard let preview = QLPreviewView(frame:self.bounds,style:.normal) else {
-                        self.fail("系统预览不可用，请使用 HEX。"); return
+                        self.fail(L10n.via("Quick Look is unavailable. Select HEX to inspect this file.", "系统预览不可用，请使用 HEX。")); return
                     }
                     self.replace(preview)
                     preview.autostarts = false
                     preview.previewItem = file as NSURL
-                    self.detail.stringValue = "快速查看"
+                    self.detail.stringValue = L10n.via("Quick Look", "快速查看")
                     self.status = "quicklook"
                 case .media: try await self.showMedia(file)
                 default:
                     self.document = result
                     self.ros = sections
                     let scene = result.geometry != nil
-                    self.mode.setLabel(scene ? "3D" : "预览", forSegment:0)
-                    self.mode.setLabel(result.kind == .summary ? "摘要" : "源码", forSegment:1)
+                    self.mode.setLabel(scene ? "3D" : Self.preview, forSegment:0)
+                    self.mode.setLabel(result.kind == .summary ? L10n.via("Summary", "摘要") : Self.source, forSegment:1)
                     self.mode.isHidden = !scene && sections == nil && ![.markdown, .html, .sheet].contains(result.kind)
                     self.mode.selectedSegment = 0
                     self.render(result,source:false)
@@ -197,7 +202,7 @@ final class MiaFileView: NSView {
     }
     private func fail(_ message: String) {
         status = "unavailable"
-        detail.stringValue = "无法预览"
+        detail.stringValue = L10n.via("Preview unavailable", "无法预览")
         let text = NSTextField(wrappingLabelWithString:message)
         text.alignment = .center
         text.textColor = .secondaryLabelColor
@@ -216,16 +221,18 @@ final class MiaFileView: NSView {
                 let view = ViaGeometryView(geometry:mesh)
                 replace(view)
                 view.setScale(pow(1.2,zoom))
-                let size = mesh.isCloud ? "\(mesh.vertices.count) 点" : "\(mesh.indices.count/3) 个三角形"
-                detail.stringValue = size + " · 拖动旋转 · 滚动缩放 · 双击还原"
-                detail.toolTip = String(format:"XYZ 跨度   %.4g × %.4g × %.4g",mesh.extent.x,mesh.extent.y,mesh.extent.z)
+                let size = mesh.isCloud
+                    ? L10n.via("Points \(mesh.vertices.count)", "\(mesh.vertices.count) 点")
+                    : L10n.via("Triangles \(mesh.indices.count / 3)", "\(mesh.indices.count / 3) 个三角形")
+                detail.stringValue = size + L10n.via(" · Drag to rotate · Scroll to zoom · Double-click to reset", " · 拖动旋转 · 滚动缩放 · 双击还原")
+                detail.toolTip = String(format:L10n.via("XYZ extent   %.4g × %.4g × %.4g", "XYZ 跨度   %.4g × %.4g × %.4g"),mesh.extent.x,mesh.extent.y,mesh.extent.z)
                 status = "scene vertices=\(mesh.vertices.count) triangles=\(mesh.indices.count/3)"
                 return
             }
-            detail.stringValue = doc.kind == .summary ? "结构摘要" : doc.note
+            detail.stringValue = doc.kind == .summary ? L10n.via("Structure summary", "结构摘要") : doc.note
         }
         if doc.kind == .html {
-            detail.stringValue = source ? doc.note : "静态预览 · 已停用脚本与外部资源 · " + doc.note
+            detail.stringValue = source ? doc.note : L10n.via("Static preview · Scripts and external resources disabled · ", "静态预览 · 已停用脚本与外部资源 · ") + doc.note
         }
         let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file, ros:ros) { [weak self] web, rows in
             self?.showOutline(web,rows:rows)
@@ -238,7 +245,7 @@ final class MiaFileView: NSView {
         var asset = AVURLAsset(url:url)
         if (try? await asset.load(.isPlayable)) != true {
             try Task.checkCancellation()
-            detail.stringValue = "本地转码中…"
+            detail.stringValue = L10n.via("Converting on this Mac…", "本地转码中…")
             let worker = try MiaMediaConversion()
             conversion = worker
             let result = try await worker.convert(url)
@@ -253,7 +260,8 @@ final class MiaFileView: NSView {
         view.player = player
         view.showsFullScreenToggleButton = true
         replace(view)
-        detail.stringValue = conversion == nil ? "本地媒体" : "本地转码预览，最多 10 分钟或 512 MiB"
+        detail.stringValue = conversion == nil ? L10n.via("Local media", "本地媒体")
+            : L10n.via("Local conversion preview · Up to 10 minutes or 512 MiB", "本地转码预览，最多 10 分钟或 512 MiB")
         status = conversion == nil ? "media native" : "media converted"
     }
     func inspectForTest() {

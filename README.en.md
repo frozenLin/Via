@@ -20,6 +20,8 @@ Via is a Chromium browser for macOS. Give each project its own sidebar, share a 
   <a href="https://github.com/frozenLin/Via/releases/download/v0.10.0/Via-demo.mp4">Download the 21.5 second demo · MP4</a> · <a href="https://portal.opentopography.org/usgsDataset?jobId=usgs1661875042988">LiDAR · USGS 3DEP</a>
 </p>
 
+Via opens in English by default. To switch to Chinese, open **Via → Settings → General → Language**, select **Chinese (Simplified)** or **Chinese (Traditional)**, then click **Restart Via** or relaunch the app later to apply the change.
+
 A short, skippable guide introduces the shortcuts on first launch. Open it again anytime from the Via menu.
 
 ## Spaces hold your work. Profiles hold your sign-ins.
@@ -30,7 +32,7 @@ Say you’re building a robot. Keep sensor specs, code reviews and lab notes in 
 |---|---|
 | Switch projects | Pick a space at the bottom of the sidebar. Each space has its own pins, folders, colors and icon. |
 | Enter a space after editing | In Manage Spaces, double-click its title or the empty area of its card to save and enter. The arrow at the bottom works too. |
-| Bring over Dia groups | In Dia, choose Settings → Advanced → Export Data. Open the Markdown file from Via → 导入 Dia 工作区…。 Each import adds all spaces, preserving nested groups and favorites. Matching names get a number. [How profiles and favorites work](docs/Via/GOOGLE.md) |
+| Bring over Dia groups | In Dia, choose Settings → Advanced → Export Data. Choose **Via → Import Dia Workspaces…** to open the Markdown export. Each import adds all spaces, preserving nested groups and favorites. Matching names get a number. [How profiles and favorites work](docs/Via/GOOGLE.md) |
 | Find a space by account | Click the avatar at the top left. Spaces are grouped by profile. Choose a [primary Google shortcut](docs/Via/GOOGLE.md) for each profile, or open a website in the profile where you signed in. |
 | Change accounts mid-task | Right-click the avatar and change the space’s default profile. New tabs use that profile. Loaded regular tabs keep their original session. |
 | Sort a busy sidebar | With six or more tabs in Today, [review suggested groups](docs/Via/TIDY.md) on your Mac and select which to apply. |
@@ -79,4 +81,4 @@ Technical guides in Chinese include [file formats](docs/Via/FILES.md), [local mo
 
 ---
 
-Via builds on [Cra](https://crabrowser.app/) and [Chromium](https://www.chromium.org/). Some internal modules retain their Cra names. Thanks to the upstream projects and their contributors. See the [MIT license](LICENSE) and third-party notices in About.
+Via builds on [Cra](https://crabrowser.app/) and [Chromium](https://www.chromium.org/). Thanks to the upstream projects and their contributors. See the [MIT license](LICENSE) and third-party notices in About.

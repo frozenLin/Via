@@ -1,4 +1,11 @@
-# Release checklist
+# Via release checks
+
+Follow the [privacy checklist](Via/PRIVACY-REVIEW.md) and [Mac release guide](Via/RELEASE.md). See [performance checks](Via/P12.md) for the isolated ViaTest procedure.
+
+The upstream checklist below includes the manual cases used by [the web feature map](web-features.md). Its release process and service integrations are specific to the upstream browser.
+
+<details>
+<summary>Upstream manual checks and issue references</summary>
 
 Most closed issues are pinned by a locked test (rule 8 in [testing.md](testing.md),
 `Tests/promises/`). This page covers the rest: what only a person can check in a real
@@ -1007,3 +1014,5 @@ issue when a change touches that code anyway.
 | #8 | Move `ExtensionPopupWindow.placement(anchor:width:)` and the drag offset into CraCore |
 | #137 | A cra.log line when the permission sheet shows (`permission sheet <host>: <kinds> (tab\|little)`), so a scenario can show a Little Window asks for notifications |
 | #5 | A `processes` hook logging each helper's `--type=` and whether it runs under the sandbox |
+
+</details>

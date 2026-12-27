@@ -20,7 +20,7 @@ struct IconPane: View {
             }
             custom(current)
             if ViaBuild.enabled {
-                DisclosureGroup("经典图标") {
+                DisclosureGroup(L10n.via("Classic icons", "经典图标")) {
                     SettingsCard {
                         IconTileRow { viaTiles(ViaAppIcon.classic, current: current) }
                     }
@@ -33,18 +33,20 @@ struct IconPane: View {
     }
 
     private func viaGallery(_ current: String) -> some View {
-        let name = current == AppIconManager.customID ? "自定义" : AppIconManager.name(of: current) ?? "Via"
+        let name = AppIconManager.name(of: current) ?? "Via"
         return SettingsCard {
             HStack(spacing: 12) {
                 IconArt(image: icons.dockLook(for: current), canvas: 88)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Via · \(name)").font(.headline)
-                    Text(current == ViaAppIcon.automaticID ? "浅色使用珍珠，深色使用墨黑。" : "更改 Dock 和应用切换器中的图标。")
+                    Text(current == ViaAppIcon.automaticID
+                         ? L10n.via("Pearl in light mode, Midnight in dark mode.", "浅色使用珍珠，深色使用墨黑。")
+                         : L10n.via("Change the icon in the Dock and app switcher.", "更改 Dock 和应用切换器中的图标。"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button { icons.select(AppIconManager.defaultID) } label: {
-                    Label("恢复默认", systemImage: "arrow.counterclockwise")
+                    Label(L10n.via("Restore Default", "恢复默认"), systemImage: "arrow.counterclockwise")
                 }
                 .disabled(current == AppIconManager.defaultID)
             }
@@ -60,8 +62,8 @@ struct IconPane: View {
 
     private func viaTiles(_ options: [ViaAppIcon], current: String, featured: Bool = false) -> some View {
         ForEach(options) { option in
-            let name = option.id == ViaAppIcon.defaultID ? "\(option.name)（默认）" : option.name
-            IconTile(name: name, label: "Via \(name)图标", image: icons.picture(for: option.id),
+            let name = option.displayName + (option.id == ViaAppIcon.defaultID ? L10n.via(" (default)", "（默认）") : "")
+            IconTile(name: name, label: L10n.via("Via \(name) icon", "Via \(name)图标"), image: icons.picture(for: option.id),
                      selected: current == option.id, featured: featured) { icons.select(option.id) }
         }
     }
@@ -130,9 +132,10 @@ struct IconPane: View {
                 }
             }
             if ViaBuild.enabled {
-                SettingsFootnote("也可以把图片拖到上方。切换预设会保留自定义图片。访达始终使用 Via 的默认图标。")
+                SettingsFootnote(L10n.via("You can also drop an image above. Choosing a preset keeps your custom image. Finder always shows Via’s default icon.",
+                                          "也可以把图片拖到上方。切换预设会保留自定义图片。访达始终使用 Via 的默认图标。"))
             } else {
-                SettingsFootnote("Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Cra quits.")
+                SettingsFootnote("Pick any image or drop one on “Your own icon”. It’s sized to match the other icons in the Dock, and a photo or a logo on a background fills the rounded tile. The Dock keeps the icon after Via quits.")
             }
             if let error { SettingsFootnote(error).foregroundStyle(.red) }
         }
@@ -167,7 +170,7 @@ struct IconPane: View {
     private func chooseImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.message = ViaBuild.enabled ? "选择一张图片作为 Via 图标" : L10n.tr("Choose an image for Cra’s icon")
+        panel.message = L10n.tr("Choose an image for Via’s icon")
         panel.prompt = L10n.tr("Use as Icon")
         let done: (NSApplication.ModalResponse) -> Void = { response in
             if response == .OK, let url = panel.url { use(url) }
@@ -180,7 +183,7 @@ struct IconPane: View {
             try icons.setCustom(from: url)
             error = nil
         } catch {
-            self.error = ViaBuild.enabled ? "Via 无法读取这张图片，请换一张再试。" : L10n.tr("“\(url.lastPathComponent)” isn’t an image Cra can read.")
+            self.error = ViaBuild.enabled ? L10n.via("Via could not read this image. Try a different one.", "Via 无法读取这张图片，请换一张再试。") : L10n.tr("“\(url.lastPathComponent)” isn’t an image Via can read.")
         }
     }
 }
@@ -272,7 +275,7 @@ enum AppIconPickerLayout {
         let shown = CGRect(origin: .zero, size: size)
         func count(_ suffix: String) -> Int { tiles.keys.filter { $0.hasSuffix(suffix) }.count }
         let outside = tiles.values.filter { !shown.contains($0) }.count
-        let via = ViaBuild.enabled ? "via=\(count("图标")) " : ""
+        let via = ViaBuild.enabled ? "via=\(tiles.keys.filter { $0.hasPrefix("Via ") }.count) " : ""
         return "settings icon tiles \(label): marks=\(count(" mark")) backgrounds=\(count(" background")) "
             + "ready-made=\(count(" app icon")) \(via)outside=\(outside)"
     }

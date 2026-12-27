@@ -17,14 +17,14 @@ enum MiaReadOnlyDocument {
     private static let css = asset("document.css")
 
     private struct Payload: Encodable {
-        let text, language, mode: String
+        let text, language, mode, uiLanguage: String
         let ros: [[ViaROSInterface.Field]]?
     }
 
     static func view(_ doc:MiaDocument, source:Bool, file:URL,
                      ros: [[ViaROSInterface.Field]]?,
                      outline: @escaping (WKWebView, [[String]]) -> Void) -> WKWebView {
-        if !source && doc.kind == .html { return ViaHTMLPreview(text: doc.text) }
+        if !source && doc.kind == .html { return ViaHTMLPreview(text: doc.text, chinese: L10n.language.hasPrefix("zh")) }
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
@@ -32,7 +32,7 @@ enum MiaReadOnlyDocument {
         if !source && doc.kind == .markdown { images.outline = outline }
         config.setURLSchemeHandler(images, forURLScheme:"mia-image")
         let payload = Payload(text: doc.text, language: doc.language, mode: source ? "code" : String(describing: doc.kind),
-                              ros: source ? nil : ros)
+                              uiLanguage: L10n.language, ros: source ? nil : ros)
         let encoded = (try? JSONEncoder().encode(payload)) ?? Data()
         let markdown = !source && doc.kind == .markdown
         func inject(_ code: String) {
@@ -105,15 +105,15 @@ private final class LocalImageProvider: NSObject, WKURLSchemeHandler, WKNavigati
         let space = controller.focusedSpaceID
         let prompt = NSAlert()
         guard let file = ViaDocumentLink.resolve(path,under:directory) else {
-            prompt.messageText = "无法打开本地链接"
-            prompt.informativeText = "只支持当前文档目录内的普通文件。请用 ⌘O 手动选择其他文件。"
+            prompt.messageText = L10n.via("Can’t open local link", "无法打开本地链接")
+            prompt.informativeText = L10n.via("Only files in the current document’s folder can open here. Press ⌘O to choose another file.", "只支持当前文档目录内的普通文件。请用 ⌘O 手动选择其他文件。")
             prompt.beginSheetModal(for:window)
             return
         }
-        prompt.messageText = "在新标签中预览关联文件？"
+        prompt.messageText = L10n.via("Preview the linked file in a new tab?", "在新标签中预览关联文件？")
         prompt.informativeText = file.path
-        prompt.addButton(withTitle:"打开")
-        prompt.addButton(withTitle:"取消")
+        prompt.addButton(withTitle:L10n.via("Open", "打开"))
+        prompt.addButton(withTitle:L10n.via("Cancel", "取消"))
         prompt.beginSheetModal(for:window) { [weak webView, weak controller, weak self] response in
             guard response == .alertFirstButtonReturn, let self, let webView, let controller,
                   webView.window === window, controller.focusedSpaceID == space,

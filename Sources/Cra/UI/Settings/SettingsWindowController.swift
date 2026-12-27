@@ -192,9 +192,10 @@ final class SettingsWindowController: NSWindowController {
         // do, instead of macOS swiping back to a Desktop to show it; one shown before follows to the active Space (#431).
         window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         let root = SettingsRoot(nav: nav, actions: actions) { [weak window, weak store] tab in
-            window?.title = tab.title(fullName: store?.memberFullName ?? NSFullUserName())
+            window?.title = tab.title(fullName: store?.memberFullName ?? "")
         }
             .environment(store).environment(bindings).environment(sync)
+            .environment(\.locale, Locale(identifier: L10n.language))
         let host = NSHostingController(rootView: root)
         host.sizingOptions = []
         window.contentViewController = host
@@ -280,7 +281,7 @@ struct SettingsRoot: View {
         .environment(\.settingsHighlight, nav.highlight)
         // Arc's title, the tab's name, centred and dimmed in the title bar (the system's would sit beside the buttons).
         .overlay(alignment: .top) {
-            Text(nav.searching ? "Search Settings" : nav.tab.title(fullName: store.memberFullName))
+            Text(nav.searching ? L10n.lookup("Search Settings") : nav.tab.title(fullName: store.memberFullName))
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
                 .frame(height: 28)
                 .allowsHitTesting(false)
@@ -325,11 +326,13 @@ struct SettingsRoot: View {
         case .agents:
             if ViaBuild.enabled {
                 SettingsCardPane {
-                    Text("Via · 本地 Agent").font(.headline)
-                    Text("仅在配对成功后开放当前 Space 的站点和标签。历史与书签分别授权，范围包括该 Profile 的其他空间。每次整理都要在浏览器中确认。")
-                    Text("运行 scripts/via-agent，核对六位配对码。关闭连接、切换空间或经过 15 分钟后，需要重新配对。")
+                    Text(L10n.tr("Local agent")).font(.headline)
+                    Text(L10n.via("Pair an agent to let it see sites and tabs in this Space. History and bookmarks require separate permissions that cover all Spaces in this Profile. Via asks for confirmation before each tab reorganization.",
+                                   "配对后，Agent 可查看当前 Space 的站点和标签。历史与书签分别授权，范围包括该 Profile 的所有 Space。每次整理标签都要在浏览器中确认。"))
+                    Text(L10n.via("Run scripts/via-agent and verify the six-digit code. Pair again after disconnecting, switching Spaces or 15 minutes.",
+                                   "运行 scripts/via-agent，核对六位配对码。关闭连接、切换 Space 或经过 15 分钟后，需要重新配对。"))
                         .foregroundStyle(.secondary)
-                    Button("配对或撤销…", action: actions.pairViaAgent)
+                    Button(L10n.via("Pair or revoke access…", "配对或撤销授权…"), action: actions.pairViaAgent)
                 }
             } else { AgentsPane(actions: actions) }
         case .about: SystemAboutPage(actions: actions)
@@ -338,7 +341,7 @@ struct SettingsRoot: View {
         case .reports: PerformancePane(nav: nav, actions: actions)
         case nil:
             switch nav.tab {
-            case .sync: SyncPane(nav: nav, actions: actions)
+            case .sync: LocalDataPane(nav: nav, actions: actions)
             case .general: GeneralPage()
             case .profiles: ProfilesPane(nav: nav, actions: actions)
             case .shortcuts: ShortcutsPane(nav: nav, actions: actions)
@@ -515,7 +518,17 @@ private struct SettingsSearchField: View {
 }
 
 extension SettingsNavigation {
-    private static let entriesWithoutMonochromeTint = SettingsIndex.entries.filter {
+    // Via replaces the upstream Max and MCP pages. Search must lead to controls that exist.
+    private static let visibleEntries: [SettingsEntry] = {
+        guard ViaBuild.enabled else { return SettingsIndex.entries }
+        return SettingsIndex.entries.filter { $0.tab != .ai } + [
+            SettingsEntry(tab: .ai, page: .max, section: "", title: "AI and chat", detail: "", marked: false,
+                          keywords: "API model token Base URL"),
+            SettingsEntry(tab: .ai, page: .agents, section: "", title: "Local agent", detail: "", marked: false,
+                          keywords: "pair revoke access")
+        ]
+    }()
+    private static let entriesWithoutMonochromeTint = visibleEntries.filter {
         $0.page != .sidebar || $0.title != "Monochrome tint on glass"
     }
     /// Clear glass has no opacity, active-only or monochrome tweaks of its own: they are Tinted's.
@@ -526,7 +539,7 @@ extension SettingsNavigation {
         let glassEnabled = store.settings.liquidGlassSidebarControls && SidebarControlGlass.isSupported
         guard glassEnabled else { return SettingsSearch.results(for: query, in: Self.entriesWithoutTintedTweaks) }
         if store.settings.glassStyle == .clear { return SettingsSearch.results(for: query, in: Self.entriesWithoutTintedTweaks) }
-        return SettingsSearch.results(for: query, in: store.settings.sidebarGlassActiveOnly ? SettingsIndex.entries : Self.entriesWithoutMonochromeTint)
+        return SettingsSearch.results(for: query, in: store.settings.sidebarGlassActiveOnly ? Self.visibleEntries : Self.entriesWithoutMonochromeTint)
     }
     var selectedResult: SettingsEntry? {
         let r = results
@@ -615,6 +628,6 @@ private struct SettingsSearchRow: View {
 }
 
 extension SidebarStore {
-    /// The member's name as Settings shows it: the card's chosen name, else macOS's (Discussion #1585).
-    var memberFullName: String { settings.memberFullName(macName: NSFullUserName()) }
+    /// The local data tab uses the app name without exposing a macOS account name.
+    var memberFullName: String { ViaBuild.enabled ? "" : settings.memberFullName(macName: NSFullUserName()) }
 }

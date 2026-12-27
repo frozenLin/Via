@@ -3,6 +3,10 @@ import Security
 import Observation
 import UniformTypeIdentifiers
 
+extension ViaAppIcon {
+    var displayName: String { L10n.via(name, chineseName) }
+}
+
 /// The app icon picked in Settings ▸ Icon: a mark on a background (AppIconComposition; Segments on
 /// Sand is the bundle's own), one of the ready-made pictures in resources/app-icons, or an image of
 /// the user's own. Arc does the same
@@ -118,7 +122,7 @@ extension AppIconManager {
     /// What Settings ▸ Icon calls an icon, nil for an id it doesn't know.
     static func name(of id: String) -> String? {
         if id == customID { return L10n.tr("Your own icon") }
-        return ViaAppIcon.option(id)?.name ?? AppIconComposition.name(of: id) ?? readyMade.first { $0.id == id }?.name
+        return ViaAppIcon.option(id)?.displayName ?? AppIconComposition.name(of: id) ?? readyMade.first { $0.id == id }?.name
     }
 
     // Shared with Sources/CraDockTile.

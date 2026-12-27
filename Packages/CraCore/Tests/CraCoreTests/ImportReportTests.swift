@@ -106,7 +106,7 @@ struct ImportReportTests {
         (.olderArchive(limit: 1500), "Older than the newest 1500 archived tabs"),
         (.notALiveItem, "Not one of the live folder's items"),
         (.unreadable, "Could not be read"),
-        (.craAddress, "Cra's own address"),
+        (.craAddress, "Via's own address"),
         (.onlyInItsBrowser, "Only works in the browser it came from"),
     ])
     func eachReasonReads(_ reason: ImportSkipReason, _ text: String) {

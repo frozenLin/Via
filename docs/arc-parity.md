@@ -1,5 +1,7 @@
 # Arc parity sweep (Arc 1.172.1, 7 Nov 2026)
 
+> Historical comparison from upstream [Cra](https://github.com/crabrowser/cra). The results refer to the commit below. For Via, see the [feature inventory and implementation notes](Via/FEATURES.md).
+
 A full pass over Arc's menu bar, Settings window, Shortcuts list, right-click menus and Library,
 compared item by item with Cra on main (8dbd6d1). Arc was an offline copy on a fake home
 (docs/arc-reverse-engineering.md, "One space"), read through Accessibility and window captures.

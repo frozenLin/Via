@@ -32,7 +32,7 @@ struct SiteEnginesView: View {
             Divider()
             list
             Divider()
-            Text(L10n.tr("Removing a site gives it back the engine Cra picks: Safari’s for streaming services that need its DRM, like Netflix and Spotify, and Chromium for the rest. Tabs already open on it keep their engine until Cra opens them again."))
+            Text(L10n.tr("Removing a site gives it back the engine Via picks: Safari’s for streaming services that need its DRM, like Netflix and Spotify, and Chromium for the rest. Tabs already open on it keep their engine until Via opens them again."))
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,7 +68,7 @@ struct SiteEnginesView: View {
         }
         .overlay {
             if rows.isEmpty {
-                Text(L10n.tr("Every site opens in the engine Cra picks. A site you move to Safari’s engine, or take back to Chromium, shows here."))
+                Text(L10n.tr("Every site opens in the engine Via picks. A site you move to Safari’s engine, or take back to Chromium, shows here."))
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)

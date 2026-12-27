@@ -41,6 +41,6 @@ enum LibraryCaptures {
     static func fileName(at date: Date = Date()) -> String {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return "Cra Capture \(f.string(from: date)).png"
+        return "Via Capture \(f.string(from: date)).png"
     }
 }

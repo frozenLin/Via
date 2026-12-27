@@ -7,8 +7,8 @@ struct AppMenuTests {
     @Test func shareCraSitsWhereArcsShareArcDoes() {
         let first = AppMenu.sections[0]
         #expect(Array(first.prefix(3)) == ["settings", "shareCra", "setDefaultBrowser"])
-        #expect(AppMenu.sections.flatMap { $0 }.filter { $0 == "shareCra" }.count == 1, "one Share Cra row")
-        #expect(ShareCra.menuTitle == "Share Cra")
+        #expect(AppMenu.sections.flatMap { $0 }.filter { $0 == "shareCra" }.count == 1, "one Share Via row")
+        #expect(ShareCra.menuTitle == "Share Via")
     }
 
     @Test func importAndUpdatesKeepTheirSection() {

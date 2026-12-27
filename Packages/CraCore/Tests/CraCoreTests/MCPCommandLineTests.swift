@@ -2,7 +2,7 @@ import CraCore
 import Foundation
 import Testing
 
-/// `Cra --cli`, the agent tools from a shell (asked on X: a company that allows CLIs but not MCP servers).
+/// `Via --cli`, the agent tools from a shell (asked on X: a company that allows CLIs but not MCP servers).
 struct MCPCommandLineTests {
     private func call(_ words: [String]) throws -> [String: Any] {
         guard case .success(.call(_, let json)) = MCPCommandLine.parse(words) else { throw MCPCommandLine.Failure(message: "not a call") }
@@ -41,8 +41,8 @@ struct MCPCommandLineTests {
     }
 
     @Test func mistakesAreCaughtBeforeConnecting() {
-        #expect(failure(["tab_opne"]) == "Cra has no tool tab_opne. Did you mean tab_open? `cra tools` lists them.")
-        #expect(failure(["frobnicate"]) == "Cra has no tool frobnicate. `cra tools` lists them.")
+        #expect(failure(["tab_opne"]) == "Via has no tool tab_opne. Did you mean tab_open? `cra tools` lists them.")
+        #expect(failure(["frobnicate"]) == "Via has no tool frobnicate. `cra tools` lists them.")
         #expect(failure(["page_read"])?.hasPrefix("page_read needs tabId.") == true)
         #expect(failure(["page_read", "tab=1"])?.hasPrefix("page_read has no argument tab. Did you mean tabId?") == true)
         #expect(failure(["page_read", "zzzzzz=1"])?.hasPrefix("page_read has no argument zzzzzz.\n") == true)
@@ -70,7 +70,7 @@ struct MCPCommandLineTests {
         let messages = try lines.map { try #require(JSONSerialization.jsonObject(with: $0) as? [String: Any]) }
         #expect(messages.map { $0["method"] as? String } == ["initialize", "notifications/initialized", "tools/call"])
         let client = (messages[0]["params"] as? [String: Any])?["clientInfo"] as? [String: Any]
-        #expect(client?["name"] as? String == "Cra CLI")
+        #expect(client?["name"] as? String == "Via CLI")
         #expect(messages[1]["id"] == nil)
         #expect(messages[2]["id"] as? Int == 2)
         let params = messages[2]["params"] as? [String: Any]
@@ -84,7 +84,7 @@ struct MCPCommandLineTests {
     @Test func theAnswerIsTheSecondRequestsOrAnyError() {
         #expect(!MCPCommandLine.isAnswer(Data(#"{"jsonrpc":"2.0","id":1,"result":{}}"#.utf8)))
         #expect(MCPCommandLine.isAnswer(Data(#"{"jsonrpc":"2.0","id":2,"result":{}}"#.utf8)))
-        // Cra full: the initialize itself is refused.
+        // Via full: the initialize itself is refused.
         #expect(MCPCommandLine.isAnswer(Data(#"{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"full"}}"#.utf8)))
         #expect(MCPCommandLine.isAnswer(Data(#"{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"x"}}"#.utf8)))
     }
@@ -96,7 +96,7 @@ struct MCPCommandLineTests {
         #expect(!printed.failed)
 
         // Waiting for the user's Allow is a failure the agent can read and retry.
-        let asking = Data(#"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"Cra is asking the user to allow Cra CLI."}],"isError":true}}"#.utf8)
+        let asking = Data(#"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"Via is asking the user to allow Via CLI."}],"isError":true}}"#.utf8)
         #expect(MCPCommandLine.output(for: asking, command: .call("tabs_list", arguments: "{}")).failed)
 
         let png = Data([0x89, 0x50, 0x4E, 0x47])
@@ -198,7 +198,7 @@ struct MCPCommandLineTests {
         // Help stays in sync with supported argument types, -h/--help and full setting names.
         #expect(MCPCommandLine.help.contains("comma-separated lists") && MCPCommandLine.help.contains("JSON objects"))
         #expect(MCPCommandLine.help.contains("-h, --help"))
-        #expect(MCPCommandLine.help.contains("Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra"))
+        #expect(MCPCommandLine.help.contains("Settings ▸ AI ▸ Agents ▸ Allow local agents to control Via"))
         // Every example in it runs: its tool exists and its arguments parse (Ardia tests its skill's examples the same way).
         let examples = MCPCommandLine.examples(in: skill, command: "cra")
         #expect(examples.count >= 8)
@@ -211,14 +211,14 @@ struct MCPCommandLineTests {
     }
 
     @Test func installWritesACommandThatRunsThisCra() {
-        let script = MCPCommandLineInstall.script(executable: "/Applications/Cra.app/Contents/MacOS/Cra")
+        let script = MCPCommandLineInstall.script(executable: "/Applications/Via.app/Contents/MacOS/Via")
         #expect(script.hasPrefix("#!/bin/sh\n"))
-        #expect(script.contains("exec '/Applications/Cra.app/Contents/MacOS/Cra' --cli \"$@\"\n"))
-        #expect(MCPCommandLineInstall.script(executable: "/Users/o'neil/Cra.app/Contents/MacOS/Cra").contains(#"exec '/Users/o'\''neil/Cra.app/Contents/MacOS/Cra'"#))
-        let exe = "/Applications/Cra.app/Contents/MacOS/Cra"
+        #expect(script.contains("exec '/Applications/Via.app/Contents/MacOS/Via' --cli \"$@\"\n"))
+        #expect(MCPCommandLineInstall.script(executable: "/Volumes/o'neil/Via.app/Contents/MacOS/Via").contains(#"exec '/Volumes/o'\''neil/Via.app/Contents/MacOS/Via'"#))
+        let exe = "/Applications/Via.app/Contents/MacOS/Via"
         #expect(MCPCommandLineInstall.scriptState(nil, executable: exe) == .absent)
         #expect(MCPCommandLineInstall.scriptState(Data(script.utf8), executable: exe) == .current)
-        #expect(MCPCommandLineInstall.scriptState(Data(MCPCommandLineInstall.script(executable: "/Volumes/Cra/Cra.app/Contents/MacOS/Cra").utf8), executable: exe) == .outdated)
+        #expect(MCPCommandLineInstall.scriptState(Data(MCPCommandLineInstall.script(executable: "/Volumes/Via/Via.app/Contents/MacOS/Via").utf8), executable: exe) == .outdated)
         // Someone else's cra stays.
         #expect(MCPCommandLineInstall.scriptState(Data("#!/bin/sh\necho mine\n".utf8), executable: exe) == .unreadable)
         #expect(MCPCommandLineInstall.commandName(bundleIdentifier: "dk.kildahl.cra") == "cra")
@@ -236,6 +236,9 @@ struct MCPCommandLineTests {
         let skill = MCPCommandLine.skill(command: "cra")
         #expect(MCPCommandLineInstall.skillState(nil, skill: skill) == .absent)
         #expect(MCPCommandLineInstall.skillState(Data(skill.utf8), skill: skill) == .current)
+        #expect(skill.contains("<!-- Written by Via."))
+        let legacy = skill.replacingOccurrences(of: "<!-- Written by Via.", with: "<!-- Written by Cra.")
+        #expect(MCPCommandLineInstall.skillState(Data(legacy.utf8), skill: skill) == .outdated)
         #expect(MCPCommandLineInstall.skillState(Data((skill + "older").utf8), skill: skill) == .outdated)
         #expect(MCPCommandLineInstall.skillState(Data("---\nname: cra\n---\nmine".utf8), skill: skill) == .unreadable)
     }
@@ -252,15 +255,15 @@ struct MCPCommandLineTests {
         #expect(MCPCommandLine.agentName([P(path: "/usr/bin/python3", arguments: ["python3", "-m", "aider"])]) == "Aider")
         #expect(MCPCommandLine.agentName([P(path: "/Users/me/.local/bin/python3.12", arguments: ["python3.12", "/Users/me/.local/bin/aider"])]) == "Aider")
         #expect(MCPCommandLine.agentName([P(path: "/Users/me/.local/bin/cursor-agent", arguments: ["cursor-agent"])]) == "Cursor Agent")
-        // The nearest agent wins; a terminal alone names none (the pill then says Cra CLI).
+        // The nearest agent wins; a terminal alone names none (the pill then says Via CLI).
         #expect(MCPCommandLine.agentName([P(path: "/Users/me/bin/codex", arguments: ["codex"]),
                                           P(path: "/Users/me/.local/share/claude/versions/2.1.30", arguments: ["claude"])]) == "Codex")
         #expect(MCPCommandLine.agentName([P(path: "/usr/bin/login", arguments: ["login", "-pf", "me"]),
                                           P(path: "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal", arguments: ["Terminal"])]) == nil)
-        #expect(MCPCommandLine.pillName(agent: "Claude Code") == "Claude Code" && MCPCommandLine.pillName(agent: nil) == "Cra CLI")
+        #expect(MCPCommandLine.pillName(agent: "Claude Code") == "Claude Code" && MCPCommandLine.pillName(agent: nil) == "Via CLI")
     }
 
-    // MARK: Holes found by probing a live Cra (6 Dec 2026, night)
+    // MARK: Holes found by probing a live Via (6 Dec 2026, night)
 
     @Test func pageTextCantDriveTheTerminal() {
         // A page's alert("boom \x1b[2J") came back raw in an error message, and titles carried U+009B (CSI).
@@ -287,7 +290,7 @@ struct MCPCommandLineTests {
     }
 
     @Test func argumentsOverOneMegabyteAreRefusedBeforeSending() {
-        // Cra ends a connection at a line over MCPProtocol.messageLimit; the command says so before anything runs.
+        // Via ends a connection at a line over MCPProtocol.messageLimit; the command says so before anything runs.
         let big = String(repeating: "a", count: MCPProtocol.messageLimit)
         #expect(failure(["page_fill", "tabId=A", "text=" + big])?.hasPrefix("The arguments are over 1 MB") == true)
         guard case .failure(let piped) = MCPCommandLine.invocation(["page_fill", "-"], environment: [:], stdin: { #"{"tabId": "A", "text": "\#(big)"}"# })
@@ -310,20 +313,20 @@ struct MCPCommandLineTests {
             guard case .failure(let failure) = MCPCommandLine.invocation(["--timeout", bad, "tabs_list"], environment: [:]) else { Issue.record("accepted \(bad)"); continue }
             #expect(failure.message.hasPrefix("--timeout is seconds"))
         }
-        // The default outlasts the longest call Cra itself allows (page_batch).
+        // The default outlasts the longest call Via itself allows (page_batch).
         #expect(MCPCommandLine.defaultTimeout > MCPProtocol.responseTimeout(Data(#"{"method":"tools/call","params":{"name":"page_batch"}}"#.utf8)))
     }
 
     @Test func waitingForTheUsersAllowIsTold() {
-        let asking = MCPProtocol.askingMessage("Cra CLI")
-        #expect(asking.hasPrefix("Cra is asking the user to allow Cra CLI."))
+        let asking = MCPProtocol.askingMessage("Via CLI")
+        #expect(asking.hasPrefix("Via is asking the user to allow Via CLI."))
         // cra waits on the answer's mark, not its words: a page's error can say anything.
         func line(_ result: [String: Any]) -> Data {
             (try? JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 2, "result": result])) ?? Data()
         }
-        #expect(MCPProtocol.isAsking(reply: line(MCPProtocol.asking("Cra CLI"))))
+        #expect(MCPProtocol.isAsking(reply: line(MCPProtocol.asking("Via CLI"))))
         #expect(!MCPProtocol.isAsking(reply: line(MCPProtocol.content(asking, failed: true))))
-        #expect(!MCPProtocol.isAsking(reply: line(MCPProtocol.content("The user didn't allow Cra CLI to use Cra.", failed: true))))
+        #expect(!MCPProtocol.isAsking(reply: line(MCPProtocol.content("The user didn't allow Via CLI to use Via.", failed: true))))
     }
 
     @Test func toolsAsJSON() throws {
@@ -335,13 +338,13 @@ struct MCPCommandLineTests {
     }
 
     @Test func launchRefreshesOnlyWhatIsSafe() {
-        let here = "/Applications/Cra.app/Contents/MacOS/Cra"
-        let gone = Data(MCPCommandLineInstall.script(executable: "/Volumes/Old/Cra.app/Contents/MacOS/Cra").utf8)
-        #expect(MCPCommandLineInstall.target(of: gone) == "/Volumes/Old/Cra.app/Contents/MacOS/Cra")
+        let here = "/Applications/Via.app/Contents/MacOS/Via"
+        let gone = Data(MCPCommandLineInstall.script(executable: "/Volumes/Old/Via.app/Contents/MacOS/Via").utf8)
+        #expect(MCPCommandLineInstall.target(of: gone) == "/Volumes/Old/Via.app/Contents/MacOS/Via")
         #expect(MCPCommandLineInstall.target(of: Data("#!/bin/sh\necho mine\n".utf8)) == nil)
-        // The Cra the command ran is gone (moved, renamed): this one takes over.
+        // The Via the command ran is gone (moved, renamed): this one takes over.
         #expect(MCPCommandLineInstall.repoints(gone, executable: here) { _ in false })
-        // Another Cra still there (the installed one, while a build from a worktree runs) keeps its command.
+        // Another Via still there (the installed one, while a build from a worktree runs) keeps its command.
         #expect(!MCPCommandLineInstall.repoints(gone, executable: here) { _ in true })
         // Never someone else's file, nor a missing one, nor one already right.
         #expect(!MCPCommandLineInstall.repoints(Data("#!/bin/sh\necho mine\n".utf8), executable: here) { _ in false })
@@ -439,7 +442,7 @@ struct MCPCommandLineTests {
 
         let notRunning = D.diagnose(probe: .missing, agentsOn: true, copies: MCPAgentLaunch.Copies.none)
         #expect(notRunning.status == "not_running" && notRunning.exit == .unreachable)
-        #expect(notRunning.next.contains("launch Cra hidden"))
+        #expect(notRunning.next.contains("launch Via hidden"))
 
         let notRunningOther = D.diagnose(probe: .missing, agentsOn: true, copies: .otherFoldersOnly, noOpen: true)
         #expect(notRunningOther.status == "not_running" && notRunningOther.summary.contains("different data folder"))
@@ -475,7 +478,7 @@ struct MCPCommandLineTests {
     @Test func schemaPrintsEachToolsFullSchema() throws {
         #expect(MCPCommandLine.parse(["schema", "page_click"]) == .success(.schema("page_click")))
         #expect(MCPCommandLine.parse(["schema"]) == .failure(.init(message: "Usage: cra [--json] schema <tool>")))
-        #expect(MCPCommandLine.parse(["schema", "page_clik"]) == .failure(.init(message: "Cra has no tool page_clik. Did you mean page_click? `cra tools` lists them.")))
+        #expect(MCPCommandLine.parse(["schema", "page_clik"]) == .failure(.init(message: "Via has no tool page_clik. Did you mean page_click? `cra tools` lists them.")))
         #expect(MCPCommandLine.requests(for: .schema("page_click")).isEmpty)
         for tool in MCPProtocol.tools {
             let name = try #require(tool["name"] as? String)
@@ -700,7 +703,7 @@ struct MCPCommandLineTests {
                 Issue.record("accepted invalid subcommand args: \(words)"); continue
             }
             #expect(err.message == expected, "for \(words): got \(err.message)")
-            #expect(!err.message.hasPrefix("Cra has no tool"))
+            #expect(!err.message.hasPrefix("Via has no tool"))
         }
 
         let builtIns = ["help", "tools", "schema", "doctor", "sessions", "close", "keepalive", "skill", "install"]
@@ -713,7 +716,7 @@ struct MCPCommandLineTests {
         #expect(MCPCommandLine.parse(["-h", "tools"]) == .success(.usage("tools")))
         #expect(MCPCommandLine.parse(["--help", "install"]) == .success(.usage("install")))
         #expect(MCPCommandLine.parse(["help", "--help"]) == .success(.usage("help")))
-        #expect(failure(["help", "not_a_tool"])?.hasPrefix("Cra has no tool not_a_tool.") == true)
+        #expect(failure(["help", "not_a_tool"])?.hasPrefix("Via has no tool not_a_tool.") == true)
     }
 
     @Test func versionTrailingArgsAndJSONFailurePropagation() throws {
@@ -763,26 +766,27 @@ struct MCPCommandLineTests {
     }
 
     @Test func legacyScriptMarkerUpgradesCleanly() {
-        let here = "/Applications/Cra.app/Contents/MacOS/Cra"
-        let old = "/Volumes/Old/Cra.app/Contents/MacOS/Cra"
-        #expect(MCPCommandLineInstall.scriptMarker == "# Written by Cra (Settings ▸ AI ▸ Agents ▸ Command line). Cra rewrites this file.")
-        #expect(MCPCommandLineInstall.legacyScriptMarkers.contains("# Written by Cra (Settings ▸ Agents ▸ Command line). Cra rewrites this file."))
+        let here = "/Applications/Via.app/Contents/MacOS/Via"
+        let old = "/Volumes/Old/Via.app/Contents/MacOS/Via"
+        #expect(MCPCommandLineInstall.scriptMarker == "# Written by Via (Settings ▸ AI ▸ Agents ▸ Command line). Via rewrites this file.")
 
         let current = MCPCommandLineInstall.script(executable: here)
         #expect(current.contains(MCPCommandLineInstall.scriptMarker))
         #expect(MCPCommandLineInstall.scriptState(Data(current.utf8), executable: here) == .current)
 
-        let legacyMarker = MCPCommandLineInstall.legacyScriptMarkers[0]
-        let legacySame = Data("#!/bin/sh\n\(legacyMarker)\nexec '\(here)' --cli \"$@\"\n".utf8)
-        #expect(MCPCommandLineInstall.scriptState(legacySame, executable: here) == .outdated)
-        #expect(MCPCommandLineInstall.target(of: legacySame) == here)
-        #expect(MCPCommandLineInstall.repoints(legacySame, executable: here) { _ in true })
-
-        let legacyOld = Data("#!/bin/sh\n\(legacyMarker)\nexec '\(old)' --cli \"$@\"\n".utf8)
-        #expect(MCPCommandLineInstall.scriptState(legacyOld, executable: here) == .outdated)
-        #expect(MCPCommandLineInstall.target(of: legacyOld) == old)
-        #expect(MCPCommandLineInstall.repoints(legacyOld, executable: here) { _ in false })
-        #expect(!MCPCommandLineInstall.repoints(legacyOld, executable: here) { _ in true })
+        for menu in ["Agents", "AI ▸ Agents"] {
+            let marker = "# Written by Cra (Settings ▸ \(menu) ▸ Command line). Cra rewrites this file."
+            func legacy(_ target: String) -> Data {
+                Data("#!/bin/sh\n\(marker)\nexec '\(target)' --cli \"$@\"\n".utf8)
+            }
+            #expect(MCPCommandLineInstall.scriptState(legacy(here), executable: here) == .outdated)
+            #expect(MCPCommandLineInstall.target(of: legacy(here)) == here)
+            #expect(MCPCommandLineInstall.repoints(legacy(here), executable: here) { _ in true })
+            #expect(MCPCommandLineInstall.scriptState(legacy(old), executable: here) == .outdated)
+            #expect(MCPCommandLineInstall.target(of: legacy(old)) == old)
+            #expect(MCPCommandLineInstall.repoints(legacy(old), executable: here) { _ in false })
+            #expect(!MCPCommandLineInstall.repoints(legacy(old), executable: here) { _ in true })
+        }
 
         let foreign = Data("#!/bin/sh\n# Someone else's wrapper\nexec '\(here)' --cli \"$@\"\n".utf8)
         #expect(MCPCommandLineInstall.scriptState(foreign, executable: here) == .unreadable)
@@ -912,15 +916,15 @@ struct MCPCommandLineTests {
     }
 
     @Test func bridgeLaunchArgumentsGuardMalformedMCPEntry() {
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--mcp", "/tmp/mcp.sock"]) == .connect(socketPath: "/tmp/mcp.sock"))
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--mcp"]) == .usage(MCPCommandLine.bridgeUsage))
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--mcp", ""]) == .usage(MCPCommandLine.bridgeUsage))
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--mcp", "/tmp/a.sock", "/tmp/b.sock"]) == .usage(MCPCommandLine.bridgeUsage))
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--mcp", "/tmp/mcp.sock"]) == .connect(socketPath: "/tmp/mcp.sock"))
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--mcp"]) == .usage(MCPCommandLine.bridgeUsage))
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--mcp", ""]) == .usage(MCPCommandLine.bridgeUsage))
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--mcp", "/tmp/a.sock", "/tmp/b.sock"]) == .usage(MCPCommandLine.bridgeUsage))
         #expect(MCPCommandLine.bridgeLaunch(arguments: []) == .notBridge)
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra"]) == .notBridge)
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--cli", "tools"]) == .notBridge)
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "ext+container:name=Work&url=https://example.com"]) == .notBridge)
-        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Cra", "--other", "--mcp"]) == .notBridge)
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via"]) == .notBridge)
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--cli", "tools"]) == .notBridge)
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "ext+container:name=Work&url=https://example.com"]) == .notBridge)
+        #expect(MCPCommandLine.bridgeLaunch(arguments: ["Via", "--other", "--mcp"]) == .notBridge)
     }
 
     @Test func attachingNoticePreservesJSONResultAndPlainTextNotices() throws {

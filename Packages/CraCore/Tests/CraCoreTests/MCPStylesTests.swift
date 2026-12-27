@@ -1063,7 +1063,7 @@ struct MCPStylesTests {
         #expect(try JSONSerialization.data(withJSONObject: budgetWithBox).count <= MCPStyles.maxPayloadBytes)
         #expect(budgetWithBox["truncated"] as? Bool == true)
         #expect((budgetWithBox["box"] as? [String: Any])?["width"] as? Double == 120)
-        #expect(budgetWithBox["note"] as? String == "Output was trimmed to stay under Cra's 200 KB limit. Pass properties or a smaller limit.")
+        #expect(budgetWithBox["note"] as? String == "Output was trimmed to stay under Via's 200 KB limit. Pass properties or a smaller limit.")
 
         let limitPaginatedUnavailable = MCPStyles.format(
             computed: computed,
@@ -1104,6 +1104,6 @@ struct MCPStylesTests {
         #expect(try JSONSerialization.data(withJSONObject: budgetUnavailable).count <= MCPStyles.maxPayloadBytes)
         #expect(budgetUnavailable["truncated"] as? Bool == true)
         #expect(budgetUnavailable["boxUnavailable"] as? Bool == true)
-        #expect(budgetUnavailable["note"] as? String == MCPStyles.unavailableBoxNote + " Output was trimmed to stay under Cra's 200 KB limit. Pass properties or a smaller limit.")
+        #expect(budgetUnavailable["note"] as? String == MCPStyles.unavailableBoxNote + " Output was trimmed to stay under Via's 200 KB limit. Pass properties or a smaller limit.")
     }
 }

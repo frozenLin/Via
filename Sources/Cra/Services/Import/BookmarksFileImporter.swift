@@ -8,7 +8,7 @@ enum BookmarksFileError: LocalizedError {
     case unsupported, empty
     var errorDescription: String? {
         switch self {
-        case .unsupported: return "Please select a bookmarks .html file."
+        case .unsupported: return L10n.via("Please select a bookmarks .html file.", "请选择 HTML 书签文件（.html）。")
         case .empty: return L10n.tr("The file has no bookmarks in it. Please try another one.")
         }
     }

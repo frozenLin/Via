@@ -1,5 +1,18 @@
 import Foundation
 
+/// The app's own preference. Website languages remain per-profile Chromium settings.
+public enum ViaInterfaceLanguage: String, CaseIterable, Sendable {
+    case english = "en"
+    case simplified = "zh-Hans"
+    case traditional = "zh-Hant"
+
+    public static let defaultsKey = "ViaInterfaceLanguage"
+
+    public init(saved: String?) {
+        self = saved.flatMap(Self.init(rawValue:)) ?? .english
+    }
+}
+
 /// The catalog an app installs at launch (Discussion #240), the same on the Mac and the iPhone: the app's
 /// `l10n` folder holds `shipped.txt` and one `<lang>.lproj` per language.
 ///

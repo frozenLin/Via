@@ -72,7 +72,7 @@ final class NotifyMePopoverView: NSView, NSTextFieldDelegate {
     private let hint = NSTextField(wrappingLabelWithString: L10n.tr("Leave empty to be told about any change."))
     let frequency: TranslatePopoverButton
     private let error = NSTextField(wrappingLabelWithString: "")
-    private let notificationsNote = NSTextField(wrappingLabelWithString: L10n.tr("Notifications for Cra are turned off in System Settings, so matches will show in Cra only."))
+    private let notificationsNote = NSTextField(wrappingLabelWithString: L10n.tr("Notifications for Via are turned off in System Settings, so matches will show in Via only."))
     let primary: TranslatePopoverButton
     let stop: TranslatePopoverButton?
     private(set) var interval: PageWatchInterval
@@ -115,7 +115,7 @@ final class NotifyMePopoverView: NSView, NSTextFieldDelegate {
         field.cell?.isScrollable = true
         field.stringValue = model.watch?.lookFor ?? ""
         field.delegate = self
-        field.setAccessibilityLabel(L10n.tr("What should Cra look for?"))
+        field.setAccessibilityLabel(L10n.tr("What should Via look for?"))
         field.setAccessibilityIdentifier("notifyMeLookFor")
         fieldBox.addSubview(field)
 
@@ -162,7 +162,7 @@ final class NotifyMePopoverView: NSView, NSTextFieldDelegate {
         title.textColor = ink.withAlphaComponent(0.88)
         page.textColor = ink.withAlphaComponent(0.55)
         field.textColor = ink.withAlphaComponent(0.88)
-        field.placeholderAttributedString = NSAttributedString(string: L10n.tr("What should Cra look for?"), attributes: [
+        field.placeholderAttributedString = NSAttributedString(string: L10n.tr("What should Via look for?"), attributes: [
             .font: field.font ?? NSFont.systemFont(ofSize: 13), .foregroundColor: ink.withAlphaComponent(0.4)])
         hint.textColor = ink.withAlphaComponent(0.55)
         notificationsNote.textColor = ink.withAlphaComponent(0.55)

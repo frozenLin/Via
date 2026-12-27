@@ -1,4 +1,11 @@
-# Developing Cra
+# Developing Via on macOS
+
+Start with the [Chromium source build](Via/P3.md). For a staged Via build, follow the [local development instructions](Via/RELEASE.md). Use a separate ViaTest workspace for testing.
+
+See the [privacy checklist](Via/PRIVACY-REVIEW.md) before committing or pushing. The archived commands below target the upstream build and its own data directories.
+
+<details>
+<summary>Upstream build, test and debugging reference</summary>
 
 Notes for working on the code. How to send a change is in
 [CONTRIBUTING.md](../CONTRIBUTING.md); user-facing docs live in the help centre at
@@ -611,3 +618,5 @@ one-time certificate setup.
 ## MCP
 
 See [Agents in Cra (MCP)](mcp.md) for setup, tools and access boundaries.
+
+</details>

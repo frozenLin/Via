@@ -91,7 +91,7 @@ public struct BlocklistRules: Equatable {
     }
 
     /// A kept list at launch: its full rules from the rules file written by the same fetch, else
-    /// (an older Cra fetched it, or no file) its domains from the #507 file, until the next fetch.
+    /// (an older Via fetched it, or no file) its domains from the #507 file, until the next fetch.
     public static func loading(kept: CachedBlocklist, rulesFile: CachedBlocklistRules?) -> BlocklistRules {
         if let rulesFile, rulesFile.belongs(to: kept) {
             return BlocklistRules(text: rulesFile.listText)
@@ -106,7 +106,7 @@ public struct BlocklistRules: Equatable {
 /// An added list's text as fetched, kept beside #507's file of its domains (`<hash>.txt`) as
 /// `<hash>.rules.txt`, for the iPhone's full rules (#570). Three lines say where it came from and
 /// which fetch wrote it; the list follows as it was. #507's file is still written as before, so an
-/// older Cra reads its domains and never looks at this one. When an older Cra fetches the list
+/// older Via reads its domains and never looks at this one. When an older Via fetches the list
 /// again, the two files' dates differ and this one is not used until the next fetch writes both.
 public struct CachedBlocklistRules: Equatable {
     public var url: String
@@ -123,7 +123,9 @@ public struct CachedBlocklistRules: Equatable {
         String(CustomBlocklist.cacheFileName(for: url).dropLast(".txt".count)) + ".rules.txt"
     }
 
-    static let header = "! Cra block list rules (added in Settings): the list as fetched, below these three lines."
+    private static let headerBody = " block list rules (added in Settings): the list as fetched, below these three lines."
+    static let header = "! Via" + headerBody
+    private static let legacyHeader = "! Cra" + headerBody
 
     /// Bumped when FilterList turns lists into different rules, so lists compiled before are
     /// compiled again.
@@ -151,7 +153,8 @@ public struct CachedBlocklistRules: Equatable {
     /// Reads a file `text` wrote; nil for anything else.
     public init?(text: String) {
         let parts = text.split(separator: "\n", maxSplits: 3, omittingEmptySubsequences: false)
-        guard parts.count >= 3, parts[0] == Self.header, parts[1].hasPrefix("! url: "), parts[2].hasPrefix("! fetched: "),
+        guard parts.count >= 3, parts[0] == Self.header || parts[0] == Self.legacyHeader,
+              parts[1].hasPrefix("! url: "), parts[2].hasPrefix("! fetched: "),
               let fetched = ISO8601DateFormatter().date(from: String(parts[2].dropFirst("! fetched: ".count)))
         else { return nil }
         url = String(parts[1].dropFirst("! url: ".count))

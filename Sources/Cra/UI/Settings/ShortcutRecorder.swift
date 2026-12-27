@@ -61,7 +61,7 @@ final class ShortcutRecorder {
             if isTab, let issue = PinnedTabShortcut.recordingIssue(key: recorded?.key, modifiers: e.modifierFlags.rawValue) {
                 switch issue {
                 case .missingModifier: warning = L10n.tr("Include Command or Control in your shortcut.")
-                case .unsupportedKey: warning = L10n.tr("Cra couldn’t record this key. Try another key.")
+                case .unsupportedKey: warning = L10n.tr("Via couldn’t record this key. Try another key.")
                 }
                 return
             }

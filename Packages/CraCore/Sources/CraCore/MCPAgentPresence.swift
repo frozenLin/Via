@@ -318,7 +318,7 @@ public enum MCPAgentPresence {
             what = arguments["action"] as? String == "delete" ? "is clearing notes\(forHost)" : "is saving notes\(forHost)"
         case "download_cancel": what = "is cancelling a download"
         case "page_pdf": what = site.map { "is saving \($0) as a PDF" } ?? "is saving a PDF"
-        default: what = "is using Cra"
+        default: what = "is using Via"
         }
         return "\(agent) \(what)"
     }

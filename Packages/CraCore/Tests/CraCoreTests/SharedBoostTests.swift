@@ -126,7 +126,7 @@ struct SharedBoostTests {
         #expect(SharedBoost(name: "Nothing", host: "example.com").problems == ["It doesn’t change anything."])
         var newer = hideShorts
         newer.v = 2
-        #expect(newer.problems.first == "Made by a newer Cra (format 2).")
+        #expect(newer.problems.first == "Made by a newer Via (format 2).")
     }
 
     @Test func refusesGarbage() {

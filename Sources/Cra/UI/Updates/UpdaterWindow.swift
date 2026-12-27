@@ -73,7 +73,7 @@ struct UpdaterWindowView: View {
                 .frame(width: 64, height: 64)
                 .padding(10)
                 .padding(.top, 53)
-            Text("Cra")
+            Text("Via")
                 .font(.system(size: 24, weight: .bold))
                 .frame(height: 30)
                 .padding(.top, 10)

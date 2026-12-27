@@ -292,7 +292,7 @@ private final class LibraryRailView: NSView {
         if gift == nil && !ViaBuild.enabled {
             // Arc's gift beside its back arrow, drawn as that arrow is.
             let b = SidebarGlyphButton(symbol: "gift", size: 32, height: 32, iconSize: 16, weight: .medium,
-                                       help: L10n.tr("Share Cra with a friend"), colors: colors) { [weak self] in self?.onGift() }
+                                       help: L10n.tr("Share Via with a friend"), colors: colors) { [weak self] in self?.onGift() }
             addSubview(b)
             gift = b
         }
@@ -874,6 +874,7 @@ private final class LibraryListView: NSView, NSTextFieldDelegate, NSTableViewDat
     private static func grouped<T>(_ items: [T], date: KeyPath<T, Date>) -> [(String, [T])] {
         let cal = Calendar.current
         let df = DateFormatter()
+        df.locale = Locale(identifier: L10n.language)
         df.dateStyle = .medium
         var order: [String] = []
         var groups: [String: [T]] = [:]

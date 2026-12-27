@@ -73,7 +73,9 @@ enum ViaFilePreviewTests {
             let info = try MiaDocument.inspect(file)
             precondition(info.kind == .summary && info.text.contains(big ? "ARM" : "AArch64"))
             precondition(info.text.contains(big ? "0x40" : "0x100000040"))
-            precondition(info.text.contains("程序头   3") && info.text.contains("节头   7"))
+            precondition(info.text.contains("Program headers   3") && info.text.contains("Section headers   7"))
+            let chinese = try MiaDocument.inspect(file, uiLanguage: "zh-Hans")
+            precondition(chinese.text.contains("程序头   3") && chinese.text.contains("节头   7"))
         }
         print("PASS ELF32 big-endian and ELF64 little-endian header fields")
         for ext in ["csv", "tsv", "psv"] {
@@ -120,7 +122,7 @@ enum ViaFilePreviewTests {
         let before = try Data(contentsOf:dbFile)
         let summary = try MiaDocument.inspect(dbFile)
         let after = try Data(contentsOf:dbFile)
-        precondition(summary.text.contains("10.00 Hz") && summary.text.contains("/scan") && before == after)
+        precondition(summary.text.contains("10.00 Hz") && summary.text.contains("/scan") && summary.text.contains("3 messages") && before == after)
         print("PASS ROS 2 DB3 frequency estimate and input unchanged")
         if CommandLine.arguments.count > 1 {
             let demo = URL(fileURLWithPath: CommandLine.arguments[1],isDirectory:true)

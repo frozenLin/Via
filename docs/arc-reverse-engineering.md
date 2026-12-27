@@ -1,4 +1,6 @@
-# Arc reverse-engineering findings (for Cra)
+# Arc reverse-engineering notes
+
+> Via uses these dated observations from upstream [Cra](https://github.com/crabrowser/cra) as design references. Measurements and test results refer to the original builds.
 
 Target: /Applications/Arc.app, version 1.168.0 (build 88413), bundle id company.thebrowser.Browser, min macOS 13.
 Method: REA CLI (rea-agents 6.4.0) `decode-interface-builder`, `inspect-asset-catalog`; `strings` on the arm64 slice;
@@ -5288,7 +5290,7 @@ Arc Max's renameDownloads: a finished download is renamed on disk and a card abo
 Arc Max's 5-Second Previews are hover cards inside Arc: the HoverCards module (HoverCardsController,
 HoverCardWindow, HoverCardViewModel), pref `hoverCardsEnabled` (1 in Victor's Arc), remote flags
 `hoverCardsLLMDelayInterval` and `hoverCardsShareEnabled`. Arc's server still answered.
-- [B] Settings text: "Instant summaries appear when you hover over links on [certain websites.](…) Or hold Shift
+- [B] Settings text: "Instant summaries appear when you hover over links on certain websites. Or hold Shift
   while hovering to preview any link."
 - [B] Sites (`HoverCardsSupportedDomain`): google.com, x.com / twitter.com, news.ycombinator.com, each with its links:
   `.title .titleline > a` (HN story titles); `[data-testid=tweetText] a[role=link][target=_blank]`,

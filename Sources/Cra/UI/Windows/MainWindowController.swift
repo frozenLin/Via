@@ -254,7 +254,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         window.minSize = NSSize(width: 640, height: 420)
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
-        window.title = "Cra"
+        window.title = "Via"
         // The initializer can shift a saved global frame onto the current screen.
         // Apply it after construction so a window on another display stays there.
         // A test instance (CRA_TEST_SCREEN) keeps every window on its display.
@@ -1015,7 +1015,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             store.focusSpace(space, window: target.windowID)
             _ = store.createTab(url: url, in: space, window: target.windowID)
             target.showWindow(nil)
-            target.showToast("已在「" + store.profileName(choice.owner) + "」中打开，请在网站确认账号")
+            target.showToast(L10n.via("Opened in “\(store.profileName(choice.owner))”. Check your account on the site.", "已在「\(store.profileName(choice.owner))」中打开，请在网站确认账号"))
         }
         sidebarActions.reviewTidy = { [weak self] id in
             guard let self, self.focusedSpaceID == id else { return }
@@ -1596,7 +1596,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
 
     func browserManagerDidRetitle(_ tabID: UUID) {
         guard tabID == browsers.visibleTabID else { return }
-        let title = store.item(tabID)?.displayTitle ?? "Cra"
+        let title = store.item(tabID)?.displayTitle ?? "Via"
         if window?.title != title { window?.title = title }
         if overlay.findVisible { syncAskOnPage() }
     }

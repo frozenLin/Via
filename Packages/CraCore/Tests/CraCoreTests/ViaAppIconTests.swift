@@ -3,10 +3,11 @@ import CraCore
 
 struct ViaAppIconTests {
     @Test func galleryUsesTheFourSelectedDesignsAndDefaultsToGlacier() {
-        #expect(ViaAppIcon.options.map(\.name) == ["瓷白", "拉丝银", "冰蓝缎银", "深海镜银"])
+        #expect(ViaAppIcon.options.map(\.name) == ["Porcelain", "Brushed Silver", "Glacier", "Deep Sea"])
+        #expect(ViaAppIcon.options.map(\.chineseName) == ["瓷白", "拉丝银", "冰蓝缎银", "深海镜银"])
         #expect(ViaAppIcon.options.allSatisfy { $0.artwork == .image })
         #expect(ViaAppIcon.defaultID == "via-blue")
-        #expect(ViaAppIcon.option(ViaAppIcon.defaultID)?.name == "冰蓝缎银")
+        #expect(ViaAppIcon.option(ViaAppIcon.defaultID)?.name == "Glacier")
     }
 
     @Test func uniquePresetsPreserveLegacyChoices() {
@@ -16,7 +17,7 @@ struct ViaAppIconTests {
         #expect(ViaAppIcon.classic.map(\.id) == ["via-auto", "via-sand", "via-midnight", "via-jade",
                                                 "via-violet", "via-amber", "via-coral"])
         #expect(ViaAppIcon.all.filter { $0.artwork == .automatic }.map(\.id) == [ViaAppIcon.automaticID])
-        #expect(ViaAppIcon.all.allSatisfy { !$0.name.isEmpty })
+        #expect(ViaAppIcon.all.allSatisfy { !$0.name.isEmpty && !$0.chineseName.isEmpty && $0.name != $0.chineseName })
     }
 
     @Test func automaticUsesDifferentImagesWithoutChangingThePreference() {

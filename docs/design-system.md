@@ -1,19 +1,17 @@
-# Design system
+# Via design system
 
-Cra draws every screen from one vocabulary: the same role gets the same corner, ink, duration,
-shadow and type size wherever it appears. A hover fill on a glyph button looks and fades the same
+Via uses shared design tokens for corner radii, colors, motion, shadows and type sizes. A hover fill on a glyph button looks and fades the same
 in the toolbar, the find bar and a popover. Corners nested in other corners stay concentric.
 Nothing that moves ignores Reduce Motion.
 
-The values are not a scale Cra picked. Arc is the spec ([reviewing.md](reviewing.md) §2), and Arc's
-values are a family measured from Arc: a page card's 6 pt corner, a menu's 12, a menu row's 7, a
-row hover's 4.5 % black. So each token is one role's value, written down once. Most are measured; some
+The [upstream design review](reviewing.md) records measurements from Arc.
+Page cards use a 6 pt corner, menus use 12 pt and menu rows use 7 pt. A hovered row uses 4.5% black. Each token represents one role. Some values
 (the shadows, the text inks, the toolbar's glyph button corner) have no measurement recorded, and both
 the code and the gallery say so. Measure Arc before moving other views onto one of those.
 
 ## See it
 
-Type `cra://design` in the command bar (or `open cra://design`). The gallery opens in its own window:
+The upstream development harness exposes the design gallery through `cra://design`. Its original shortcut, `open cra://design`, requires a build that registers the URL scheme.
 - **The tokens:** every corner, ink, duration, shadow and type size by its role, on Arc's light and dark
   dialog grounds side by side, with its value and the Arc it was measured on, or "not measured".
 - **The shared components:** dialog buttons and a Settings card.

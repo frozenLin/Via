@@ -1,4 +1,11 @@
-# Sharing: usage stats and crash reports
+# Via diagnostics and privacy
+
+Via’s [performance recorder](performance.md) stores its measurements locally. Inspect exported diagnostics before sharing them and keep reports out of the repository. See the [privacy checklist](Via/PRIVACY-REVIEW.md).
+
+The service endpoints and policies below belong to the upstream browser.
+
+<details>
+<summary>Upstream reporting service and historical data formats</summary>
 
 Cra shares nothing about how it's used unless the user turns that on. This page is the contract
 between the app, crabrowser.app and the [privacy page](https://crabrowser.app/privacy): change it
@@ -140,3 +147,5 @@ Environment on Vercel (production and development): `PHANTOM_INGEST_KEY` (Phanto
 `PHANTOM_APP_WEBSITE_ID` (the "Cra app" site), `PHANTOM_INSTALLS_WEBSITE_ID` (the "Cra installs" site), `NEXT_PUBLIC_PHANTOM_HOST` and
 `BLOB_READ_WRITE_TOKEN` (set when the Blob store was connected). `vercel env pull .env.local
 --environment development` gives a local `next dev` the same, to test the routes for real.
+
+</details>

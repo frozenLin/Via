@@ -63,11 +63,12 @@ final class ViaAI {
         let sid = main.focusedSpaceID, profile = main.focusedSpace.profileID, choice = revision
         bar.close()
         let prompt = NSAlert()
-        prompt.messageText = "在当前 Profile 中打开 " + mode.label + "？"
-        prompt.informativeText = "可将问题复制到系统剪贴板，随后在网页里粘贴、确认并发送。剪贴板可能在设备间同步。"
-        prompt.addButton(withTitle: "仅打开网页")
-        prompt.addButton(withTitle: "复制问题并打开")
-        prompt.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+        prompt.messageText = L10n.via("Open \(mode.label) in this profile?", "在当前 Profile 中打开 \(mode.label)？")
+        prompt.informativeText = L10n.via("You can copy your question to the system clipboard, then paste, review and send it on the website. Other apps may read the clipboard.",
+                                         "可将问题复制到系统剪贴板，随后在网页里粘贴、确认并发送。其他应用可能读取剪贴板。")
+        prompt.addButton(withTitle: L10n.via("Open Website Only", "仅打开网页"))
+        prompt.addButton(withTitle: L10n.via("Copy Question and Open", "复制问题并打开"))
+        prompt.addButton(withTitle: L10n.tr("Cancel")).keyEquivalent = "\u{1b}"
         prompt.beginSheetModal(for: window) { [weak self, weak main] result in
             guard let main, self?.revision == choice, main.focusedSpaceID == sid,
                   main.focusedSpace.profileID == profile, main.window?.isVisible == true,
@@ -100,7 +101,7 @@ struct ViaAISettings: View {
             VStack(alignment: .leading, spacing: 15) {
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.secondary)
-                    Text(zh ? "AI 与聊天" : "AI and chat").font(.headline)
+                    Text(L10n.tr("AI and chat")).font(.headline)
                     Spacer()
                     Text((zh ? "当前 · " : "Active · ") + ai.mode.label).foregroundStyle(.secondary)
                 }

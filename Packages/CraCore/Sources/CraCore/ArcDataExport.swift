@@ -22,7 +22,7 @@ import Foundation
 /// SidebarExport), a blank tab is left out, a Blank Window's space too, and an unnamed space is "Space N".
 public enum ArcDataExport {
     /// The name the save panel offers: Arc's "Arc Data Export.md", saying Cra as Cra's Settings do.
-    public static let fileName = "Cra Data Export.md"
+    public static let fileName = "Via Data Export.md"
 
     public static func markdown(_ doc: SidebarDocument) -> String {
         let items = Dictionary(doc.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

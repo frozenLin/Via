@@ -77,11 +77,8 @@ struct CloudSyncTests {
         #expect(CloudKitSwitch(setting: true, forced: false, signed: true).unavailableLine(hasIdentity: false) == before)
         #expect(CloudKitSwitch(setting: false, forced: false, signed: true).unavailableLine(hasIdentity: true)
                 == ICloudSyncUnavailable.reason(hasIdentity: true), "iCloud Drive on: it isn't what stops sync")
-        // The line names the switch by the title Settings shows (the index is read from the pane).
-        let entry = SettingsIndex.entries.first { $0.title == "Sync through CloudKit" }
-        #expect(entry?.tab == .sync && entry?.section == "Sync")
-        #expect(entry?.detail.contains("iCloud Drive off") == true, "the switch says what it does")
-        #expect(SettingsSearch.results(for: "cloudkit").first?.title == "Sync through CloudKit", "Settings search finds it")
+        // A legacy transport can still explain its state without advertising it as a Via feature.
+        #expect(SettingsSearch.results(for: "cloudkit").isEmpty)
     }
 
     // MARK: Availability: the fix for #1670

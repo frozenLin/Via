@@ -10,16 +10,15 @@ public enum UpdatedCardRow: String, CaseIterable, Sendable {
 
     /// The site's redirects to GitHub (cra-website `go/[link]`): each click on the way to the repository or the
     /// sponsors page is counted there (by the button's tag, nothing about the person), which a link straight to
-    /// GitHub can't be.
-    public static let starLink = "https://crabrowser.app/go/star"
-    public static let sponsorLink = "https://crabrowser.app/go/sponsor"
+    /// Keep the row IDs while routing every destination to the Via project.
+    public static let starLink = "https://github.com/frozenLin/Via"
+    public static let sponsorLink = starLink + "/issues"
 
-    /// Where the row goes, tagged with the card as its button.
     public var url: String {
         switch self {
-        case .whatsNew: SiteLinks.tagged("https://crabrowser.app/release-notes", from: .whatsNew)
-        case .sponsor: SiteLinks.tagged(Self.sponsorLink, from: .updatedCard)
-        case .star: SiteLinks.tagged(Self.starLink, from: .updatedCard)
+        case .whatsNew: Self.starLink + "/releases"
+        case .sponsor: Self.sponsorLink
+        case .star: Self.starLink
         }
     }
 
@@ -33,7 +32,7 @@ public enum UpdatedCardRow: String, CaseIterable, Sendable {
         switch self {
         case .whatsNew: L10n.tr("What’s new")
         case .star: L10n.tr("Star on GitHub")
-        case .sponsor: L10n.tr("Sponsor Cra")
+        case .sponsor: L10n.tr("Report an Issue…")
         }
     }
 

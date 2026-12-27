@@ -28,7 +28,7 @@ enum ChromiumFilterLists {
         try? fm.removeItem(at: dir.appendingPathComponent("applied-mode"))
         try? fm.removeItem(at: dir.appendingPathComponent("failed"))
         if !fm.fileExists(atPath: dir.appendingPathComponent("revision.json").path) { try publish([]) }
-        let manifest: [String: Any] = ["name": host, "description": "Cra filter list updates", "path": executable.path,
+        let manifest: [String: Any] = ["name": host, "description": "Via filter list updates", "path": executable.path,
                                        "type": "stdio", "allowed_origins": [origin]]
         let hosts = AppPaths.chromiumCache.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
         try fm.createDirectory(at: hosts, withIntermediateDirectories: true)

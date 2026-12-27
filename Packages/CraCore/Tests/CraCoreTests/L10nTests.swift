@@ -290,6 +290,26 @@ struct L10nTests {
 
     // MARK: Which language
 
+    @Test func viaDefaultsToEnglishUntilALanguageIsSelected() throws {
+        let root = try Self.folder([
+            "shipped.txt": "zh-Hans mac\nzh-Hant mac\n",
+            "zh-Hans.lproj/Localizable.strings": "\"Language\" = \"语言\";\n",
+            "zh-Hant.lproj/Localizable.strings": "\"Language\" = \"語言\";\n",
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }
+        func label(_ saved: String?) -> String {
+            let choice = ViaInterfaceLanguage(saved: saved)
+            let catalog = L10nLaunch.catalog(folder: root, platform: "mac", preferred: [choice.rawValue],
+                                             environment: [:], previewDefault: nil)
+            return L10n.using(catalog) { L10n.lookup("Language") }
+        }
+        #expect(label(nil) == "Language")
+        #expect(label("invalid") == "Language")
+        #expect(label("zh-Hans") == "语言")
+        #expect(label("zh-Hant") == "語言")
+        #expect(label("en") == "Language")
+    }
+
     @Test func craFollowsTheMacsLanguagesInOrder() {
         #expect(L10nLanguage.pick(preferred: ["ru-RU", "en-US"], shipped: ["ru"]) == "ru")
         #expect(L10nLanguage.pick(preferred: ["en-US", "ru-RU"], shipped: ["ru"]) == "en", "English first on the Mac")

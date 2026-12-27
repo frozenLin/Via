@@ -82,8 +82,9 @@ enum ViaGoogleAccounts {
             return true
         }
         let alert = NSAlert()
-        alert.messageText = "未保存 Google 账号入口"
-        alert.informativeText = "请检查来源 Profile 和本机资料目录，原有网站登录不受影响。"
+        alert.messageText = L10n.via("Couldn’t save the Google account shortcut", "未保存 Google 账号入口")
+        alert.informativeText = L10n.via("Check the source profile and local data folder. Your website sign-ins are unchanged.",
+                                         "请检查来源个人资料和本机数据目录，原有的网站登录不受影响。")
         alert.runModal()
         return false
     }
@@ -110,10 +111,11 @@ enum ViaGoogleAccounts {
         let prior = directory([owner])?.matching(identity.label, owner: owner)
         if let prior, prior.identity != identity {
             let alert = NSAlert()
-            alert.messageText = "更新已有的「" + prior.identity.label + "」入口？"
-            alert.informativeText = "使用此入口的所有 Profile 都会同步更新头像。若这是另一个账号，请取消并使用不同的名称。"
-            alert.addButton(withTitle: "更新已有入口")
-            alert.addButton(withTitle: "取消")
+            alert.messageText = L10n.via("Update the “\(prior.identity.label)” shortcut?", "更新已有的「\(prior.identity.label)」入口？")
+            alert.informativeText = L10n.via("This changes the avatar in every profile that uses this shortcut. For a different account, cancel and choose a new name.",
+                                             "使用此入口的所有个人资料都会更换头像。若这是另一个账号，请取消并使用不同的名称。")
+            alert.addButton(withTitle: L10n.via("Update Shortcut", "更新已有入口"))
+            alert.addButton(withTitle: L10n.tr("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn, profiles(store).contains(owner) else { return false }
         }
         return update(store) { book in

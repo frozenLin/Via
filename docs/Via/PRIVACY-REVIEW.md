@@ -41,7 +41,7 @@ python3 -I scripts/via-privacy.py --push "$1" || exit 1
 
 ## 首次历史复核
 
-基线为 Cra 上游 `a300831bfbca874d25f778d9240c3ae35afa7e0e`，核查范围为 Via 最初的源码和计划两个提交。两个提交已在分支中改用 GitHub noreply 邮箱。初次 Gitleaks 报告有 36 条命中。逐文件与上游提交比对，所有涉及文件的内容均与上游完全相同。
+基线为上游提交 `a300831bfbca874d25f778d9240c3ae35afa7e0e`，核查范围为 Via 最初的源码和计划两个提交。两个提交已在分支中改用 GitHub noreply 邮箱。初次 Gitleaks 报告有 36 条命中。逐文件与上游提交比对，所有涉及文件的内容均与上游完全相同。
 
 | 命中数 | 复核依据 |
 |---:|---|

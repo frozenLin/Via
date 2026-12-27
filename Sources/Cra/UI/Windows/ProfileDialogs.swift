@@ -18,7 +18,9 @@ struct ProfileSpacesStep: View {
                 .foregroundStyle(.white)
                 .padding(.top, 19)
             Text(hasGoogleAccount
-                 ? "所选空间会显示这个 Google 账号的头像。通过账号入口打开网站时使用原 Profile。新标签使用独立登录，已打开的页面保留原登录。"
+                 ? L10n.via(
+                     "Selected Spaces show this Google account’s photo. Its shortcut opens sites in the original Profile. New tabs start signed out. Open pages keep their sign-ins.",
+                     "所选空间会显示这个 Google 账号的头像。通过账号入口打开网站时使用原 Profile。新标签使用独立登录，已打开的页面保留原登录。")
                  : L10n.tr("These Spaces will start fresh in your brand new Profile — so you’ll have to log back in to websites, re-save your passwords, add extensions, etc. You can always switch back to your previous Profile though if you forgot something!"))
                 .font(.system(size: 14))
                 .lineSpacing(0.7)
@@ -144,7 +146,7 @@ struct ChangeProfileDialog: View {
 
     private var choiceName: String {
         switch choice {
-        case .undecided: return "请选择"
+        case .undecided: return L10n.via("Choose…", "请选择")
         case .new: return L10n.tr("New Profile")
         case .existing(let id): return id == nil ? defaultName : profiles.first { $0.id == id }?.name ?? defaultName
         }

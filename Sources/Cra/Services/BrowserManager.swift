@@ -2063,7 +2063,7 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
                 DispatchQueue.main.async {
                     guard let self, let rt, inFront() else { return }
                     if Self.stringResult(result) == "out" {
-                        self.log(rt.tabID, "takes its video back from a Picture in Picture window Cra never heard open")
+                        self.log(rt.tabID, "takes its video back from a Picture in Picture window Via never heard open")
                     }
                     rt.browser.exitPictureInPicture()
                 }

@@ -42,7 +42,7 @@ struct LinkHandlersView: View {
             Divider()
             list
             Divider()
-            Text(L10n.tr("A site asks when you visit it, as Gmail does for email links. Allowing it also makes Cra your Mac’s app for those links. The same list is at chrome://settings/handlers."))
+            Text(L10n.tr("A site asks when you visit it, as Gmail does for email links. Allowing it also makes Via your Mac’s app for those links. The same list is at chrome://settings/handlers."))
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
