@@ -521,6 +521,7 @@ enum BrowserManagerLifecycleTests {
         await snapshotCase()
         await crossSiteHandoverCase()
         loadingTabCase()
+        viaPageUpdatesCase()
         linkPreviewClearsCase()
         themeDataCase()
         adoptedStyleCase()
@@ -555,6 +556,7 @@ enum BrowserManagerLifecycleTests {
         await sleepCase("a page holding typed text stays awake", reply: #"{"result":{"type":"string","value":"typed"}}"#) { _, _ in }
         await refusalBackoffCase()
         recentTabsCase()
+        await viaIdleProtectionCase()
         sleptPagesBudgetCase()
         timerAsksSixteenCase()
         freezingVoteCase()
@@ -2651,6 +2653,50 @@ enum BrowserManagerLifecycleTests {
         manager.closeAll()
     }
 
+    @MainActor
+    private static func viaPageUpdatesCase() {
+        let store = SidebarStore()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView(), via: true)
+        let observer = Observer()
+        manager.delegate = observer
+        let front = store.createTab(url: "https://example.test/front").id
+        let back = store.createTab(url: "https://example.test/back").id
+        let first = manager.ensureRuntime(for: front)!, second = manager.ensureRuntime(for: back)!
+        manager.show(front, focus: false)
+        expect(first.probeWork == nil, "Via does not force animation frames on a settled page")
+        first.browser.setLoading(true)
+        let stalled = first.probeWork
+        expect(stalled != nil, "a navigation started after showing the tab still checks for a stalled load")
+        observer.updatedTabs.removeAll()
+        for step in [0.2, 0.2, 0.8] { manager.browser(first.browser, didChangeProgress: step) }
+        manager.browser(second.browser, didChangeTitle: "Behind")
+        manager.browser(first.browser, didChangeTitle: "In front")
+        expect(observer.updatedTabs.isEmpty && observer.retitled == [front], "title and progress ticks avoid window-wide changes")
+        expect(store.item(back)?.tab?.savedTitle == "Behind", "a hidden page still updates its sidebar title")
+        expect(observer.progress == [0.2, 0.8] && first.progress == 0.8, "only changed progress goes to the window")
+        first.readNavigation = first.browser.navigationStarts
+        first.browser.setLoading(false)
+        manager.browser(first.browser, didChangeProgress: 1)
+        expect(observer.updatedTabs == [front], "even without a new address, load end clears the visible loading bar once")
+        expect(first.progress == 0 && observer.progress.last == 0, "load end clears progress even if a late tick arrives")
+        expect(stalled?.isCancelled == true && first.probeWork == nil, "finishing cancels recovery without scheduling a page measurement")
+        first.browser.setFrameLoading(true)
+        expect(first.probeWork == nil, "a child frame alone does not count as a stalled page")
+        manager.browser(first.browser, didChangeCommittedLoad: false)
+        expect(first.probeWork != nil, "a new document beginning during a frame load gets stall recovery")
+        first.browser.setLoading(false)
+        observer.updatedTabs.removeAll()
+        manager.browser(first.browser, didChangeMediaCapture: true)
+        expect(observer.updatedTabs == [front], "media changes still reach all windows immediately")
+        manager.show([front, back], focused: back, focus: false)
+        manager.show(back, focus: false)
+        expect(first.browser.containerView.isHidden && !second.browser.containerView.isHidden, "leaving a split hides only its departing pane")
+        manager.unload(back)
+        manager.browser(second.browser, didChangeTitle: "Late")
+        expect(store.item(back)?.tab?.savedTitle == "Behind", "a late title cannot rename a released page")
+        manager.closeAll()
+    }
+
     // promise: #136
     /// A tab shown while its page loads is neither captured nor probed until the load is over
     /// (#136): both ask the renderer for work in the busiest second of the page.
@@ -3149,6 +3195,76 @@ enum BrowserManagerLifecycleTests {
         let again = manager.ensureRuntime(for: ids[0])
         expect(again != nil && again !== runtimes[0] && again?.discarded == false, "a closed page's tab gets a new page when shown")
         manager.closeAll()
+    }
+
+    @MainActor
+    private static func viaIdleProtectionCase() async {
+        let store = SidebarStore()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView(), via: true)
+        defer { manager.closeAll() }
+        let pages = (0..<8).map { i in manager.ensureRuntime(for: store.createTab(url: "https://example.test/idle\(i)").id)! }
+        manager.show(pages[7].tabID, focus: false)
+        for (i, page) in pages.dropLast().enumerated() { page.hiddenAt = Date(timeIntervalSince1970: Double(i)) }
+        manager.protectedRecentTabs = 5
+        manager.freezeIdleTabs(hiddenLongerThan: 60)
+        manager.freezeIdleTabs(hiddenLongerThan: 60, enabled: false)
+        for page in pages.prefix(3) { page.browser.reply(to: isolatedProbe, with: idleReply) }
+        await drainMainQueue()
+        expect(!pages.contains(where: \.freezeVoted), "late answers cannot pause pages after disabling the timer")
+        manager.freezeIdleTabs(hiddenLongerThan: 60)
+        for (page, reason) in zip(pages, ["file", "typed", "no reply"]) {
+            page.browser.reply(to: isolatedProbe, with: reason == "no reply" ? nil : #"{"result":{"value":"\#(reason)"}}"#)
+        }
+        await drainMainQueue()
+        expect(pages.prefix(3).allSatisfy { !$0.freezeVoted && $0.sleepProbeAfter != nil }, "uploads, edits and missing replies prevent freezing")
+        for page in pages { page.sleepProbeAfter = nil }
+        for budget in [10, 5, 2, 5] {
+            manager.protectedRecentTabs = budget
+            manager.freezeIdleTabs(hiddenLongerThan: 60)
+            for page in pages where page.freezeProbe != nil { page.browser.reply(to: isolatedProbe, with: idleReply) }
+            await drainMainQueue()
+            expect(pages.filter(\.freezeVoted).count == max(0, pages.count - budget), "changing modes updates freezing votes in both directions")
+        }
+        let first = pages[0]
+        expect(!manager.sleepRunaway(first.tabID), "Via never bypasses page checks on a memory spike")
+        manager.hasActiveDownload = { $0 == first.tabID }
+        pages[1].browser.isInPictureInPicture = true
+        manager.freezeIdleTabs(hiddenLongerThan: 60)
+        expect(pages.filter(\.freezeVoted).map(\.tabID) == [pages[2].tabID], "downloads and PiP stay awake")
+        expect(!manager.sleepRunaway(first.tabID), "a runaway page cannot interrupt a download")
+        manager.freezeIdleTabs(hiddenLongerThan: 60, enabled: false)
+        expect(!pages.contains(where: \.freezeVoted), "turning off timed suspension retracts outstanding votes")
+
+        let transferred = pages[4]
+        transferred.freezeVoted = true
+        transferred.freezeProbe = UUID()
+        expect(manager.release(transferred.tabID) === transferred && !transferred.freezeVoted && transferred.freezeProbe == nil,
+               "transferring a live page cancels pending probes and withdraws the old vote")
+        manager.adopt(transferred)
+        let timer = TabSleepPolicy(hiddenFor: 3600)
+        manager.timerPolicy = timer
+        manager.sleepIdleTabs(timer)
+        let probed = pages.filter { $0.browser.replies.contains { $0.method == isolatedProbe } }
+        expect(probed.map(\.tabID) == [pages[2].tabID], "the sleep timer protects the same recent pages and active work")
+        for (index, reason) in ["disabled", "mode", "download", "missing state", "live connection", "unsupported discard", "idle"].enumerated() {
+            let browser = pages[2].browser
+            pages[2].sleepProbeAfter = nil
+            if index > 0 { manager.sleepIdleTabs(timer) }
+            browser.reply(to: isolatedProbe, with: idleReply)
+            await drainMainQueue()
+            browser.reply(to: "Runtime.evaluate", with: idleReply)
+            await drainMainQueue()
+            if reason == "disabled" { manager.timerPolicy = nil }
+            if reason == "mode" { manager.protectedRecentTabs = 10 }
+            if reason == "download" { manager.hasActiveDownload = { $0 == first.tabID || $0 == pages[2].tabID } }
+            let state = reason == "live connection" ? #"{"reasons":[],"liveConnection":true}"# : #"{"reasons":[]}"#
+            await finishSleep(browser, reasons: reason == "missing state" ? "{}" : state,
+                              discardError: reason == "unsupported discard" ? "not supported" : nil)
+            expect(asleep(manager, pages[2].tabID) == (reason == "idle"), "only safe idle pages sleep (\(reason))")
+            manager.timerPolicy = timer
+            manager.protectedRecentTabs = 5
+            manager.hasActiveDownload = { $0 == first.tabID }
+        }
     }
 
     // promise: #136
@@ -7291,6 +7407,10 @@ private final class Observer: BrowserManagerDelegate {
     var onDownload: ((CraDownloadInfo) -> Void)?
     var updatedTabs: [UUID] = []
     func browserManagerDidUpdate(_ tabID: UUID) { updatedTabs.append(tabID) }
+    var retitled: [UUID] = []
+    func browserManagerDidRetitle(_ tabID: UUID) { retitled.append(tabID) }
+    var progress: [Double] = []
+    func browserManager(_ tabID: UUID, progress: Double) { self.progress.append(progress) }
     var statuses: [(message: String, tab: UUID?)] = []
     func browserManager(statusMessage: String, tabID: UUID?) { statuses.append((statusMessage, tabID)) }
     var findStates: [AskOnPage.FindState] = []

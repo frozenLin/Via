@@ -58,10 +58,11 @@ class Browser:
     expected_layout = "Via QA offscreen=1 appearance=1"
     show_welcome = False
 
-    def __init__(self, root):
+    def __init__(self, root, *, display_test=False):
         if root not in _active or root.resolve() != root:
             raise RuntimeError("A temporary ViaTest workspace is required")
         self.root = root
+        self.display_test = display_test
         self.data = root / "data"
         self.cmd = root / "commands"
         self.output = root / "browser.log"
@@ -89,6 +90,10 @@ class Browser:
         env.update(CRA_AGENT_CONFIG_HOME=str(home), CRA_ARC_DIR=str(home / "Arc"), CRA_DIA_DIR=str(home / "Dia"),
                    CRA_TEST_DOWNLOADS_DIR=str(home / "Downloads"), CRA_DATA_DIR=str(self.data),
                    CRA_TEST_BACKGROUND="1", CRA_TEST_IGNORE_POINTER="1", CRA_VIA_TEST_QUIET="1", CRA_COMMAND_FILE=str(self.cmd))
+        if self.display_test:
+            # CADisplayLink stops offscreen. Keep the fixture behind other apps on a real display.
+            del env["CRA_VIA_TEST_QUIET"]
+            env.update(CRA_TEST_SCREEN="main", CRA_TEST_REDUCE="off")
         if self.show_welcome:
             env["CRA_VIA_WELCOME"] = "1"
         self.cmd.write_text("")
@@ -99,6 +104,8 @@ class Browser:
             self.wait("reads commands from CRA_COMMAND_FILE", 0, 25)
             if self.show_welcome:
                 self.check_welcome()
+            if self.display_test:
+                return self
             # Observe a settled window instead of sampling the first layout only.
             deadline = time.monotonic() + 9
             while True:

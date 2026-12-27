@@ -339,7 +339,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         window.autorecalculatesKeyViewLoop = true
         window.backgroundColor = NSColor(palette.gradientColors.first ?? .gray)
 
-        browsers = BrowserManager(store: store, favicons: app.favicons, container: shell.parkingView, clock: app.composition.clock)
+        browsers = BrowserManager(store: store, favicons: app.favicons, container: shell.parkingView,
+                                  clock: app.composition.clock, via: ViaBuild.enabled)
+        if ViaBuild.enabled { browsers.hasActiveDownload = { TidyDownloadsService.shared.isDownloading(tab: $0) } }
         // What extensions set for a tab (chrome.action.setIcon with tabId) went with its page.
         browsers.pageClosed = { ExtensionStore.shared.forgetActionTab($0) }
         browsers.delegate = self
@@ -543,6 +545,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             self.positionDevToolsWindow(rect, tab: id)
         }
         shell.onPaneFrames = { [weak self] frames in self?.positionPageWindows(frames) }
+        if ViaBuild.enabled {
+            shell.holdPageSizeDuringSlide = { [weak self] in
+                guard let self, let page = self.browsers.visibleRuntime,
+                      !(page.browser is NativePage), page.reader == nil,
+                      !page.videoPlaying, !page.browser.isCapturingMedia, page.pictureInPictureSince == nil,
+                      (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() != true,
+                      (page.hostWindow?.firstResponder as? NSTextInputClient)?.hasMarkedText() != true else { return false }
+                return ViaPower.policy(self.store.settings).mode != .performance
+            }
+        }
         // The find bar hangs under the floating toolbar and keeps it while the pointer is on it.
         shell.onFloatingToolbarChange = { [weak self] animated in self?.refitFindPanel(followingToolbar: animated) }
         shell.toolbarFollowers = { [weak self] in
@@ -1579,8 +1591,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         syncReaders()
         let bars = toolbarColors(panes: shell.paneIDs)
         if bars != shell.toolbarColors { shell.toolbarColors = bars }
-        if tabID == browsers.visibleTabID { window?.title = store.item(tabID)?.displayTitle ?? "Cra" }
-        if overlay.findVisible, tabID == browsers.visibleTabID { syncAskOnPage() }
+        browserManagerDidRetitle(tabID)
+    }
+
+    func browserManagerDidRetitle(_ tabID: UUID) {
+        guard tabID == browsers.visibleTabID else { return }
+        let title = store.item(tabID)?.displayTitle ?? "Cra"
+        if window?.title != title { window?.title = title }
+        if overlay.findVisible { syncAskOnPage() }
+    }
+
+    func browserManager(_ tabID: UUID, progress: Double) {
+        if sidebarUI.progress[tabID] != progress { sidebarUI.progress[tabID] = progress }
     }
 
     /// Each live page's and each pane's bar colour, by PaneToolbarView's rule (ToolbarColor):

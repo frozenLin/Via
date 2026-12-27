@@ -57,6 +57,10 @@ def shortcuts(root, http, first, second):
         verify("home_restart", "a", first)
         bindings(1, 1)
         press(app, "viaBoundPhoto")
+        # Refreshing an unchanged portrait must never rebuild the fallback person symbol.
+        cost = app.debug("top bar cost avatar:", topBarCost="avatar", passes=100)
+        assert "symbols=0" in cost.split()
+        press(app, "viaBoundPhoto")
         # The test action follows the real profile route with about:blank as its destination.
         press(app, "viaOwner2")
         app.debug("current space owner: Work profile=Work", currentSpace="owner")

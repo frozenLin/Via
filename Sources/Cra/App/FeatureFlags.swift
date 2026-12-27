@@ -11,7 +11,13 @@ struct FeatureFlags: Equatable {
     var backdrop: Backdrop = .layer
     /// `live` (Arc's, #613): ⌘S resizes the page every frame of the sidebar's slide. `frozen` (#317): the page is
     /// sized once for where it ends up and the card slides over it.
-    var sidebarSlide: SidebarSlidePages = .arcs
+    private var requestedSlide: SidebarSlidePages?
+    var sidebarSlide: SidebarSlidePages { requestedSlide ?? .arcs }
+
+    /// Explicit test flags win even when requesting the usual live slide.
+    func slidePages(holdSize: @autoclosure () -> Bool) -> SidebarSlidePages {
+        requestedSlide ?? (holdSize() ? .frozen : .arcs)
+    }
     enum Sidebar: String { case panels, window }
     /// Where the floating sidebar and the overlays (the command bar, the find bar, a folder's preview, Peek) are drawn.
     /// `window` (#1927, the default since Victor tried it on 20 Dec 2026): in the browser window itself, over the page, as
@@ -20,9 +26,9 @@ struct FeatureFlags: Equatable {
     /// before.
     var sidebar: Sidebar = .window
 
-    init(backdrop: Backdrop = .layer, sidebarSlide: SidebarSlidePages = .arcs, sidebar: Sidebar = .window) {
+    init(backdrop: Backdrop = .layer, sidebarSlide: SidebarSlidePages? = nil, sidebar: Sidebar = .window) {
         self.backdrop = backdrop
-        self.sidebarSlide = sidebarSlide
+        requestedSlide = sidebarSlide
         self.sidebar = sidebar
     }
 
@@ -33,7 +39,7 @@ struct FeatureFlags: Equatable {
             let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
             guard kv.count == 2 else { continue }
             if kv[0] == "backdrop", let v = Backdrop(rawValue: kv[1]) { backdrop = v }
-            if kv[0] == "sidebarSlide", let v = SidebarSlidePages(rawValue: kv[1]) { sidebarSlide = v }
+            if kv[0] == "sidebarSlide", let v = SidebarSlidePages(rawValue: kv[1]) { requestedSlide = v }
             if kv[0] == "sidebar", let v = Sidebar(rawValue: kv[1]) { sidebar = v }
         }
     }

@@ -24,7 +24,8 @@ enum PerfEngine {
             }
         }
         PerfRecorder.runawayHandler = { [weak app] found in
-            guard let app else { return }
+            // Via reclaims memory through the normal pressure pass, with the full page safety probes.
+            guard !ViaBuild.enabled, let app else { return }
             logRunaways(found, app)
         }
         var samples = 0
@@ -34,6 +35,7 @@ enum PerfEngine {
             samples += 1
             let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) >= 60
             if samples % 12 == 1, NSApp.isActive, !idle { readProcessSites(app, recorder) }
+            if ViaBuild.enabled { ViaResourcePanel.refresh(app: app, recorder: recorder) }
             recorder.tabs(tabCounts(app))
             recorder.userIdle(idle)
             if NSApp.isActive, !idle, app.main?.browsers.windowCovered != true,
@@ -45,7 +47,9 @@ enum PerfEngine {
         observeApp(app)
         let environment = ProcessInfo.processInfo.environment
         observeChanges(of: { [store = app.store] in store.settings.perfRecording }) { on in
-            PerfRecorder.setRecording(PerfSessionRules.recording(setting: on, environment: environment))
+            let enabled = PerfSessionRules.recording(setting: on, environment: environment)
+            if ViaBuild.enabled && !enabled { ViaResourcePanel.close() }
+            PerfRecorder.setRecording(enabled)
         }
     }
 
@@ -103,6 +107,21 @@ enum PerfEngine {
             DispatchQueue.main.async {
                 if frames == nil, error != nil, !browser.isClosed { processInfoMissing = true }
                 done(frames)
+            }
+        }
+    }
+
+    /// Only requested by the visible monitor. A PID can contain frames from several sites or windows.
+    static func viaSites(_ app: AppDelegate, receive: @escaping @MainActor (Int32, String, Bool) -> Void) {
+        for page in livePages(app) where !page.browser.isIncognito && !page.isAgent {
+            processInfo(page.browser) { frames in
+                guard !page.browser.isClosed else { return }
+                guard case .window(let rt, let manager) = page.source, manager.runtimes[rt.tabID] === rt else { return }
+                let visible = rt.browser.isInPictureInPicture || (manager.visibleTabIDs.contains(rt.tabID) && !manager.windowCovered)
+                for frame in frames ?? [] where !frame.site.isEmpty {
+                    let host = CraLog.host("https://" + frame.site)
+                    if !host.isEmpty { receive(frame.pid, host, visible) }
+                }
             }
         }
     }

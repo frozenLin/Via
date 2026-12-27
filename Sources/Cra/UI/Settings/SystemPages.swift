@@ -148,6 +148,7 @@ struct SystemEnvironmentPage: View {
 
     var body: some View {
         @Bindable var store = store
+        let policy = ViaBuild.enabled ? ViaPower.policy(store.settings) : nil
         SettingsCardPane {
             // Arc's Advanced, its first card.
             SettingsCard {
@@ -181,14 +182,25 @@ struct SystemEnvironmentPage: View {
                                  trailing: { Button(L10n.tr("Sites…")) { showsSiteEngines = true } })
             }
 
+            if let policy { performanceCard(policy) }
+
             SettingsHeader("Memory").padding(.top, 20)
             SettingsFeatureCard {
-                // Tab sleeping (GitHub #153): Arc's 4 hours and nothing more unless you ask.
                 SettingsToggleRow("Free memory from unused tabs",
                                   detail: "Unused tabs are freed from memory and reload when opened.",
                                   isOn: $store.settings.tabSleepTimerEnabled) {
-                    SettingsInlinePicker(label: "After", selection: $store.settings.tabSleepAfter, enabled: store.settings.tabSleepTimerEnabled) {
-                        ForEach(TabSleepThreshold.allCases) { Text($0.label).tag($0) }
+                    if let policy {
+                        SettingsInlinePicker(label: "After", selection: $store.settings.viaSleepOverride, enabled: store.settings.tabSleepTimerEnabled) {
+                            let follow = zh ? "跟随模式" : "Follow mode"
+                            let suffix = store.settings.viaSleepOverride == nil ? " · \(duration(policy.sleepAfter.seconds))" : ""
+                            Text(follow + suffix).tag(TabSleepThreshold?.none)
+                            Divider()
+                            ForEach(TabSleepThreshold.allCases) { Text(duration($0.seconds)).tag(Optional($0)) }
+                        }
+                    } else {
+                        SettingsInlinePicker(label: "After", selection: $store.settings.tabSleepAfter, enabled: store.settings.tabSleepTimerEnabled) {
+                            ForEach(TabSleepThreshold.allCases) { Text($0.label).tag($0) }
+                        }
                     }
                 }
                 SettingsCardDivider()
@@ -205,7 +217,7 @@ struct SystemEnvironmentPage: View {
                     Button(L10n.tr("Sites…")) { showsKeepActiveSites = true }
                 }
             }
-            SettingsFootnote(tabSleepNote)
+            SettingsFootnote(tabSleepNote(policy))
 
             SettingsHeader("Power").padding(.top, 20)
             SettingsFeatureCard {
@@ -232,13 +244,20 @@ struct SystemEnvironmentPage: View {
     }
 
     /// Says which tabs stay in memory, before the user finds out.
-    private var tabSleepNote: String {
+    private func tabSleepNote(_ policy: ViaPerformancePolicy?) -> String {
         let s = store.settings
-        let recent = s.tabSleepTimerEnabled && TabSleepPolicy.timer(s.tabSleepAfter).keepsRecentTabs
+        let recent = s.tabSleepTimerEnabled && (policy?.timer ?? TabSleepPolicy.timer(s.tabSleepAfter)).keepsRecentTabs
         // #458: Chrome's urgent discarding takes kept sites after every other tab; say so where it applies.
         let kept = !s.keepActiveSites.isEmpty && s.tabSleepForMemory
+        let protection: String
+        if let policy, recent {
+            let count = policy.protectedRecent
+            protection = zh ? "定时休眠会跳过最近使用的 \(count) 个标签。" : "Timed sleep skips the \(count) most recently used tabs. "
+        } else {
+            protection = ""
+        }
         // One whole note for each case, so a translation reads as one text (#2389).
-        switch (recent, s.tabSleepForMemory, kept) {
+        switch (recent && policy == nil, s.tabSleepForMemory, kept) {
         case (true, true, true):
             return L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory. So do the 10 tabs you used last, unless the Mac is short of memory. Sites you keep active are the last to go when the Mac is short of memory.")
         case (true, true, false):
@@ -246,9 +265,58 @@ struct SystemEnvironmentPage: View {
         case (true, false, _):
             return L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory. So do the 10 tabs you used last.")
         case (false, _, true):
-            return L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory. Sites you keep active are the last to go when the Mac is short of memory.")
+            return protection + L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory. Sites you keep active are the last to go when the Mac is short of memory.")
         case (false, _, false):
-            return L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory.")
+            return protection + L10n.tr("Tabs playing sound, recording or holding text you typed stay in memory.")
+        }
+    }
+}
+
+private extension SystemEnvironmentPage {
+    var zh: Bool { L10n.language.hasPrefix("zh") }
+
+    func duration(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(Locale(identifier: L10n.language)))
+    }
+
+    func modeName(_ mode: ViaPerformanceMode) -> String {
+        switch mode {
+        case .performance: return zh ? "性能优先" : "Performance"
+        case .balanced: return zh ? "均衡" : "Balanced"
+        case .saver: return zh ? "省电" : "Energy Saver"
+        }
+    }
+
+    @ViewBuilder func performanceCard(_ policy: ViaPerformancePolicy) -> some View {
+        @Bindable var store = store
+        let title = zh ? "性能模式" : "Performance mode"
+        let active = modeName(policy.mode)
+        let delay = duration(policy.freezeAfter)
+        let detail = zh
+            ? "当前为\(active)模式。后台标签闲置 \(delay) 后可暂停，最近使用的 \(policy.protectedRecent) 个标签除外。"
+            : "\(active) can pause background tabs after \(delay), except the \(policy.protectedRecent) most recently used."
+        let off = zh ? "当前为\(active)模式。后台暂停与定时休眠已关闭。" : "\(active). Background pausing and timed sleep are off."
+        SettingsHeader(zh ? "性能" : "Performance").padding(.top, 20)
+        SettingsFeatureCard {
+            SettingsPlainRow(title, detail: store.settings.tabSleepTimerEnabled ? detail : off) {
+                Picker(title, selection: $store.settings.viaPerformanceMode) {
+                    ForEach(ViaPerformanceMode.allCases, id: \.self) { Text(modeName($0)).tag($0) }
+                }
+                .labelsHidden().fixedSize()
+            }
+            if store.settings.viaPerformanceMode == .balanced {
+                let level = PowerSaving.lowBatteryLevel
+                SettingsCardDivider()
+                SettingsToggleRow(zh ? "跟随电源状态" : "Adapt to power source",
+                                  detail: zh ? "使用电池时更早暂停后台标签。电量降至 \(level)% 或系统开启低电量模式时，自动切换至省电模式。"
+                                      : "Pause tabs sooner on battery. Use Energy Saver at \(level)% battery or below, or in Low Power Mode.",
+                                  isOn: $store.settings.viaAdaptivePower)
+            }
+            SettingsCardDivider()
+            SettingsPlainRow(zh ? "资源监视器" : "Resource monitor",
+                             detail: zh ? "查看本机 CPU 和内存占用，查找高负荷任务。" : "Check CPU and memory use and identify busy tasks on this Mac.") {
+                Button(zh ? "打开…" : "Open…") { ViaResourcePanel.show() }
+            }
         }
     }
 }

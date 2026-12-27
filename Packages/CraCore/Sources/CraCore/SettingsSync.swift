@@ -366,6 +366,7 @@ public extension AppSettings {
     func forSync() -> AppSettings {
         var s = self
         s.viaAppearance = nil
+        s.viaPerformance = nil
         s.sendAnonymousData = true
         s.shareUsageStats = false
         s.crashReports = .ask
@@ -390,6 +391,7 @@ public extension AppSettings {
     func applyingSynced(_ remote: AppSettings) -> AppSettings {
         var s = remote
         s.viaAppearance = viaAppearance
+        s.viaPerformance = viaPerformance
         s.sendAnonymousData = sendAnonymousData
         s.shareUsageStats = shareUsageStats
         s.crashReports = crashReports

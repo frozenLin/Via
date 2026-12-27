@@ -397,6 +397,10 @@ enum PolicyTests {
         expect(FeatureFlags(parsing: "").sidebarSlide == .live, "the sidebar's slide resizes the page live by default (Arc's)")
         expect(FeatureFlags(parsing: "sidebarSlide=frozen&backdrop=material").sidebarSlide == .frozen, "CRA_FLAGS picks the frozen slide")
         expect(FeatureFlags(parsing: "sidebarSlide=fast").sidebarSlide == .live, "an unknown slide keeps the default")
+        expect(FeatureFlags().slidePages(holdSize: true) == .frozen, "a safe page can hold its target size")
+        expect(FeatureFlags().slidePages(holdSize: false) == .live, "a page that needs live layout follows the edge")
+        expect(FeatureFlags(parsing: "sidebarSlide=live").slidePages(holdSize: true) == .live, "the explicit live override wins")
+        expect(FeatureFlags(parsing: "sidebarSlide=frozen").slidePages(holdSize: false) == .frozen, "the frozen override still works")
         // #1927: the floating sidebar and the overlays in the browser window, the default since Victor tried it (20 Dec 2026).
         expect(FeatureFlags(parsing: "").sidebar == .window, "the floating sidebar and the overlays are in the browser window by default")
         expect(FeatureFlags(parsing: "backdrop=material&sidebar=panels").sidebar == .panels, "CRA_FLAGS puts them in windows of their own")

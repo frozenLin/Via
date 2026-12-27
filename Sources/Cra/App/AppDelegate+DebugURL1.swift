@@ -341,6 +341,17 @@ extension AppDelegate {
             return true
         }
         #endif
+        if ViaBuild.testing, let action = dict["viaPerformance"] {
+            switch action {
+            case "panel": ViaResourcePanel.show()
+            case "close": ViaResourcePanel.close()
+            default:
+                if let mode = ViaPerformanceMode(rawValue: action) { store.settings.viaPerformanceMode = mode }
+            }
+            let effective = ViaPower.policy(store.settings).mode
+            CraLog.note("Via performance mode=\(store.settings.viaPerformanceMode.rawValue) effective=\(effective.rawValue) panel=\(ViaResourcePanel.isOpen ? 1 : 0)")
+            return true
+        }
         if ViaBuild.quietTest, dict["viaQAState"] != nil {
             let s = store.settings
             let spaces = store.orderedSpaces

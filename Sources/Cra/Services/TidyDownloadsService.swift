@@ -84,6 +84,8 @@ extension TidyDownloadsService {
 
     typealias MoveFile = @Sendable (String, String, TidyDownloadFiles.Identity?, @escaping @MainActor @Sendable () -> Bool) async -> TidyDownloadFiles.Move?
 
+    func isDownloading(tab: UUID) -> Bool { sources.values.contains { $0.tab == tab } }
+
     /// Called only for a running download. Terminal notifications must not recapture a source.
     func noteSource(_ id: UInt32, window: UUID, tabID: UUID, tab: TabData, referrer: TabData?) {
         let key = Key(download: id, window: window)

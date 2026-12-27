@@ -364,6 +364,12 @@ enum PageScript {
       const typedByEl = new WeakMap();
       const cra = window.__cra = { typed: new Set(), volume: 1, handlers: [] };
       addEventListener('play', e => { if (cra.volume < 1 && e.target instanceof HTMLMediaElement) e.target.volume = cra.volume; }, true);
+      // A page can clear its picker while an upload continues. Keep just a document-local bit.
+      addEventListener('change', e => {
+        const t = e.composedPath()[0];
+        if (e.isTrusted && t instanceof HTMLInputElement && t.type === 'file' && t.files?.length) cra.fileActivity = true;
+      }, true);
+      addEventListener('drop', e => { if (e.isTrusted && e.dataTransfer?.files.length) cra.fileActivity = true; }, true);
       const onInput = e => {
         const t = e.isTrusted && e.composedPath()[0];
         if (!(t instanceof Element)) return;

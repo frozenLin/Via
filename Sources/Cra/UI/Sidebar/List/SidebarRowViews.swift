@@ -503,7 +503,7 @@ final class SidebarGlyphButton: NSView {
     /// The address field scales its hover fill and glyph about the same centre.
     var scalesOnPress = false
 
-    init(symbol: String, size: CGFloat, height: CGFloat? = nil, iconSize: CGFloat, weight: NSFont.Weight = .medium, help: String,
+    init(symbol: String, image: NSImage? = nil, size: CGFloat, height: CGFloat? = nil, iconSize: CGFloat, weight: NSFont.Weight = .medium, help: String,
          optionHelp: String? = nil, colors: SidebarColors, hoverFade: SidebarHoverFade? = nil, action: @escaping () -> Void) {
         self.size = NSSize(width: size, height: height ?? min(size, 28))
         self.colors = colors
@@ -515,8 +515,8 @@ final class SidebarGlyphButton: NSView {
         layer?.cornerCurve = .continuous
         pressFill = SidebarPressFill(in: self)
         glyph.animations = [#keyPath(NSImageView.contentTintColor): CABasicAnimation()]
-        glyph.image = SidebarSymbols.image(symbol, size: iconSize, weight: weight)
-        shownSymbol = symbol
+        glyph.image = image ?? SidebarSymbols.image(symbol, size: iconSize, weight: weight)
+        shownSymbol = image == nil ? symbol : nil
         shownSymbolStyle = (iconSize, weight)
         glyph.imageScaling = .scaleNone
         glyph.frame = bounds
@@ -599,6 +599,10 @@ final class SidebarGlyphButton: NSView {
     func playCopyCheck(glyphSize: CGFloat) { glyph.playCopyCheck(glyphSize: glyphSize) }
 
     func setGlyph(_ image: NSImage?, help: String) {
+        if shownSymbol == nil, !glyph.isHidden, glyph.image === image {
+            setHelp(help)
+            return
+        }
         shownSymbol = nil
         glyph.image = image
         glyph.isHidden = false

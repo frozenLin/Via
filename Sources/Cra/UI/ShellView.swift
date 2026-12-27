@@ -86,6 +86,8 @@ final class ShellView: NSView {
     var onPaneFrames: (([UUID: NSRect]) -> Void)?
     /// Animated transitions (sidebar, pane add/remove): target page areas + duration, so page windows animate alongside.
     var onAnimatePaneFrames: (([UUID: NSRect], TimeInterval, CAMediaTimingFunction) -> Void)?
+    /// Asked once per sidebar transition. The window knows the current page and power policy.
+    var holdPageSizeDuringSlide: (() -> Bool)?
     /// The user dragged a divider and let go: new width factors per pane.
     var onPaneResizeEnded: (([UUID: CGFloat]) -> Void)?
     /// The same for a grid split: its new column and row sizes, nil for equal ones (Discussion #1050).
@@ -2047,14 +2049,22 @@ final class ShellView: NSView {
         // dock that ends this way still says how far the page moved (on a slow machine the next slide came first,
         // and sidebar-dock-floating's "page moved 0 pt" went missing).
         finishPaneSlide()
-        if sidebarSlide != nil { endSlideReadout() }
+        if let previous = sidebarSlide {
+            endSlideReadout(previous.pages)
+            // A direction reversal may also switch modes or gain a split pane.
+            for c in paneCards where c.frozenPageInWindow != nil { c.frozenWebBounds = nil }
+        }
         finishSlideCompanions()
         slideAlongside = alongside
         slideCompletion = completion
         let target = frames(sidebarVisible: visible, floating: floating, fullscreen: fullscreen, width: width)
         // Frozen (#317): size the pages for their destination once, up front; the cards then just slide over them.
         // Live (Arc's, #613): no freezing, so each frame's layout sizes the pages to their cards as the edge moves.
-        let freeze = FeatureFlags.current.sidebarSlide.freezesPages
+        let pages = FeatureFlags.current.slidePages(holdSize:
+            duration > 0 && paneCards.count == 1 && !fullscreen && !contentFullscreen && !windowFullscreen
+                && !devToolsVisible && sidePanelWidth == 0 && dropPreview == nil && !animatingPanes
+                && holdPageSizeDuringSlide?() == true)
+        let freeze = pages.freezesPages
         let targetLayout = paneLayout(in: NSRect(origin: .zero, size: target.content.size))
         var webTargets: [UUID: NSRect] = [:]
         for c in paneCards where freeze && c.tabID != ShellView.noTabID {
@@ -2083,7 +2093,7 @@ final class ShellView: NSView {
         // display link's first tick doesn't skip past the slide and snap in a frame or two.
         sidebarSlide = SidebarSlide(fromSidebar: sidebarHost.frame, toSidebar: target.sidebar, fromContent: contentContainer.frame,
                                     toContent: target.content, motion: SidebarMotion.Slide(started: CACurrentMediaTime(), duration: duration),
-                                    visible: visible, floating: floating, fullscreen: fullscreen)
+                                    visible: visible, floating: floating, fullscreen: fullscreen, pages: pages)
         guard duration > 0, window != nil else { return finishSidebarSlide() }
         if sidebarSlideLink == nil {
             let link = displayLink(target: self, selector: #selector(stepSidebarSlide))
@@ -2101,6 +2111,7 @@ final class ShellView: NSView {
         let fromSidebar: NSRect, toSidebar: NSRect, fromContent: NSRect, toContent: NSRect
         var motion: SidebarMotion.Slide
         let visible: Bool, floating: Bool, fullscreen: Bool
+        let pages: SidebarSlidePages
     }
 
     private var sidebarSlide: SidebarSlide?
@@ -2180,7 +2191,7 @@ final class ShellView: NSView {
         layoutSubtreeIfNeeded()
         // Back at their docked spot (or, sliding out, hidden by the completion below in this same turn).
         (window as? CraWindow)?.positionTrafficLights()
-        endSlideReadout()
+        endSlideReadout(s.pages)
         onSidebarSlideFrame?()
         finishSlideCompanions()
         // What slid out from under a resting pointer, or under it, gets no mouseExited or mouseEntered (#1546).
@@ -2219,7 +2230,7 @@ final class ShellView: NSView {
         slidingPage?.record(drawn.convert(drawn.bounds, to: nil), drawn: drawn.frame == layer.frame)
     }
 
-    private func endSlideReadout() {
+    private func endSlideReadout(_ pages: SidebarSlidePages) {
         sampleSlidingPage()
         slideSampler?.invalidate()
         slideSampler = nil
@@ -2228,7 +2239,7 @@ final class ShellView: NSView {
             lastSidebarSlidePageDrift = drift
             let onLeft = window?.sidebarSide != .right
             let near = Int(slide.nearEdgeDrift(sidebarOnLeft: onLeft).rounded()), far = Int(slide.farEdgeDrift(sidebarOnLeft: onLeft).rounded())
-            CraLog.note("sidebar slide: page moved \(drift) pt over \(slide.samples) frames (near edge \(near) pt, far edge \(far) pt, \(FeatureFlags.current.sidebarSlide.rawValue))")
+            CraLog.note("sidebar slide: page moved \(drift) pt over \(slide.samples) frames (near edge \(near) pt, far edge \(far) pt, \(pages.rawValue))")
         }
         slidingPage = nil
         if let lights = slideLightsLag {
@@ -2238,7 +2249,7 @@ final class ShellView: NSView {
         if Self.samplesSidebarSlide, slidePacing.frames > 0 {
             let ms = { (t: TimeInterval) in Int((t * 1000).rounded()) }
             CraLog.note("sidebar slide timing: \(slidePacing.frames) frames, \(slidePacing.late) late, worst gap \(ms(slidePacing.worstGap)) ms, "
-                        + "worst frame's work \(ms(slidePacing.worstStep)) ms (\(FeatureFlags.current.sidebarSlide.rawValue))")
+                        + "worst frame's work \(ms(slidePacing.worstStep)) ms (\(pages.rawValue))")
         }
         slidePacing = SlideFramePacing()
     }
