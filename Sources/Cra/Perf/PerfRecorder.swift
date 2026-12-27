@@ -54,6 +54,13 @@ final class PerfRecorder: @unchecked Sendable {
     private var timerSuspended = false
     private var processes = PerfProcessTable()
     private var processSampler = PerfProcessSampler()
+    private var viaLoad = ViaLoadWatch()
+    private var highCPU: Set<Int32> = []
+
+    @MainActor func viaSample() -> ([PerfProcessUsage], Set<Int32>) {
+        lock.withLock { (state.processUsage, highCPU) }
+    }
+
     private var runaways = PerfRunawayWatch()
     private var system = PerfSystemSampler()
     private var samples = 0
@@ -481,6 +488,9 @@ final class PerfRecorder: @unchecked Sendable {
             DispatchQueue.main.async { handler(found) }
         }
         lock.withLock {
+            if Bundle.main.bundleIdentifier?.hasPrefix("com.leyontech.via") == true {
+                highCPU = viaLoad.sample(processes.usage, at: Date.timeIntervalSinceReferenceDate)
+            }
             state.processUsage = processes.usage
             state.processes = groups
             state.system = sys

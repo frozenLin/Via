@@ -1153,18 +1153,19 @@ final class SidebarTopBarView: NSView {
         observation.track({ apply() }) { [weak self] in self?.sync() }
     }
 
-    private func button(_ key: String, symbol: String, help: String, size: CGFloat, height: CGFloat, iconSize: CGFloat,
+    private func button(_ key: String, symbol: String, image: NSImage? = nil, help: String, size: CGFloat, height: CGFloat, iconSize: CGFloat,
                         weight: NSFont.Weight = .regular, active: Bool?, enabled: Bool = true, animated: Bool = false,
                         history: BackForwardMenu.Direction? = nil, action: @escaping () -> Void) -> SidebarGlyphButton {
         let b = buttons[key] ?? {
-            let b = SidebarGlyphButton(symbol: symbol, size: size, height: height, iconSize: iconSize, weight: weight, help: help, colors: colors, action: action)
+            let b = SidebarGlyphButton(symbol: symbol, image: image, size: size, height: height, iconSize: iconSize, weight: weight, help: help, colors: colors, action: action)
             b.hoverFade = .button
             roundSidebarButton(b.layer)
             buttons[key] = b
             addSubview(b)
             return b
         }()
-        b.setSymbol(symbol, iconSize: iconSize, weight: weight, help: help, animated: animated)
+        if let image { b.setGlyph(image, help: help) }
+        else { b.setSymbol(symbol, iconSize: iconSize, weight: weight, help: help, animated: animated) }
         b.colors = colors
         b.active = active
         b.enabled = enabled
@@ -1568,9 +1569,23 @@ private extension SidebarTopBarView {
     func profileButton(active: Bool) -> SidebarGlyphButton {
         let available = canSwitchViaSpace
         let profile = available ? store.focusedSpace(window: ui.windowID).profileID : nil
-        let label = available ? "切换空间 · " + store.profileName(profile) + "（右键切换 Profile）" : L10n.tr("Manage Spaces")
+        var label = available ? "切换空间 · " + store.profileName(profile) + "（右键切换 Profile）" : L10n.tr("Manage Spaces")
         let symbol = available ? "person.crop.circle.fill" : (ui.isIncognito ? "eye.slash" : "person.fill")
-        let control = button("profiles", symbol: symbol, help: label, size: 26, height: 26,
+        let tint = available ? profileColor(profile).blended(withFraction: colors.isDark ? 0.48 : 0.25,
+                                                            of: colors.isDark ? .white : .black) : nil
+        var photo: NSImage?
+        if available {
+            let name = store.profileDirectoryName(space: store.focusedSpaceID(window: ui.windowID))
+            photo = portrait.image(for: profile, directory: name, ring: tint ?? .labelColor)
+            if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != profile {
+                label = "此页面 · " + store.profileName(store.profileID(item: tab)) + "，新标签 · " + store.profileName(profile)
+            } else if let identity = portrait.identity {
+                label += " · " + identity.label
+            }
+            portrait.observe(ui.isLoading ? nil : actions.portraitPage(), folder: name, current: actions.portraitPage,
+                             refresh: { [weak self] in self?.sync() })
+        }
+        let control = button("profiles", symbol: symbol, image: photo, help: label, size: 26, height: 26,
                              iconSize: available ? 17 : (ui.isIncognito ? 14 : 12), active: active,
                              enabled: available || !ViaBuild.enabled) { [weak self] in
             guard let self else { return }
@@ -1580,25 +1595,8 @@ private extension SidebarTopBarView {
         }
         if ViaBuild.enabled {
             control.exposeAsButton(available ? label : "当前窗口不可切换空间")
-            control.tint = available ? profileColor(profile).blended(withFraction: colors.isDark ? 0.48 : 0.25,
-                                                                     of: colors.isDark ? .white : .black) : nil
+            control.tint = tint
             if available {
-                let name = store.profileDirectoryName(space: store.focusedSpaceID(window: ui.windowID))
-                if let photo = portrait.image(for: profile, directory: name, ring: control.tint ?? .labelColor) {
-                    control.setGlyph(photo, help: label)
-                }
-                if let identity = portrait.identity {
-                    let hint = label + " · " + identity.label
-                    control.setHelp(hint)
-                    control.exposeAsButton(hint)
-                }
-                if let tab = store.selectedTabID(window: ui.windowID), store.profileID(item: tab) != profile {
-                    let hint = "此页面 · " + store.profileName(store.profileID(item: tab)) + "，新标签 · " + store.profileName(profile)
-                    control.exposeAsButton(hint)
-                    control.setHelp(hint)
-                }
-                portrait.observe(ui.isLoading ? nil : actions.portraitPage(), folder: name, current: actions.portraitPage,
-                                 refresh: { [weak self] in self?.sync() })
                 control.secondaryAction = { [weak self] view in
                     self?.viaProfileMenu()?.popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.maxY), in: view)
                 }

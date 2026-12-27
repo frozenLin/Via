@@ -884,15 +884,20 @@ extension MainWindowController {
         return PageElsewhere.blurs(in: windowID, windows: windows, activeWindow: store.activeWindowID)
     }
 
-    /// Runs on every page event (progress, title, favicon). An @Observable property notifies
-    /// on every assignment, equal or not, and every sidebar row reads some of these, so each
-    /// one is assigned only when it changed.
+    /// Via handles title and progress changes separately. For lifecycle and media updates
+    /// collect all windows' shared state in one pass, then publish only changed sets.
     func syncSidebarUI() {
-        let loaded = Set(app.mainWindows.flatMap { $0.browsers.runtimes.keys })
-        let awake = Set(app.mainWindows.flatMap { $0.browsers.runtimes.filter { !$0.value.discarded }.keys })
-        let capturing = Set(app.mainWindows.flatMap { $0.browsers.runtimes.filter { $0.value.browser.isCapturingMedia }.keys })
-        let audible = Set(app.mainWindows.flatMap { $0.browsers.runtimes.filter { $0.value.isAudible }.keys })
-        let soundPlaying = Set(app.mainWindows.flatMap { $0.browsers.runtimes.filter { $0.value.soundPlaying }.keys })
+        var loaded = Set<UUID>(), awake = Set<UUID>(), capturing = Set<UUID>()
+        var audible = Set<UUID>(), soundPlaying = Set<UUID>()
+        for owner in app.mainWindows {
+            for (id, rt) in owner.browsers.runtimes {
+                loaded.insert(id)
+                if !rt.discarded { awake.insert(id) }
+                if rt.browser.isCapturingMedia { capturing.insert(id) }
+                if rt.isAudible { audible.insert(id) }
+                if rt.soundPlaying { soundPlaying.insert(id) }
+            }
+        }
         // Every window lists the same live pages: a page that sleeps, closes or loads here changes the rows of a closed
         // folder in the others too, which ⌘1…⌘9 and Next Tab already follow (store.hasPage, #1031), and a call or a sound
         // that starts or stops here changes the recording dot, the speaker and the notes on its row there. This window
@@ -917,7 +922,7 @@ extension MainWindowController {
         if sidebarUI.pageThemeColor != themeColor { sidebarUI.pageThemeColor = themeColor }
         // A colour read while the page is up (its load ended, a reload) reaches the sidebar too.
         if syncPageTint() { refreshSpaceAppearance(for: focusedSpace) }
-        for (id, rt) in browsers.runtimes where sidebarUI.progress[id] != rt.progress { sidebarUI.progress[id] = rt.progress }
+        for (id, rt) in browsers.runtimes { browserManager(id, progress: rt.progress) }
         // A closed page's progress goes with it.
         if sidebarUI.progress.count > browsers.runtimes.count {
             sidebarUI.progress = sidebarUI.progress.filter { browsers.runtimes[$0.key] != nil }

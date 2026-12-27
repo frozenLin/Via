@@ -971,6 +971,7 @@ public struct AppSettings: Codable, Equatable {
     /// saved (tabSleepEnabled, tabSleep) must not turn this off on update.
     public var tabSleepTimerEnabled: Bool = true
     public var tabSleepAfter: TabSleepThreshold = .fourHours
+    var viaPerformance: ViaPerformancePreferences?
     /// Settings ▸ Memory ▸ "Free memory when the Mac runs short", at "Running low" (GitHub #153): from macOS's first
     /// warning on. Off like Arc.
     public var tabSleepOnMemoryPressure: Bool = false
@@ -1673,8 +1674,9 @@ extension AppSettings {
         keepInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .keepInMenuBar) ?? false
         autoArchiveEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoArchiveEnabled) ?? true
         autoArchiveToast = (try? c.decodeIfPresent(Bool.self, forKey: .autoArchiveToast)) ?? true
-        tabSleepTimerEnabled = try c.decodeIfPresent(Bool.self, forKey: .tabSleepTimerEnabled) ?? true
+        tabSleepTimerEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .tabSleepTimerEnabled)) ?? true
         tabSleepAfter = (try? c.decodeIfPresent(TabSleepThreshold.self, forKey: .tabSleepAfter)) ?? .fourHours
+        viaPerformance = try? c.decodeIfPresent(ViaPerformancePreferences.self, forKey: .viaPerformance)
         tabSleepOnMemoryPressure = try c.decodeIfPresent(Bool.self, forKey: .tabSleepOnMemoryPressure) ?? false
         tabSleepAtCriticalMemory = (try? c.decodeIfPresent(Bool.self, forKey: .tabSleepAtCriticalMemory)) ?? true
         translateWithGoogle = (try? c.decodeIfPresent(Bool.self, forKey: .translateWithGoogle)) ?? false

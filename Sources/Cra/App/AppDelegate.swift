@@ -362,6 +362,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         installCommandFileWatcher()
         handoff.start()
         if !ViaBuild.enabled { MCPServer.shared.start(app: self) }
+        if ViaBuild.enabled {
+            observeChanges(for: self, of: { $0.idlePolicy }) { app, policy in app.updateFreezeVotes(policy) }
+        }
         composition.startPeriodicWork(autoArchived: { [weak self] in self?.noteAutoArchived($0) }) { [weak self] in self?.sleepIdleTabs() }
         composition.sync.keybindingsChanged = { [weak self] in self?.bindings.reloadOverrides() }
         composition.sync.changeOpenEasel = { EaselFiles.changeOpen($0, $1) }
@@ -776,8 +779,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if problems.count > 20 { CraLog.fault("sidebar: \(problems.count - 20) more problems") }
     }
 
-    /// AppComposition.tabFreezeAfter; `cra://debug?freezeTabs=` shortens it for a test.
-    var freezeAfter = AppComposition.tabFreezeAfter
+    /// A scenario can shorten the clock with `cra://debug?freezeTabs=`.
+    var freezeAfter: TimeInterval?
+
+    private var idlePolicy: ViaPerformancePolicy? {
+        guard ViaBuild.enabled, store.settings.tabSleepTimerEnabled else { return nil }
+        return ViaPower.policy(store.settings)
+    }
+
+    /// Reconsider votes on power and mode transitions. Only the scheduled pass can discard a page.
+    private func updateFreezeVotes(_ policy: ViaPerformancePolicy?) {
+        let delay = freezeAfter ?? policy?.freezeAfter ?? AppComposition.tabFreezeAfter
+        for window in mainWindows {
+            guard let manager = window.browsers else { continue }
+            if ViaBuild.enabled {
+                manager.protectedRecentTabs = policy?.protectedRecent ?? TabSleepPolicy.protectedRecentTabs
+                manager.timerPolicy = policy?.timer
+            }
+            manager.freezeIdleTabs(hiddenLongerThan: delay, enabled: !ViaBuild.enabled || policy != nil)
+        }
+    }
     /// cra://debug?agentPage=: the windowless agent page a scenario opened (#982, #983).
     var debugAgentPage: CraBrowser?
 
@@ -817,9 +838,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         var reclaimed = false
         for w in mainWindows where w.browsers.reclaimMemoryNow() { reclaimed = true; break }
         if !reclaimed { _ = MCPServer.shared.reclaimMemoryNow() }
-        for w in mainWindows {
-            w.browsers.freezeIdleTabs(hiddenLongerThan: freezeAfter)
-        }
+        updateFreezeVotes(idlePolicy)
         if let lastPressure, lastPressure != pressure { CraLog.note("memory pressure \(lastPressure.rawValue) → \(pressure.rawValue)") }
         lastPressure = pressure
         sweepForMemoryPressure(pressure)
@@ -936,10 +955,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ChromeKeepActiveSites.apply(store: store)
         // …and the sidebar in its bookmarks, a pinned tab's new page title too.
         bookmarksMirror?.push()
+        let policy = idlePolicy
+        updateFreezeVotes(policy)
         for w in mainWindows {
-            w.browsers.freezeIdleTabs(hiddenLongerThan: freezeAfter)
             w.releaseHiddenFrames(now: composition.clock.now)
-            if settings.tabSleepTimerEnabled { w.browsers.sleepIdleTabs(.timer(settings.tabSleepAfter)) }
+            if settings.tabSleepTimerEnabled { w.browsers.sleepIdleTabs(policy?.timer ?? .timer(settings.tabSleepAfter)) }
             // Pages already slept hold a browser and a window each for the session: past the budget they close (#616).
             w.browsers.closeSleptPages()
         }
@@ -1529,7 +1549,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Help ▸ Troubleshooting ▸ Open Task Manager: Chrome's own, which belongs to the browser, as in Arc. Any open page's
     /// hidden Chrome window can open it, so no tab in front is no reason to refuse (#855, ChromeCommandPages).
-    private func openTaskManager() {
+    func openTaskManager() {
         let elsewhere = mainWindows.filter { $0 !== main }.flatMap { $0.browsers.runtimes.values.map(\.browser) }
             + littleWindows.compactMap(\.browser)
         let pages = ChromeCommandPages.order(front: main.currentBrowser, sameWindow: main.browsers.runtimes.values.map(\.browser),
