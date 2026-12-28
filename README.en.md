@@ -49,7 +49,7 @@ Read Markdown with inline and display math, code and Mermaid diagrams. Open PDFs
 
 ## Choose which links and files open in Via
 
-In the release build, open Settings → General to make Via your default browser. Select HTML, PDF, Markdown, CSV, Office, image or video files separately. macOS may ask you to confirm each change. HTML previews use a static view with scripts, forms and external resources disabled. Source files keep their existing editors.
+In the release build, open Settings → General to make Via your default browser. Select HTML, PDF, Markdown, CSV, Office, image or video files separately. macOS may ask you to confirm each change. Open self-contained HTML with ⌘O or Finder. Inline scripts, diagrams and section links work in an isolated, full-tab preview. External resources are blocked. Files over 2 MiB get a partial static preview. Source files keep their existing editors.
 
 ## Give a local agent a specific job
 

@@ -21,6 +21,9 @@ final class MiaFileView: NSView {
     private var document: MiaDocument?
     private var ros: [[ViaROSInterface.Field]]?
     private var savedScale: CGFloat = 1
+    private var navigationObservers: [NSKeyValueObservation] = []
+    var historyChanged: (() -> Void)?
+    var html: ViaHTMLPreview? { content as? ViaHTMLPreview }
     private(set) var status = "loading" {
         didSet {
             if ProcessInfo.processInfo.environment["CRA_COMMAND_FILE"] != nil { CraLog.note("mia preview " + status) }
@@ -77,7 +80,7 @@ final class MiaFileView: NSView {
     override func layout() {
         super.layout()
         header.frame = NSRect(x:14,y:bounds.height-39,width:max(0,bounds.width-28),height:36)
-        content?.frame = NSRect(x:0,y:0,width:bounds.width,height:max(0,bounds.height-42))
+        content?.frame = header.isHidden ? bounds : NSRect(x:0,y:0,width:bounds.width,height:max(0,bounds.height-42))
     }
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -98,13 +101,47 @@ final class MiaFileView: NSView {
         outline.removeAllItems()
         (content as? QLPreviewView)?.close()
         (content as? AVPlayerView)?.player?.pause()
+        let hadHTML = html != nil
+        navigationObservers.removeAll()
         (content as? WKWebView)?.stopLoading()
         content?.removeFromSuperview()
         content = view
         if let view { addSubview(view) }
+        if let html {
+            navigationObservers = [\ViaHTMLPreview.canGoBack, \ViaHTMLPreview.canGoForward].map { key in
+                html.observe(key, options: [.new]) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.historyChanged?() }
+                }
+            }
+        }
+        if hadHTML { historyChanged?() }
         needsLayout = true
     }
+    #if DEBUG
+    private weak var lastSuspendedView: ViaHTMLPreview?
+    #endif
+    private var readingPosition: Double?
+    func suspendHTML(ifHidden: @escaping () -> Bool) {
+        guard let web = html, !web.isLoading else { return }
+        web.callAsyncJavaScript("return globalThis.viaEdited === true ? null : window.scrollY",
+                                arguments: [:], in: nil, in: .defaultClient) { [weak self, weak web] result in
+            guard let self, let web, web === self.html, let y = try? result.get() as? Double,
+                  y.isFinite, ifHidden() else { return }
+            #if DEBUG
+            self.lastSuspendedView = web
+            #endif
+            self.stop()
+            self.readingPosition = y
+            self.status = "html suspended"
+        }
+    }
+
+    func resumeHTML() {
+        if let readingPosition { load(resumeAt: readingPosition) }
+    }
+
     func stop() {
+        readingPosition = nil
         job?.cancel()
         job = nil
         replace(nil)
@@ -133,12 +170,13 @@ final class MiaFileView: NSView {
     @objc private func jumpToHeading(_ sender: NSMenuItem) {
         (content as? WKWebView)?.evaluateJavaScript("document.querySelectorAll('main :is(h1,h2,h3,h4,h5,h6)')[\(sender.tag)]?.scrollIntoView()")
     }
-    func load(asBytes: Bool = false) {
+    func load(asBytes: Bool = false, resumeAt: Double? = nil) {
         stop()
         status = "loading"
         mode.isHidden = true
         bytes.title = asBytes ? L10n.via("Back", "返回") : "HEX"
         guard let file else { fail(L10n.via("The file is unavailable in this profile. Press ⌘O to select it again.", "引用已失效或不属于当前身份，请重新按 ⌘O 选择。")); return }
+        header.isHidden = !asBytes && MiaDocument.htmlExtensions.contains(file.pathExtension.lowercased())
         detail.toolTip = nil
         detail.stringValue = L10n.via("Reading…", "正在读取…")
         job = Task { [weak self] in
@@ -185,13 +223,20 @@ final class MiaFileView: NSView {
                     self.detail.stringValue = L10n.via("Quick Look", "快速查看")
                     self.status = "quicklook"
                 case .media: try await self.showMedia(file)
+                case .html:
+                    // Full-bleed document. Don't retain the source string after handing it to WebKit.
+                    let web = ViaHTMLPreview(text: result.text, chinese: L10n.language.hasPrefix("zh"),
+                                             interactive: result.canRunHTML, scrollPosition: resumeAt)
+                    self.replace(web)
+                    web.pageZoom = min(5, max(0.25, pow(1.2, self.zoom)))
+                    self.status = "html"
                 default:
                     self.document = result
                     self.ros = sections
                     let scene = result.geometry != nil
                     self.mode.setLabel(scene ? "3D" : Self.preview, forSegment:0)
                     self.mode.setLabel(result.kind == .summary ? L10n.via("Summary", "摘要") : Self.source, forSegment:1)
-                    self.mode.isHidden = !scene && sections == nil && ![.markdown, .html, .sheet].contains(result.kind)
+                    self.mode.isHidden = !scene && sections == nil && ![.markdown, .sheet].contains(result.kind)
                     self.mode.selectedSegment = 0
                     self.render(result,source:false)
                 }
@@ -231,9 +276,6 @@ final class MiaFileView: NSView {
             }
             detail.stringValue = doc.kind == .summary ? L10n.via("Structure summary", "结构摘要") : doc.note
         }
-        if doc.kind == .html {
-            detail.stringValue = source ? doc.note : L10n.via("Static preview · Scripts and external resources disabled · ", "静态预览 · 已停用脚本与外部资源 · ") + doc.note
-        }
         let web = MiaReadOnlyDocument.view(doc, source:source && doc.geometry == nil, file:file, ros:ros) { [weak self] web, rows in
             self?.showOutline(web,rows:rows)
         }
@@ -266,6 +308,23 @@ final class MiaFileView: NSView {
     }
     func inspectForTest() {
         guard ProcessInfo.processInfo.environment["CRA_COMMAND_FILE"] != nil else { return }
+        #if DEBUG
+        if let html {
+            let full = header.isHidden && html.frame == bounds && !bounds.isEmpty
+            let released = lastSuspendedView == nil
+            let state = """
+            const n = selector => document.querySelectorAll(selector).length;
+            return 'ready=' + Number(document.readyState === 'complete') + ' links=' + n('a[href^="#"]') +
+                ' buttons=' + n('button') + ' canvas=' + n('canvas') + ' y=' + Math.round(scrollY) +
+                ' hash=' + Number(!!location.hash);
+            """
+            html.callAsyncJavaScript(state, arguments: [:], in: nil, in: .defaultClient) { result in
+                let summary = (try? result.get() as? String) ?? "pending"
+                CraLog.note("mia verification html full=\(full) released=\(released) " + summary)
+            }
+            return
+        }
+        #endif
         if let web = content as? WKWebView {
             let check = """
             (()=>{const n=s=>document.querySelectorAll(s).length;

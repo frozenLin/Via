@@ -24,7 +24,6 @@ enum MiaReadOnlyDocument {
     static func view(_ doc:MiaDocument, source:Bool, file:URL,
                      ros: [[ViaROSInterface.Field]]?,
                      outline: @escaping (WKWebView, [[String]]) -> Void) -> WKWebView {
-        if !source && doc.kind == .html { return ViaHTMLPreview(text: doc.text, chinese: L10n.language.hasPrefix("zh")) }
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.defaultWebpagePreferences.allowsContentJavaScript = false

@@ -68,7 +68,7 @@ extension MainWindowController {
 }
 
 /// A native document is a real tab, including inside split views. No web page gets its contents or file URL.
-final class MiaFileBrowser: CraBrowser, NativePage {
+final class MiaFileBrowser: CraBrowser, NativePage, LocalHTMLPage {
     private let address: String
     private let page: MiaFileView
     private var closed = false
@@ -95,6 +95,10 @@ final class MiaFileBrowser: CraBrowser, NativePage {
         self.delegate = delegate
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.closed else { return }
+            self.page.historyChanged = { [weak self] in
+                guard let self, !self.closed else { return }
+                self.delegate?.browser(self, didChangeLoading: false, canGoBack: self.canGoBack, canGoForward: self.canGoForward)
+            }
             self.delegate?.browser(self, didChangeURL: self.address)
             self.delegate?.browser(self, didChangeTitle: self.title)
             self.delegate?.browser?(self, didChangeCommittedLoad: true)
@@ -116,8 +120,11 @@ final class MiaFileBrowser: CraBrowser, NativePage {
     override var hostWindow: NSWindow? { nil }
     override var isLoading: Bool { false }
     override var hasCommittedLoad: Bool { true }
-    override var canGoBack: Bool { false }
-    override var canGoForward: Bool { false }
+    override var canGoBack: Bool { MainActor.assumeIsolated { page.html?.canGoBack == true } }
+    override var canGoForward: Bool { MainActor.assumeIsolated { page.html?.canGoForward == true } }
+    @MainActor var hasLiveHTML: Bool { page.html != nil }
+    @MainActor func suspendHTML(ifHidden: @escaping () -> Bool) { page.suspendHTML(ifHidden: ifHidden) }
+    @MainActor func resumeHTML() { page.resumeHTML() }
     override var isCreated: Bool { !closed }
     override var isClosed: Bool { closed }
     override var hasDevTools: Bool { false }
@@ -127,8 +134,8 @@ final class MiaFileBrowser: CraBrowser, NativePage {
     override func reload() { MainActor.assumeIsolated { page.load() } }
     override func reloadIgnoringCache() { reload() }
     override func stopLoading() {}
-    override func goBack() {}
-    override func goForward() {}
+    override func goBack() { MainActor.assumeIsolated { _ = page.html?.goBack() } }
+    override func goForward() { MainActor.assumeIsolated { _ = page.html?.goForward() } }
     override func setFocused(_ focused: Bool) { MainActor.assumeIsolated { if focused { page.focus() } } }
     override func zoomLevel() -> Double { MainActor.assumeIsolated { page.zoom } }
     override func setZoomLevel(_ level: Double) { MainActor.assumeIsolated { page.zoom = level } }
@@ -178,7 +185,7 @@ final class MiaFileBrowser: CraBrowser, NativePage {
                     while (a && (i=s.indexOf(a,i)) >= 0) { n++; i+=a.length }
                     return n;
                     """
-                    web?.callAsyncJavaScript(count, arguments: ["q": text, "cs": matchCase], in: nil, in: .page) { r in
+                    web?.callAsyncJavaScript(count, arguments: ["q": text, "cs": matchCase], in: nil, in: .defaultClient) { r in
                         report(max((try? r.get()) as? Int ?? 1, 1))
                     }
                 }
@@ -190,7 +197,7 @@ final class MiaFileBrowser: CraBrowser, NativePage {
             search = nil
             guard clearSelection else { return }
             (page.content as? PDFView)?.clearSelection()
-            (page.content as? WKWebView)?.evaluateJavaScript("getSelection().removeAllRanges()")
+            (page.content as? WKWebView)?.evaluateJavaScript("getSelection().removeAllRanges()", in: nil, in: .defaultClient, completionHandler: nil)
         }
     }
     override func notifyMoveOrResizeStarted() {}

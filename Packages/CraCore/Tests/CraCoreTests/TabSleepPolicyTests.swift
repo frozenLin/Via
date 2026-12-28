@@ -13,6 +13,15 @@ struct TabSleepPolicyTests {
             + minutes.map { TabSleepPolicy.Page(id: UUID(), hiddenAt: now.addingTimeInterval(-$0 * 60)) }
     }
 
+    @Test func localHTMLExpiresOnlyAfterItsHiddenTimeout() {
+        var tabs = pages(hiddenMinutesAgo: [61, 61, 59])
+        tabs[1].isLocalHTML = true
+        tabs[3].isLocalHTML = true
+        let policy = TabSleepPolicy(hiddenFor: 3600)
+        #expect(policy.candidates(tabs, visible: [visible], now: now) == [tabs[1].id])
+        #expect(policy.candidates(tabs, visible: [visible, tabs[1].id], now: now).isEmpty)
+    }
+
     /// A settings file without the keys: 4 hours, the 10 tabs used last kept, and tabs sleep for memory only once macOS
     /// calls the shortage critical (Victor approved that change to Arc's "never", 22 Dec 2026).
     @Test(.bug("https://github.com/crabrowser/cra/issues/153"), .bug("https://github.com/crabrowser/cra/issues/136")) func defaultsAreArcs() throws {
