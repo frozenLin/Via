@@ -29,6 +29,14 @@ CSV 根据首行未加引号的分隔符自动识别逗号、分号、制表符�
 
 在顶部输入文字可以筛选包含该文字的行。连续点击列标题依次切换升序、降序、原始顺序。数值列按数值排序，空值排在末尾。点“还原”可同时清除筛选和排序。以上操作只影响当前视图，不改动原文件。预览最多显示 3,000 行（含表头）、每行 512 列、总计 30,000 个单元格，受 2 MiB 文本读取上限约束。
 
+## HTML
+
+用 ⌘O 或访达打开 .html、.htm、.shtml 或 .shtm。页面占满标签页的内容区，支持内联样式、脚本、按钮、滑块、SVG、Canvas 和页内目录。可用 Via 的后退、前进按钮返回刚才阅读的章节。文件超过 2 MiB 时，静态视图只显示前 2 MiB 中可安全显示的内容，不执行截断的脚本。
+
+预览使用独立、非持久的 WebKit 视图。页面没有本地目录权限、网页账号或原生消息接口。脚本、样式和图片等依赖应嵌入文件，不加载相邻文件或远程资源。外部跳转、表单提交、弹窗和文件选择均禁用。需要访问服务器的应用请在开发环境中运行。
+
+后台标签沿用 Via 的标签休眠设置。默认均衡模式下，连续隐藏约一小时的 HTML 页面会释放 WebView。显示中的页面和编辑过文字的表单会保留。返回时从磁盘重新载入并尝试恢复纵向阅读位置，动画进度、脚本变量和页内导航历史会重置。
+
 ## Markdown
 
 公式支持 `$…$`、`\(…\)`、`$$…$$`、`\[…\]`、常见独立公式环境和 `math`、`latex`、`tex` 围栏。行内代码、普通代码围栏和转义的美元符号保持原样。表格含竖线时请写成 `\vert`。公式在 [KaTeX](https://katex.org/docs/supported.html) 支持的范围内排版，单式最多 8,192 个字符，并限制全页输入、宏展开和输出。无法解析的公式保留原文。
@@ -58,6 +66,10 @@ NODE_PATH="$work/node_modules" node Tests/ViaMarkdownTests.js
 NODE_PATH="$work/node_modules" node Tests/ViaMathTests.js
 # 使用已签名的独立 ViaTest 实测打包后的 WebKit 预览
 python3 -IBu scripts/via-markdown-tests.py
+swiftc -swift-version 5 -parse-as-library Sources/Cra/UI/Files/ViaHTMLPreview.swift \
+    Tests/ViaHTMLPreviewTests.swift -o "$work/html"
+"$work/html"
+python3 -IBu scripts/via-html-tests.py
 ```
 
 独立测试覆盖 9 组几何格式、截断和异常输入、路径边界、频率估计、ELF 大小端、ROS 接口分段及回退、表格引号与边界、排序筛选、中文锚点、重复标题、提示块、代码折叠和外链过滤。生成的室内扫描读取了 15,503 个点，巡检小车读取了 208 个顶点和 376 个三角形。

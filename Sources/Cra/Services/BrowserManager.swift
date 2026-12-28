@@ -325,6 +325,14 @@ private struct PermissionRequest {
     let completion: (Bool) -> Void
 }
 
+/// Native HTML has no DevTools session. Its renderer can be released independently of its tab.
+@MainActor
+protocol LocalHTMLPage: AnyObject {
+    var hasLiveHTML: Bool { get }
+    func suspendHTML(ifHidden: @escaping () -> Bool)
+    func resumeHTML()
+}
+
 /// Creates, shows, hides and tears down pages (the engine's and WebKit's) inside a container view.
 @MainActor
 final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKitPageDelegate {
@@ -1349,6 +1357,20 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
             let b = rt.browser
             let url = b.currentURL
             let navigationRevision = rt.navigationRevision
+            if let local = b as? LocalHTMLPage {
+                // Don't let a busy or edited preview take the same limited slot on every pass.
+                rt.sleepProbeAfter = now.addingTimeInterval(Self.refusalBackoff)
+                local.suspendHTML { [weak self, weak rt] in
+                    guard let self, let rt, self.stillSleepable(id, rt, url, navigationRevision, cutoff) else { return false }
+                    rt.discarded = true
+                    rt.snapshotWork?.cancel()
+                    rt.snapshot = nil
+                    Perf.count(.tabSlept, policy.reason.rawValue)
+                    self.delegate?.browserManagerDidUpdate(id)
+                    return true
+                }
+                continue
+            }
             // Cra's isolated world sees typed text and media; the page's own onbeforeunload is only
             // visible from the page's world, so that's asked second.
             b.evaluate(inIsolatedWorld: PageScript.world, params: Self.sleepProbe, completion: Self.replyOnMain { [weak self, weak rt] result, _ in
@@ -1470,6 +1492,7 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
     private func wake(_ id: UUID, _ rt: TabRuntime) {
         guard rt.discarded else { return }
         rt.discarded = false
+        if let local = rt.browser as? LocalHTMLPage { local.resumeHTML(); return }
         if sleptTabs.remove(id) != nil { Perf.begin(.tabWake, id.uuidString) }
         log(id, "loads its discarded page again")
         rt.browser.sendDevToolsMethod("Cra.load", params: "{}") { _, _ in }
@@ -1592,8 +1615,13 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
 
     private var sleepPages: [TabSleepPolicy.Page] {
         // A discarded page has given its memory back, like a closed one: it holds no recent slot.
-        runtimes.values.filter { !$0.discarded }.map {
-            TabSleepPolicy.Page(id: $0.tabID, hiddenAt: $0.hiddenAt, audibleAt: $0.audibleAt, keptActive: keptActive($0))
+        runtimes.values.compactMap { rt in
+            guard !rt.discarded else { return nil }
+            let local = rt.browser as? LocalHTMLPage
+            if let local, !local.hasLiveHTML { return nil }
+            var page = TabSleepPolicy.Page(id: rt.tabID, hiddenAt: rt.hiddenAt, audibleAt: rt.audibleAt, keptActive: keptActive(rt))
+            page.isLocalHTML = local != nil
+            return page
         }
     }
 

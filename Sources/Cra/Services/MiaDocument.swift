@@ -8,6 +8,7 @@ struct MiaDocument {
     let text: String
     let language: String
     let note: String
+    private(set) var canRunHTML = false
     var geometry: ViaGeometry?
 
     init(_ kind: Kind, _ text: String = "", language: String = "", note: String = "") {
@@ -17,6 +18,7 @@ struct MiaDocument {
         self.note = note
     }
 
+    static let htmlExtensions: Set<String> = ["html", "htm", "shtml", "shtm"]
     static let markdown = Set(["md", "mdown", "mkd", "markdown", "mdx", "mdwn", "rmd", "qmd"])
     static let office = Set("doc docx docm dot dotx ppt pptx pptm pps ppsx xls xlsx xlsm xlsb xlt xltx odt ods odp pages key numbers rtf rtfd epub ai psd sketch usdz dng heic".split(separator: " ").map(String.init))
     static let media = Set("mkv webm ogv ogg wav flac mp4 m4v mpg mpeg mov avi mts ts m2ts m4a mp3 opus aac caf aiff wmv wma flv vob 3gp".split(separator: " ").map(String.init))
@@ -50,7 +52,9 @@ struct MiaDocument {
         defer { try? file.close() }
         let limit = asBytes ? 8192 : 2 * 1024 * 1024
         let data = try file.read(upToCount: limit) ?? Data()
-        let length = attrs.fileSize ?? data.count
+        let html = !asBytes && htmlExtensions.contains(ext)
+        // The URL can cache an earlier size across reloads. Check EOF on the file we actually read.
+        let length = html ? Int(clamping: try file.seekToEnd()) : attrs.fileSize ?? data.count
         let size = Int64(length).formatted(.byteCount(style: .file).locale(Locale(identifier: uiLanguage)))
         if data.isEmpty { return Self(.code, "", note: zh ? "空文件" : "Empty file") }
         if !asBytes {
@@ -65,8 +69,10 @@ struct MiaDocument {
             }
             if let text {
                 let note = length > limit ? (zh ? "只显示前 2 MiB，共 \(size)" : "First 2 MiB of \(size)") : size
-                if ["html", "htm", "shtml", "shtm"].contains(ext) {
-                    return Self(.html, text, language: "html", note: note)
+                if html {
+                    var doc = Self(.html, text, language: "html", note: note)
+                    doc.canRunHTML = data.count == length
+                    return doc
                 }
                 let lang = aliases[ext] ?? (url.lastPathComponent == "CMakeLists.txt" ? "cmake" : ext)
                 let kind: Kind = markdown.contains(ext) ? .markdown : ["csv","tsv","psv"].contains(ext) ? .sheet : .code

@@ -171,6 +171,8 @@ public struct TabSleepPolicy: Equatable, Sendable {
         public var hiddenAt: Date?
         public var audibleAt: Date?
         public var keptActive: Bool
+        /// An offline preview still expires when there are too few tabs to fill the recent list.
+        public var isLocalHTML = false
 
         public init(id: UUID, hiddenAt: Date?, audibleAt: Date? = nil, keptActive: Bool = false) {
             self.id = id
@@ -185,7 +187,7 @@ public struct TabSleepPolicy: Equatable, Sendable {
     /// tab sleep sooner (#458).
     public static func recentlyShown(_ pages: [Page], visible: [UUID], count: Int) -> Set<UUID> {
         let kept = Set(pages.filter(\.keptActive).map(\.id))
-        let hidden = pages.compactMap { p in p.keptActive ? nil : p.hiddenAt.map { (p.id, $0) } }.sorted { $0.1 > $1.1 }.map(\.0)
+        let hidden = pages.compactMap { p in p.keptActive || p.isLocalHTML ? nil : p.hiddenAt.map { (p.id, $0) } }.sorted { $0.1 > $1.1 }.map(\.0)
         return Set((visible.filter { !kept.contains($0) } + hidden).prefix(count))
     }
 

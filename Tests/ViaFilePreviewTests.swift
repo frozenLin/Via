@@ -85,19 +85,33 @@ enum ViaFilePreviewTests {
             precondition(doc.kind == .sheet && doc.text == "a,b\n1,2" && doc.language == ext)
         }
         print("PASS local delimited table routing and UTF-8 BOM")
-        for ext in ["html", "HTM"] {
+        for ext in ["html", "HTM", "shtml", "shtm"] {
             let file = input.appendingPathComponent("report." + ext)
             let markup = "<h1>本地报告</h1>"
             try Data(markup.utf8).write(to: file)
             let page = try MiaDocument.inspect(file)
-            precondition(page.kind == .html && page.language == "html" && page.text == markup)
+            precondition(page.kind == .html && page.language == "html" && page.text == markup && page.canRunHTML)
             let hex = try MiaDocument.inspect(file, asBytes: true)
-            precondition(hex.kind == .bytes)
+            precondition(hex.kind == .bytes && !hex.canRunHTML)
             try Data([0, 1, 2]).write(to: file)
             let binary = try MiaDocument.inspect(file)
-            precondition(binary.kind == .bytes)
+            precondition(binary.kind == .bytes && !binary.canRunHTML)
         }
-        print("PASS HTML and HTM preview, source text, binary and HEX routing")
+        let limit = 2 * 1024 * 1024
+        let html = input.appendingPathComponent("boundary.html")
+        for count in [0, limit - 1, limit, limit + 1] {
+            try Data(repeating: 65, count: count).write(to: html)
+            let doc = try MiaDocument.inspect(html)
+            precondition(doc.canRunHTML == (count > 0 && count <= limit))
+            precondition(doc.text.utf8.count == min(count, limit))
+            if count > limit { precondition(doc.kind == .html && doc.note.contains("2 MiB")) }
+        }
+        let plain = input.appendingPathComponent("example.txt")
+        try Data("<script>1</script>".utf8).write(to: plain)
+        let code = try MiaDocument.inspect(plain)
+        precondition(code.kind == .code && !code.canRunHTML)
+        precondition(!MiaDocument(.html, "<script>1</script>").canRunHTML)
+        print("PASS complete HTML only, 2 MiB boundary, empty, binary, HEX and plain text")
         let outside = dir.appendingPathComponent("secret.md")
         let inside = input.appendingPathComponent("本地 笔记.md")
         try Data().write(to:outside)
