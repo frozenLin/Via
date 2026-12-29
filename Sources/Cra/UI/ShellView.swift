@@ -43,7 +43,8 @@ final class ShellView: NSView {
     /// System Settings ▸ Accessibility ▸ Display ▸ Reduce transparency (or Increase contrast):
     /// AppKit's materials, and Arc's sidebar, go opaque. The backdrop layer path follows (GitHub #156).
     private var reduceTransparency = ReduceTransparency.shared.isOn
-    var usesBackdropLayer: Bool { (solidBackdrop || vibrantLight || vibrantDark) && backdropLayer != nil }
+    private var canDrawShade: Bool { ViaBuild.enabled || backdropLayer != nil }
+    private var usesBackdropLayer: Bool { (solidBackdrop || vibrantLight || vibrantDark) && canDrawShade }
     /// Lifts the dark blur toward Arc's mid-grey base before the gradient goes on.
     let vibrancyLift = NSView()
     let backgroundHost: NSView
@@ -404,9 +405,17 @@ final class ShellView: NSView {
     }
 
     private func resolvedBackdrop(for palette: SpacePalette? = nil) -> SidebarBackdrop {
-        let t = CraTuning.shared
         let light = palette?.lightMaterial ?? solidLightMaterial
-        if palette?.glass ?? glass {
+        let isGlass = palette?.glass ?? glass
+        let shade = materialBackdrop(for: palette, light: light, glass: isGlass)
+        guard ViaBuild.enabled else { return shade }
+        let pale = light || (!isGlass && (palette.map { !$0.isDark } ?? vibrantLight))
+        return shade.opaque(light: pale, glass: isGlass)
+    }
+
+    private func materialBackdrop(for palette: SpacePalette?, light: Bool, glass: Bool) -> SidebarBackdrop {
+        let t = CraTuning.shared
+        if glass {
             // An inactive window goes flat under the glass too (#2132).
             return SidebarGlass.backdrop(dark: !light, active: windowActive || t.forceActiveBlur, fullscreen: windowFullscreen,
                                          reduceTransparency: reduceTransparency, tintAvailable: desktopTintLayer != nil)
@@ -418,8 +427,9 @@ final class ShellView: NSView {
             let active = windowActive || t.forceActiveBlur
             if !active { return .init(source: .none, dim: 1, liftTop: 0.936, liftBottom: 0.936) }
             if reduceTransparency { return .init(source: .none, dim: 1, liftTop: 0.337, liftBottom: 0.337) }
-            let source: SidebarBackdrop.Source = windowFullscreen && desktopTintLayer != nil ? .desktopTint : .blur
-            return .init(source: source, dim: 0.804, liftTop: 0.287, liftBottom: 0.287)
+            var shade = SidebarBackdrop.darkVibrant
+            if windowFullscreen && desktopTintLayer != nil { shade.source = .desktopTint }
+            return shade
         }
         return SidebarBackdrop.resolve(
             solid: palette?.solid ?? solidBackdrop, active: windowActive, fullscreen: windowFullscreen,
@@ -445,8 +455,10 @@ final class ShellView: NSView {
     /// behind it. Runs once the backdrop is drawn: an inactive or Reduce transparency window draws a flat fill, and a
     /// full-screen one has nothing behind it.
     private func refreshSpaceWindowBackground() {
-        let swiping = swipedBackdrop != nil
-        let opaque = WindowOpacity.opaque(backdrop: drawnBackdrop, swiping: swiping,
+        // Via interpolates two opaque shades, even mid-swipe. The floating panel
+        // draws its own page material independently of the window backing.
+        let swiping = !ViaBuild.enabled && swipedBackdrop != nil
+        let opaque = ViaBuild.enabled || WindowOpacity.opaque(backdrop: drawnBackdrop, swiping: swiping,
                                           hasSolidBackground: spaceWindowBackground != nil, fullScreen: windowFullscreen)
         // The flat fill is the black dim under the lift, so without a theme colour the window is backed in black.
         let color = swiping ? nil : spaceWindowBackground ?? (opaque ? .black : nil)
@@ -471,7 +483,7 @@ final class ShellView: NSView {
         backdropSettle?.cancel()
         backdropSettle = nil
         swipedBackdrop = nil
-        guard backdropLayer != nil else { return }
+        guard canDrawShade else { return }
         // On lift, the focus already points at the winning Space, but the store's window
         // refresh is queued. Retiring the swipe layer with the old theme here briefly made
         // an opaque window (and dropped the capture) even when landing on a material Space.
@@ -586,8 +598,8 @@ final class ShellView: NSView {
         } else {
             drawnBackdrop = nil
             backdropHost.isHidden = true
-            vibrancyLift.isHidden = false
-            vibrancy.isHidden = !(vibrantLight || vibrantDark)
+            vibrancyLift.isHidden = ViaBuild.enabled
+            vibrancy.isHidden = ViaBuild.enabled || !(vibrantLight || vibrantDark)
         }
         refreshSpaceWindowBackground()
         vibrancy.material = vibrantDark ? .underWindowBackground : t.material
@@ -631,7 +643,7 @@ final class ShellView: NSView {
         // The window server only keeps a behind-window capture live for a layer that is
         // window-server aware in AppKit's capture group (NSVisualEffectView's own settings);
         // without them the blur showed only while the window was redrawing (GitHub #37).
-        if let b = ShellView.makeBehindWindowCapture() {
+        if !ViaBuild.enabled, let b = ShellView.makeBehindWindowCapture() {
             // The captures sit in a container, which comes and goes as the capture did: one capture over the whole
             // window, or one per strip the page cards leave uncovered (#1402).
             let host = CALayer()
@@ -651,7 +663,7 @@ final class ShellView: NSView {
         backdropHost.layer?.addSublayer(liftLayer)
         backdropHost.isHidden = true
         addSubview(backdropHost)
-        Self.logBackdropPath(layer: backdropLayer != nil)
+        if !ViaBuild.enabled { Self.logBackdropPath(layer: backdropLayer != nil) }
         NotificationCenter.default.addObserver(
             self, selector: #selector(accessibilityDisplayOptionsChanged), name: ReduceTransparency.changed, object: nil)
         vibrancyLift.wantsLayer = true

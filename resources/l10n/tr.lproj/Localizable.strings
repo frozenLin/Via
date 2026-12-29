@@ -765,7 +765,7 @@
 "Only this space’s tabs" = "Yalnızca bu alanın sekmeleri";
 "The toolbar shows the whole address, not only the site." = "Araç çubuğu yalnızca siteyi değil, adresin tamamını gösterir.";
 "When the space’s name shows above your tabs." = "Alanın adının sekmelerinizin üstünde ne zaman görüneceği.";
-"The sidebar and window turn to glass." = "Kenar çubuğu ve pencere cama dönüşür.";
+"Soften the window tint. Only the floating sidebar shows the page beneath it." = "Pencere rengini yumuşatır. Yalnızca kayan kenar çubuğu altındaki sayfayı gösterir.";
 "Tinted or Clear glass on Favorites, the address field and the player; Tinted also on the open tab. macOS 26+." = "Favorilerde, adres alanında ve oynatıcıda Renkli veya Şeffaf cam; Renkli, açık sekmede de. macOS 26+.";
 "Glass only on the selected Favorite or tab." = "Cam yalnızca seçili favoride veya sekmede.";
 "The selected Favorite gets the tab’s neutral fill." = "Seçili favori, sekmenin nötr dolgusunu alır.";

@@ -2400,7 +2400,7 @@
 "Only this space’s tabs" = "僅限此空間的分頁";
 "The toolbar shows the whole address, not only the site." = "工具列會顯示完整網址，而非只有網域名稱。";
 "When the space’s name shows above your tabs." = "決定何時在分頁上方顯示空間名稱。";
-"The sidebar and window turn to glass." = "側邊欄與視窗改採玻璃材質呈現。";
+"Soften the window tint. Only the floating sidebar shows the page beneath it." = "柔化視窗底色。只有浮動側邊欄會透出下方的網頁。";
 "Tinted or Clear glass on Favorites, the address field and the player; Tinted also on the open tab. macOS 26+." = "在最愛、網址列與播放器上套用著色或透明玻璃效果；著色模式也會套用至開啟的分頁。需 macOS 26 以上版本。";
 "Glass only on the selected Favorite or tab." = "僅在選取的最愛或分頁上套用玻璃效果。";
 "The selected Favorite gets the tab’s neutral fill." = "選取的最愛會改用分頁的中性填色。";

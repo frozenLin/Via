@@ -2426,7 +2426,7 @@
 "Only this space’s tabs" = "仅此空间的标签页";
 "The toolbar shows the whole address, not only the site." = "工具栏显示完整地址，包括域名之后的部分。";
 "When the space’s name shows above your tabs." = "选择何时在标签页上方显示空间名称。";
-"The sidebar and window turn to glass." = "为侧边栏和窗口应用玻璃效果。";
+"Soften the window tint. Only the floating sidebar shows the page beneath it." = "柔化窗口底色。只有浮动侧边栏会透出下方的网页。";
 "Tinted or Clear glass on Favorites, the address field and the player; Tinted also on the open tab. macOS 26+." = "为收藏、地址栏和播放器应用着色或透明玻璃效果。选择着色时，当前标签页也会应用此效果。需要 macOS 26 或更高版本。";
 "Glass only on the selected Favorite or tab." = "仅对选中的收藏或标签页使用玻璃效果。";
 "The selected Favorite gets the tab’s neutral fill." = "选中的收藏使用与标签页相同的中性填充色。";

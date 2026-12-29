@@ -78,6 +78,21 @@ public struct SidebarBackdrop: Equatable, Sendable {
     /// same through a Space swipe, where the app is inactive until it lands).
     public static let solidReduced = SidebarBackdrop(source: .none, dim: 1, liftTop: 0.63, liftBottom: 0.63)
 
+    /// The material under imported dark gradients, shared by the preview and window.
+    public static let darkVibrant = SidebarBackdrop(source: .blur, dim: 0.804, liftTop: 0.287, liftBottom: 0.287)
+
+    /// Composite the material over the preview's neutral ground. Keep the original
+    /// theme, texture and swipe layers above it, without sampling another window.
+    public func opaque(light: Bool, glass: Bool) -> Self {
+        if source == .none && dim == 1 { return self }
+        func white(_ lift: Double) -> Double {
+            if glass { return SidebarGlass.ground(dark: !light) }
+            if light { return 0.75 }
+            return lift + (1 - lift) * (1 - dim) * 0.18
+        }
+        return Self(source: .none, dim: 1, liftTop: white(liftTop), liftBottom: white(liftBottom))
+    }
+
     public static func resolve(
         solid: Bool, active: Bool, fullscreen: Bool, reduceTransparency: Bool,
         tintAvailable: Bool, vibrant: Vibrant, lightMaterial: Bool = false, darkGradient: Bool = false,

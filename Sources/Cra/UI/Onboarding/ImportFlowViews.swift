@@ -332,7 +332,8 @@ private struct SpacesStep: View {
                             }
                             .frame(width: 24)
                             let caption = model.arcSpaceDetails.indices.contains(i) ? model.arcSpaceDetails[i] : L10n.plural("%lld tabs", sp.itemCount)
-                            RowTitle(title: sp.title, caption: model.usesLoginChoices && !model.viaDia ? sp.profile?.name ?? sp.historySource : caption, c: c)
+                            let showProfile = model.usesLoginChoices && !model.viaDia && sp.loginSource.name != sp.title
+                            RowTitle(title: sp.title, caption: showProfile ? sp.loginSource.name : caption, c: c)
                         }
                     }
                     if !model.usesLoginChoices, let plan = selection ?? plan, !plan.favorites.isEmpty || offersArchive || !plan.settings.isEmpty || model.offersHistory {

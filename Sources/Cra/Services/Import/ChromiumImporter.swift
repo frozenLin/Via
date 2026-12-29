@@ -26,7 +26,7 @@ enum ChromiumImporter {
         var out = dirs.compactMap { d -> ChromiumProfile? in
             let dir = userData.appendingPathComponent(d, isDirectory: true)
             guard hasData(dir) else { return nil }
-            return ChromiumProfile(id: d, name: names[d] ?? (d == "Default" ? "Default" : d), dir: dir)
+            return ChromiumProfile(id: d, name: names[d] ?? fallbackName(for: d), dir: dir)
         }
         if out.isEmpty && hasData(userData) { out = [ChromiumProfile(id: "Default", name: "Default", dir: userData)] }
         return out
@@ -37,12 +37,19 @@ enum ChromiumImporter {
         name == "Default" || name.hasPrefix("Profile ") || name.hasPrefix("space-") || name.hasPrefix("Crest-")
     }
 
+    /// Keep ordinary labels while hiding opaque folder IDs when Local State has no name.
+    static func fallbackName(for folder: String) -> String {
+        if folder == "Default" { return ProfileNames.defaultName }
+        if folder.hasPrefix("Profile "), UInt(folder.dropFirst("Profile ".count)) != nil { return folder }
+        return "Profile"
+    }
+
     /// Local State's profile.info_cache: the name the browser shows for each profile folder.
     static func profileNames(userData: URL) -> [String: String] {
         guard let data = BrowserImportPolicy.read(userData.appendingPathComponent("Local State")),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let cache = (root["profile"] as? [String: Any])?["info_cache"] as? [String: Any] else { return [:] }
-        return cache.compactMapValues { ($0 as? [String: Any])?["name"] as? String }
+        return cache.compactMapValues { (($0 as? [String: Any])?["name"] as? String).flatMap(ProfileNames.cleaned) }
     }
 
     /// Any file a profile keeps. Chrome signed in to a Google account holds its bookmarks in
@@ -61,9 +68,7 @@ enum ChromiumImporter {
         guard !profiles.isEmpty else { throw ImportError.notFound(browser) }
         var plan = ImportPlan(source: browser)
         for p in profiles {
-            let title = profiles.count == 1 ? browser : "\(browser) · \(p.name)"
-            var space = ImportedSpace(title: title, emoji: "🌐", theme: nil)
-            space.historyFolder = p.id
+            var space = ImportedSpace(title: p.name, emoji: "🌐", theme: nil, historyFolder: p.id, historyProfileName: p.name)
             var skipped: [ImportSkip] = []
             let bm = bookmarks(profile: p.dir, skip: { skipped.append($0) })
             space.pinned = bm.bar + (bm.other.isEmpty ? [] : [ImportedItem(customTitle: "Other Bookmarks", pageTitle: "Other Bookmarks", url: nil, isFolder: true, children: bm.other)])

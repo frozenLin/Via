@@ -1637,7 +1637,7 @@
 "Enable Boosts on websites you visit" = "Включить Boosts на посещаемых сайтах";
 "The toolbar shows the whole address, not only the site." = "На панели инструментов виден весь адрес, включая путь к странице.";
 "When the space’s name shows above your tabs." = "Когда показывать название пространства над вкладками.";
-"The sidebar and window turn to glass." = "Боковая панель и окно становятся полупрозрачными.";
+"Soften the window tint. Only the floating sidebar shows the page beneath it." = "Смягчает оттенок окна. Страница просвечивает только под плавающей боковой панелью.";
 "Tinted or Clear glass on Favorites, the address field and the player; Tinted also on the open tab. macOS 26+." = "Прозрачное или тонированное стекло для избранного, адресной строки и проигрывателя. Тонировка видна и на открытой вкладке. Нужна macOS 26 или новее.";
 "Glass only on the selected Favorite or tab." = "Эффект стекла виден только на выбранной вкладке или значке в избранном.";
 "The selected Favorite gets the tab’s neutral fill." = "У выбранного значка в избранном такой же нейтральный фон, как у вкладки.";

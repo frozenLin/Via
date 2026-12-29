@@ -10,6 +10,10 @@ enum FirefoxImporter {
     /// The default profile from profiles.ini: the [Install…] section's Default,
     /// else the [Profile…] marked Default=1, else the first.
     static func defaultProfile(root: URL) -> URL? {
+        selectedProfile(root: root)?.url
+    }
+
+    private static func selectedProfile(root: URL) -> (url: URL, name: String?)? {
         guard let ini = try? String(contentsOf: root.appendingPathComponent("profiles.ini"), encoding: .utf8) else { return nil }
         var sections: [(name: String, values: [String: String])] = []
         for raw in ini.split(whereSeparator: \.isNewline) {
@@ -19,24 +23,31 @@ enum FirefoxImporter {
                 sections[sections.count - 1].values[String(line[..<eq])] = String(line[line.index(after: eq)...])
             }
         }
-        func resolve(_ path: String, relative: Bool) -> URL? {
-            let u = relative ? root.appendingPathComponent(path, isDirectory: true) : URL(fileURLWithPath: path, isDirectory: true)
-            return FileManager.default.fileExists(atPath: u.appendingPathComponent("places.sqlite").path) ? u : nil
+        func folder(_ path: String, relative: Bool) -> URL {
+            let url = relative ? root.appendingPathComponent(path, isDirectory: true) : URL(fileURLWithPath: path, isDirectory: true)
+            return url.standardizedFileURL
         }
-        if let install = sections.first(where: { $0.name.hasPrefix("Install") }), let p = install.values["Default"],
-           let u = resolve(p, relative: !p.hasPrefix("/")) { return u }
+        func available(_ url: URL) -> Bool {
+            FileManager.default.fileExists(atPath: url.appendingPathComponent("places.sqlite").path)
+        }
         let profiles = sections.filter { $0.name.hasPrefix("Profile") }
             .sorted { ($0.values["Default"] == "1") && !($1.values["Default"] == "1") }
-        for s in profiles {
-            if let p = s.values["Path"], let u = resolve(p, relative: s.values["IsRelative"] != "0") { return u }
+            .compactMap { section -> (url: URL, name: String?)? in
+                guard let path = section.values["Path"] else { return nil }
+                return (folder(path, relative: section.values["IsRelative"] != "0"), section.values["Name"])
+            }
+        if let path = sections.first(where: { $0.name.hasPrefix("Install") })?.values["Default"] {
+            let url = folder(path, relative: !path.hasPrefix("/"))
+            if available(url) { return (url, profiles.first { $0.url == url }?.name) }
         }
-        return nil
+        return profiles.first { available($0.url) }
     }
 
     static func plan(browser: String, root: URL) throws -> ImportPlan {
-        guard let profile = defaultProfile(root: root) else { throw ImportError.notFound(browser) }
+        guard let (profile, name) = selectedProfile(root: root) else { throw ImportError.notFound(browser) }
         var plan = ImportPlan(source: browser)
-        var space = ImportedSpace(title: browser, emoji: "🦊", theme: nil)
+        let title = name.flatMap(ProfileNames.cleaned) ?? ProfileNames.defaultName
+        var space = ImportedSpace(title: title, emoji: "🦊", theme: nil, historyProfileName: title)
         var skipped: [ImportSkip] = []
         if let db = SQLiteSnapshot(copying: profile.appendingPathComponent("places.sqlite")) {
             space.pinned = bookmarks(db, skip: { skipped.append($0) })
