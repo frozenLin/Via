@@ -416,7 +416,7 @@ extension ImportFlowModel {
                 let favorites = ImportPlan(source: p.source, spaces: [sp]).report(includeArchive: false)[.favorites].copied
                 let count = sp.arcID.flatMap { archived[$0] } ?? 0
                 return [L10n.plural("%lld tabs", sp.itemCount), L10n.plural("%lld favorites", favorites),
-                        L10n.via("\(count) archived", "\(count) 归档"), sp.profile?.name ?? L10n.tr("Default")].joined(separator: " · ")
+                        L10n.via("\(count) archived", "\(count) 归档"), sp.sourceProfileName ?? L10n.tr("Default")].joined(separator: " · ")
             }
         }
         plan = p
@@ -492,7 +492,7 @@ extension ImportFlowModel {
     func profileNames(of e: ImportableExtension) -> [String]? {
         guard let plan else { return nil }
         if viaArc {
-            return Set(plan.spaces.filter { e.sourceProfiles.contains($0.historySource) }.map { $0.profile?.name ?? L10n.tr("Default") }).sorted()
+            return Set(plan.spaces.filter { e.sourceProfiles.contains($0.historySource) }.map { $0.sourceProfileName ?? L10n.tr("Default") }).sorted()
         }
         var map = ImportProfileMap()
         var names = ["Default": store.profileName(nil)]

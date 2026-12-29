@@ -61,9 +61,15 @@ struct ImportedSpace {
     /// The source profile folder the space's tabs come from, when `profile` doesn't say (Chrome's and
     /// Dia's spaces land on Default whatever their profile): its History's typed addresses come along (#809).
     var historyFolder: String? = nil
+    /// Preserve a source label without changing which imports land on Default.
+    var historyProfileName: String? = nil
 
     /// The source profile folder whose History holds what was typed in this space.
     var historySource: String { historyFolder ?? profile?.folder ?? "Default" }
+    var sourceProfileName: String? { profile?.name ?? historyProfileName }
+    var loginSource: ImportedProfile {
+        ImportedProfile(folder: historySource, name: sourceProfileName ?? ChromiumImporter.fallbackName(for: historySource))
+    }
 }
 
 /// A source profile whose typed addresses an import brings (#809), and the Cra profile they go on (nil: Default).
@@ -461,7 +467,10 @@ enum ArcImporter {
             }
             sp.favorites = own?.items ?? (via ? [] : allFavorites)
             sp.skipped = own.map { favoritesSkipped[$0.id] ?? [] } ?? (via ? [] : favoritesSkipped.keys.sorted().flatMap { favoritesSkipped[$0] ?? [] })
-            sp.profile = ImportProfileMap.arcProfileFolder(space["profile"]).map { ImportedProfile(folder: $0, name: profileNames[$0] ?? $0) }
+            sp.profile = ImportProfileMap.arcProfileFolder(space["profile"]).map {
+                ImportedProfile(folder: $0, name: profileNames[$0] ?? ChromiumImporter.fallbackName(for: $0))
+            }
+            if sp.profile == nil { sp.historyProfileName = profileNames["Default"] }
             if let p = pinnedID, let c = items[p] { sp.pinned = (c["childrenIds"] as? [String] ?? []).compactMap(convert) }
             if let t = todayID, let c = items[t] { sp.today = (c["childrenIds"] as? [String] ?? []).compactMap(convert) }
             sp.skipped += refused
@@ -1052,8 +1061,7 @@ extension SidebarStore {
                 switch target {
                 case .existing(let id): profileID = id
                 case .fresh, .google:
-                    let name = plan.source + " · " + (sp.profile?.name ?? sp.title)
-                    let id = result.freshProfiles[sp.historySource] ?? createProfile(name: name).id
+                    let id = result.freshProfiles[sp.historySource] ?? createProfile(name: sp.loginSource.name).id
                     result.freshProfiles[sp.historySource] = id
                     profileID = id
                 }

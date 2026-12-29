@@ -71,7 +71,7 @@ struct DesignSidebarPage: View {
                 SettingsCardDivider()
                 // Ideas #366, not in Arc: the space's colours thin over a glass (SidebarGlass).
                 SettingsSwitchRow("Translucent sidebar",
-                                  detail: "The sidebar and window turn to glass.",
+                                  detail: "Soften the window tint. Only the floating sidebar shows the page beneath it.",
                                   isOn: $store.settings.translucentSidebar) { SettingsArt.translucentSidebar }
                 SettingsCardDivider()
                 // Clear is not in Arc: Tinted is the glass as it shipped, Clear is quieter (ClearGlass).

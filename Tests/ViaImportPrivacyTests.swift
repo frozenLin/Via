@@ -55,14 +55,10 @@ enum ViaImportPrivacyTests {
         try fm.createSymbolicLink(at: history, withDestinationURL: cookies)
         precondition(SQLiteSnapshot(copying: history) == nil)
         try fm.removeItem(at: history)
-        var db: OpaquePointer?
-        precondition(sqlite3_open(history.path, &db) == SQLITE_OK)
-        let query = """
+        database(history, """
             CREATE TABLE urls (url TEXT, title TEXT, typed_count INTEGER, visit_count INTEGER, last_visit_time INTEGER, hidden INTEGER);
             INSERT INTO urls VALUES ('https://example.test/', 'Example', 3, 5, 13300000000000000, 0);
-            """
-        precondition(sqlite3_exec(db, query, nil, nil, nil) == SQLITE_OK)
-        sqlite3_close(db)
+            """)
         let rows = source.kind.history(dataDir: folder, folder: "Default")
         precondition(rows.typed.first?.url == "https://example.test/")
         try fm.createSymbolicLink(at: profile.appendingPathComponent("History-wal"), withDestinationURL: cookies)
@@ -87,6 +83,82 @@ enum ViaImportPrivacyTests {
         precondition(!fm.fileExists(atPath: folder.appendingPathComponent("imported-browsers.json").path))
         print("PASS no credential staging, replay, cookie repair or native host registration")
         try checkDia(in: folder)
+        try checkSourceNames(in: folder)
+    }
+
+    private static func database(_ file: URL, _ sql: String) {
+        var db: OpaquePointer?
+        precondition(sqlite3_open(file.path, &db) == SQLITE_OK)
+        precondition(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(db)
+    }
+
+    @MainActor private static func checkSourceNames(in root: URL) throws {
+        let fm = FileManager.default
+        let state = Data(#"{"profile":{"info_cache":{"Default":{"name":"Dia · Work"},"Profile 1":{"name":"Dia · Work"}}}}"#.utf8)
+        try state.write(to: root.appendingPathComponent("Local State"))
+        let single = try ChromiumImporter.plan(browser: "Chrome", userData: root)
+        precondition(single.spaces.map(\.title) == ["Dia · Work"] && single.loginSources.first?.name == "Dia · Work")
+        let second = root.appendingPathComponent("Profile 1")
+        try fm.createDirectory(at: second, withIntermediateDirectories: false)
+        try fm.copyItem(at: root.appendingPathComponent("Default/Bookmarks"), to: second.appendingPathComponent("Bookmarks"))
+        let chrome = try ChromiumImporter.plan(browser: "Chrome", userData: root)
+        precondition(chrome.spaces.map(\.title) == ["Dia · Work", "Dia · Work"] && chrome.spaces.allSatisfy { $0.profile == nil })
+
+        let arc = root.deletingLastPathComponent().appendingPathComponent("Arc/User Data", isDirectory: true)
+        try fm.createDirectory(at: arc, withIntermediateDirectories: true)
+        precondition(DataFolderPath.resolved(ArcImporter.userData).path == arc.path)
+        try state.write(to: arc.appendingPathComponent("Local State"))
+        let sidebar = """
+        {"sidebar":{"containers":[{"spaces":[
+          "one",{"title":"Notes","profile":{"default":true}},
+          "two",{"title":"Notes","profile":{"custom":{"_0":{"directoryBasename":"Profile 1"}}}}
+        ]}]}}
+        """
+        let notes = try ArcImporter.plan(sidebar: Data(sidebar.utf8))
+        let store = SidebarStore()
+        var ids = Set<UUID>()
+        for source in [chrome, notes] {
+            precondition(source.loginSources.map(\.name) == ["Dia · Work", "Dia · Work"])
+            let plan = source.forLogins(["Default": .fresh, "Profile 1": .fresh])
+            let imported = store.apply(plan, includeArchive: false, includeSettings: false)
+            precondition(!imported.failed && imported.spaceIDs.count == 2 && imported.freshProfiles.count == 2)
+            let title = source.spaces[0].title
+            precondition(imported.spaceIDs.compactMap { store.space($0)?.title } == [title, title + " 2"])
+            for id in imported.freshProfiles.values {
+                precondition(store.profileName(id) == "Dia · Work" && ids.insert(id).inserted)
+            }
+            if source.source == "Arc" {
+                let profile = imported.freshProfiles["Default"]!
+                store.renameProfile(profile, to: "Renamed")
+                let retry = source.forLogins(imported.freshProfiles.mapValues { .existing($0) })
+                let again = store.apply(retry, includeArchive: false, includeSettings: false)
+                precondition(again.spaceIDs == imported.spaceIDs && store.profileName(profile) == "Renamed")
+            }
+        }
+        print("PASS Chromium and Arc source names, literal brand text, distinct identities and renamed retry")
+
+        let ini = """
+        [Install123]
+        Default=\(second.path)
+        [Profile0]
+        Default=1
+        Name=Other
+        Path=Default
+        [Profile1]
+        Name=Personal
+        Path=Profile 1
+        """
+        try Data(ini.utf8).write(to: root.appendingPathComponent("profiles.ini"))
+        database(second.appendingPathComponent("places.sqlite"), """
+            CREATE TABLE moz_places (id INTEGER, url TEXT, title TEXT);
+            CREATE TABLE moz_bookmarks (id INTEGER, type INTEGER, parent INTEGER, title TEXT, guid TEXT, dateAdded INTEGER, fk INTEGER, position INTEGER);
+            INSERT INTO moz_places VALUES (1, 'https://example.test/', 'Example');
+            INSERT INTO moz_bookmarks VALUES (1, 2, 0, '', 'toolbar_____', 0, 0, 0), (2, 1, 1, '', '', 0, 1, 0);
+            """)
+        let firefox = try FirefoxImporter.plan(browser: "Firefox", root: root)
+        precondition(firefox.spaces.map(\.title) == ["Personal"] && firefox.loginSources.first?.name == "Personal")
+        print("PASS Firefox selected profile name")
     }
 
     private static func checkImportMessages() {
@@ -153,6 +225,8 @@ enum ViaImportPrivacyTests {
         precondition(store.spaceOrder == prior + first.spaceIDs + second.spaceIDs)
         let ids = first.spaceIDs + second.spaceIDs
         precondition(Set(ids.compactMap { store.space($0)?.profileID }).count == 4)
+        precondition(ids.compactMap { store.space($0)?.title } == ["Research", "Research 2", "Research 3", "Research 4"])
+        precondition(ids.allSatisfy { store.profileName(store.space($0)?.profileID) == "Research" })
         let original = store.space(first.spaceIDs[0])!
         let groups = store.children(of: original.pinnedContainerID)
         precondition(groups.map(\.title) == ["Group", "Group"] && groups[1].children.isEmpty)
@@ -160,9 +234,11 @@ enum ViaImportPrivacyTests {
         for id in second.spaceIDs { store.deleteSpace(id) }
         precondition(store.spaceOrder == prior + first.spaceIDs)
         let keys = plan.spaces.map(\.historySource)
+        store.renameProfile(original.profileID, to: "Existing")
         let shared = append(plan.forLogins([keys[0]: .existing(original.profileID), keys[1]: .fresh]))
         precondition(!shared.failed && store.tabs(under: original.favoritesContainerID).count == 2)
         let copy = store.space(shared.spaceIDs[0])!
+        precondition(copy.profileID == original.profileID && store.profileName(copy.profileID) == "Existing")
         let favorites = store.children(of: copy.pinnedContainerID).first
         precondition(favorites?.title == "Favorites" && favorites?.children.count == 2)
         let order = store.spaceOrder

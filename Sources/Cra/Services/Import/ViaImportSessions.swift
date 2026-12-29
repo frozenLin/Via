@@ -18,7 +18,7 @@ extension ImportPlan {
         var seen = Set<String>()
         return spaces.compactMap { space in
             guard seen.insert(space.historySource).inserted else { return nil }
-            return ImportedProfile(folder: space.historySource, name: space.profile?.name ?? space.historySource)
+            return space.loginSource
         }
     }
 

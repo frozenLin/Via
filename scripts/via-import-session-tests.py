@@ -23,6 +23,11 @@ def seed_accounts(browser):
         (browser.data / f"ViaGoogle-{owner}.json").write_text(json.dumps(dict(label=label)))
 
 
+def check_profile_names(doc, spaces, expected):
+    names = {p["id"]: p["name"] for p in doc["profiles"]}
+    assert [names[s["profileID"]] for s in spaces] == expected
+
+
 def check(root, http, first, second):
     def verify(app, stage):
         app.page(http.url + "start?session=" + stage)
@@ -50,6 +55,9 @@ def check(root, http, first, second):
         fixture["state"](app, http, "google.owner", "b")
     with AfterImport(root) as app:
         review(app, "google-restart")
+        doc = json.loads((app.data / "sidebar.json").read_bytes())
+        by_id = {s["id"]: s for s in doc["spaces"]}
+        check_profile_names(doc, [by_id[i] for i in doc["spaceOrder"][-3:]], ["Same"] * 3)
         app.page(http.url + "start?google-restart")
         fixture["state"](app, http, "google.independent_after_restart")
     print("PASS import login mapping, conflict rejection, separate sessions and restart")
@@ -96,6 +104,7 @@ def check_dia(root):
         new = [by_id[i] for i in doc["spaceOrder"][len(before):]]
         assert [s["title"] for s in new] == ["One", "Two", "One 2", "Two 2"]
         assert len({s["profileID"] for s in new}) == 4
+        check_profile_names(doc, new, ["One", "Two"] * 2)
     print("PASS Dia invalid file retry, full append twice and restart")
 
 

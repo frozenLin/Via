@@ -4,6 +4,34 @@ import Testing
 
 /// The sidebar's backdrop layer through activation, fullscreen and Reduce Transparency (GitHub #156).
 struct SidebarBackdropTests {
+    @Test
+    func opaqueGroundReplacesDesktopAndBlurButKeepsFlatShades() {
+        for source in [SidebarBackdrop.Source.blur, .desktopTint] {
+            var shade = SidebarBackdrop.darkVibrant
+            shade.source = source
+            let ground = shade.opaque(light: false, glass: false)
+            #expect(ground.source == .none && ground.dim == 1)
+            #expect(abs(ground.liftTop - 0.31215) < 0.0001)
+            #expect(ground.liftBottom == ground.liftTop)
+            #expect(ground.opaque(light: true, glass: true) == ground)
+            #expect(shade.opaque(light: true, glass: false).liftTop == 0.75)
+        }
+        for shade in [SidebarBackdrop.solidInactive, .solidReduced, SidebarGlass.darkReduced, SidebarGlass.lightReduced] {
+            #expect(shade.opaque(light: true, glass: true) == shade)
+        }
+    }
+
+    @Test
+    func opaqueGlassMatchesTheThemePreview() {
+        for dark in [true, false] {
+            let glass = dark ? SidebarGlass.dark : SidebarGlass.light
+            let shade = glass.opaque(light: !dark, glass: true)
+            #expect(shade.source == .none && shade.dim == 1)
+            #expect(shade.liftTop == SidebarGlass.ground(dark: dark))
+            #expect(shade.liftTop == shade.liftBottom)
+        }
+    }
+
     @Test(.bug("https://github.com/crabrowser/cra/issues/1404"))
     func floatingCoverIsOpaqueUnlessGlassIsEnabled() {
         let regular = SidebarBackdrop.floatingCover(dark: true, glass: false, reduced: false, lift: 0.15)

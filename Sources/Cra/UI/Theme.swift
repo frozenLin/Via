@@ -421,21 +421,12 @@ struct SpaceBackground: View {
     /// Approximate the material over a neutral dark surface when previewing a
     /// Space without letting the outgoing page tint the floating sidebar.
     static func opaquePreview(_ palette: SpacePalette) -> [NSColor] {
-        let ground: Double
-        if palette.glass {
-            ground = SidebarGlass.ground(dark: !palette.lightMaterial)
-        } else if palette.lightMaterial || !palette.isDark {
-            ground = 0.75
-        } else if palette.solid {
-            let shade = palette.darkGradient ? SidebarBackdrop.solidActiveDarkGradient
-                : palette.macOSDark && palette.oneColour ? .solidActiveDarkOneColour : .solidActive
-            let neutral = 0.18
-            ground = shade.liftTop + (1 - shade.liftTop) * (1 - shade.dim) * neutral
-        } else {
-            // The dark floating material's measured black offset plus its
-            // remaining live contribution over the same neutral reference.
-            ground = 0.287 + (1 - 0.287) * (1 - 0.804) * 0.18
-        }
+        let shade: SidebarBackdrop = palette.solid
+            ? (palette.darkGradient ? .solidActiveDarkGradient
+                : palette.macOSDark && palette.oneColour ? .solidActiveDarkOneColour : .solidActive)
+            : .darkVibrant
+        let light = palette.lightMaterial || (!palette.glass && !palette.isDark)
+        let ground = shade.opaque(light: light, glass: palette.glass).liftTop
         return samples(palette).map { tint in
             let a = tint.alphaComponent
             func composite(_ component: Double) -> Double { a * component + (1 - a) * ground }
