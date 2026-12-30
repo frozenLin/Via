@@ -3,8 +3,8 @@ import CraCore
 import Foundation
 
 /// Keeps the sidebar in every Chromium profile's bookmarks (SidebarBookmarks in CraCore; @rei_notion on X, 18 Dec 2026),
-/// so chrome://bookmarks lists the spaces' folders and pinned tabs and its Export writes them. Default and every tab
-/// container's folder (#1535: Default's tabs in a cookie jar of their own) get Default's spaces, a profile its own.
+/// so chrome://bookmarks lists the spaces' folders and pinned tabs and its Export writes them. Containers receive
+/// the bookmarks of their owning profile.
 /// Sent once Chromium is ready, a second after the sidebar changes, and on each minute's pass (a page's new title
 /// changes a pinned tab without telling the store's listeners); a profile is sent only a tree it doesn't have yet.
 @MainActor
@@ -50,14 +50,11 @@ final class SidebarBookmarksMirror {
         let key = store.documentKey
         guard key != lastKey else { return }
         lastKey = key
-        let containers = store.containerFolders.map { AppPaths.chromiumCache.appendingPathComponent($0, isDirectory: true).path }
         for tree in SidebarBookmarks.trees(store.document) {
-            let paths: [String?]
-            if let id = tree.profileID {
-                guard let path = store.profilePath(profile: id) else { continue }
-                paths = [path]
-            } else {
-                paths = [nil] + containers
+            let profile = store.profilePath(profile: tree.profileID)
+            guard tree.profileID == nil || profile != nil else { continue }
+            let paths: [String?] = [profile] + tree.containerFolders.map {
+                AppPaths.chromiumCache.appendingPathComponent($0, isDirectory: true).path
             }
             for path in paths where sent[path ?? ""] != tree.folders {
                 sent[path ?? ""] = tree.folders

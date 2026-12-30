@@ -267,7 +267,7 @@ final class PaneToolbarView: NSView {
             let address = ToolbarAddressText.make(url: t.url, host: m.host, showsFullURL: store.settings.toolbarShowsFullURL)
             (m.lead, m.host, m.path) = (address.lead, address.host, address.path)
             // Native pages show the document title once, without their internal identifier.
-            if Easel.id(fromURL: t.url) != nil || t.url.hasPrefix("mia-preview://") {
+            if Easel.id(fromURL: t.url) != nil || t.url.hasPrefix(TabData.localPreviewPrefix) {
                 m.lead = ""
                 m.host = item.displayTitle
                 m.path = ""
@@ -1505,7 +1505,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
     override func isAccessibilityElement() -> Bool { field == nil }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityLabel() -> String? {
-        if url.hasPrefix("mia-preview://") { return label.stringValue }
+        if url.hasPrefix(TabData.localPreviewPrefix) { return label.stringValue }
         return url.isEmpty ? L10n.tr("Address") : L10n.tr("Address, \(url)")
     }
     override func accessibilityPerformPress() -> Bool {
@@ -1594,7 +1594,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
         field?.textColor = fg
         refreshFill()
         // Arc's developer bar shows no tooltip with the URL it already shows (#1731).
-        tip.text = (developer && !DeveloperBarAddress.showsURLTooltip) || url.hasPrefix("mia-preview://") ? "" : url
+        tip.text = (developer && !DeveloperBarAddress.showsURLTooltip) || url.hasPrefix(TabData.localPreviewPrefix) ? "" : url
         if developer {
             // Arc: a lock over https, its red crossed-out lock over http off this Mac, an "i" for this Mac's own
             // addresses and anything else (#944, #1731), 14 pt.

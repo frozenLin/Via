@@ -79,6 +79,54 @@ struct SidebarBookmarksTests {
         }
     }
 
+    @Test func retainedTabsStayOutOfTheOtherProfilesBookmarks() {
+        let s = sidebar()
+        var doc = s.doc
+        for i in doc.items.indices {
+            let item = doc.items[i]
+            guard var tab = item.tab else { continue }
+            let owner: UUID?
+            let space: Space
+            switch tab.url {
+            case "https://mail.example.com/", "https://example.com/left":
+                space = s.work
+                owner = s.profile
+            case "https://photos.example.com/":
+                space = s.personal
+                owner = nil
+            case "https://docs.example.com/":
+                space = s.home // stale binding from another space
+                owner = s.profile
+            default: continue
+            }
+            tab.retainedProfile = .init(tab: item.id, space: space.id, profile: owner)
+            doc.items[i].data = .tab(tab)
+        }
+        let rows = SidebarBookmarks.trees(doc).flatMap { outline($0.folders) }.joined()
+        #expect(!rows.contains("mail.example.com"))
+        #expect(!rows.contains("example.com/left"))
+        #expect(!rows.contains("photos.example.com"))
+        #expect(rows.contains("example.com/right"))
+        #expect(rows.contains("docs.example.com"))
+    }
+
+    @Test func containersReceiveOnlyTheirOwnProfilesBookmarks() throws {
+        let s = sidebar()
+        var doc = s.doc
+        let a = TabContainer(name: "Same", color: .blue)
+        let b = TabContainer(name: "Same", color: .blue, profileID: s.profile)
+        doc.tabContainers = [a, b]
+        let i = try #require(doc.items.firstIndex { $0.id == s.ids["docs"] })
+        var tab = try #require(doc.items[i].tab)
+        tab.containerID = b.id
+        doc.items[i].data = .tab(tab)
+        let trees = SidebarBookmarks.trees(doc)
+        #expect(trees.map(\.containerFolders) == [[a.directoryName], [b.directoryName]])
+        #expect(!outline(trees[0].folders).joined().contains("docs.example.com"))
+        doc.tabContainers = [a, b, b]
+        #expect(SidebarBookmarks.trees(doc)[1].containerFolders.isEmpty)
+    }
+
     @Test func eachSpaceIsAFolderOfItsFavoritesAndPinnedTabs() {
         let s = sidebar()
         let trees = SidebarBookmarks.trees(s.doc)

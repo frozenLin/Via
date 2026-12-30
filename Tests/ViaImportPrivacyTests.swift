@@ -84,6 +84,67 @@ enum ViaImportPrivacyTests {
         print("PASS no credential staging, replay, cookie repair or native host registration")
         try checkDia(in: folder)
         try checkSourceNames(in: folder)
+        checkProfileOwnership()
+    }
+
+    @MainActor private static func checkProfileOwnership() {
+        let store = SidebarStore()
+        let old = store.createProfile(name: "Work").id
+        let other = store.createProfile(name: "Home").id
+        let first = store.createSpace(title: "First")
+        let second = store.createSpace(title: "Second", focus: false)
+        store.setProfile(old, forSpace: first.id)
+        store.setProfile(other, forSpace: second.id)
+        let original = store.createTab(url: "https://example.test/", in: first.id)
+        let file = store.createTab(url: TabData.localPreviewPrefix + UUID().uuidString, in: first.id, select: false)
+        let container = store.addContainer(name: "Isolated", color: .blue, profileID: old)
+        store.archiveLittleWindowPage(url: "https://example.test/little", title: "Window", profile: old, containerID: container.id)
+        let entry = store.archive[0]
+        precondition(entry.item.tab?.containerID == container.id && !store.canOpenArchiveURL(entry, in: first.id))
+        let restored = store.restoreArchived(entry.id, select: false)
+        precondition(restored?.tab?.containerID == container.id)
+        let isolated = store.createTab(url: "https://example.test/container", in: first.id, select: false, container: container.id)
+        store.hasPage = { $0 == original.id }
+        store.setProfile(other, forSpace: first.id)
+        precondition(store.profileID(item: file.id) == old && store.profileID(item: original.id) == old)
+        precondition(store.profilePath(item: isolated.id) == store.containerPath(container))
+        precondition(store.profileID(item: isolated.id) == old && store.hasRetainedTabs(old))
+        let fresh = store.createTab(url: "https://example.test/fresh", in: first.id)
+        precondition(store.profileID(item: fresh.id) == other)
+        store.moveItem(original.id, to: first.todayContainerID, index: 0)
+        precondition(store.profileID(item: original.id) == old)
+        let split = store.createSplit(with: [original.id, file.id])!
+        store.moveItem(split.id, to: second.todayContainerID, index: 0)
+        store.moveItem(split.id, to: first.todayContainerID, index: 0)
+        precondition(split.children.allSatisfy { store.profileID(item: $0) == other && store.item($0)?.tab?.retainedProfile == nil })
+        store.deleteProfile(old)
+        precondition(store.profile(old) != nil && store.hasRetainedTabs(old))
+        store.keepContainerTabs(inSpace: first.id)
+        precondition(store.profileID(item: isolated.id) == other && !store.hasRetainedTabs(old))
+
+        let home = store.createSpace(title: "Default")
+        let starter = store.addContainer(name: "Default container", color: .red)
+        let tab = store.createTab(url: "https://example.test/default", in: home.id, container: starter.id)
+        store.setProfile(other, forSpace: home.id)
+        precondition(store.profileID(item: tab.id) == nil && store.container(ofItem: tab.id)?.id == starter.id)
+
+        store.setFavoritesShared(true)
+        let third = store.createSpace(title: "Favorites")
+        store.setProfile(old, forSpace: third.id)
+        let favorite = store.createTab(url: "https://example.test/star", in: third.id)
+        store.addToFavorites(favorite.id)
+        store.setProfile(other, forSpace: third.id)
+        precondition(store.hasRetainedTabs(old) && store.profileID(item: favorite.id) == old)
+        store.selectTab(nil)
+        precondition(!store.hasRetainedTabs(old))
+
+        let privateWindow = store.addIncognitoWindow(frame: nil, profileID: other)
+        let secret = store.createTab(url: "https://example.test/private", in: privateWindow.focusedSpaceID,
+                                     parent: first.todayContainerID, window: privateWindow.id)
+        precondition(store.createSplit(with: [fresh.id, secret.id]) == nil)
+        store.addToSplit(split.id, tabID: secret.id, at: nil)
+        precondition(store.isIncognito(item: secret.id) && !store.document.items.contains { $0.id == secret.id })
+        print("PASS profile ownership across file grants, containers, moves, splits and private windows")
     }
 
     private static func database(_ file: URL, _ sql: String) {

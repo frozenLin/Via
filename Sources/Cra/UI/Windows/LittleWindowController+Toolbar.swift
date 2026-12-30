@@ -483,6 +483,7 @@ extension LittleWindowController {
             store.selectTab(id)
             app.main.showWindow(nil)
         case .archived(let id):
+            guard !isIncognito, commandBar.engine.canPickArchive(id, on: state.profileID) else { return }
             app.useNormalWindow()
             store.restoreArchived(id)
             app.main.showWindow(nil)

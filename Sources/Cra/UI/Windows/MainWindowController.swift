@@ -1044,8 +1044,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         sidebarActions.shareCra = { [weak self] in self?.showShareCra() }
         // Library ▸ Archived Tabs' row: its page over the Library, the tab still archived, as in Arc (#2320).
         sidebarActions.previewArchived = { [weak self] archived in
-            guard let self else { return }
-            if let url = archived.previewURL { self.app.openPeek(url: url, over: self, fromLibrary: true) } else { self.sidebarActions.restoreArchived(archived.id) }
+            guard let self, let entry = self.store.archive.first(where: { $0.id == archived.id }) else { return }
+            guard let url = entry.previewURL else { return self.sidebarActions.restoreArchived(entry.id) }
+            guard self.store.canOpenArchiveURL(entry, in: self.focusedSpaceID) else {
+                self.showToast(L10n.via("Preview requires the original Profile. Use Restore instead.", "预览需要原 Profile，请使用还原。"))
+                return
+            }
+            self.app.openPeek(url: url, over: self, fromLibrary: true)
         }
         // Library ▸ Archived Tabs' Restore (the row's arrow and its menu): Arc 1.176 leaves the Library up, and its toast says
         // where the tab went and shows it when clicked.
@@ -1053,11 +1058,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             guard let self else { return }
             // Air Traffic Control names the place first, as in Arc (#2320).
             var routed: UUID?
-            if let url = self.store.archive.first(where: { $0.id == id })?.previewURL {
+            if let entry = self.store.archive.first(where: { $0.id == id }), let url = entry.previewURL {
                 switch self.store.settings.destination(forRestoredURL: url) {
                 case .space(let space)?: routed = space
                 case .littleWindow(let space)?:
-                    self.app.openLittleWindow(url: url, space: self.app.openableSpace(space))
+                    let target = self.app.openableSpace(space)
+                    guard self.store.canOpenArchiveURL(entry, in: target) else { break }
+                    self.app.openLittleWindow(url: url, space: target)
                     return self.store.removeFromArchive(id)
                 case .mostRecentSpace?, nil: break
                 }
@@ -1732,18 +1739,23 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
     private var reportFromCra = false
 
     func browserManager(download: CraDownloadInfo) {
+        receiveDownload(download, from: browsers.downloadSourceBrowser)
+    }
+
+    func receiveDownload(_ download: CraDownloadInfo, from sourceBrowser: CraBrowser?) {
         guard !isTornDown else { return }
         if Self.debugFinishLate > 0, download.state == .complete, !reportFromCra {
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.debugFinishLate) { [weak self] in
                 guard let self else { return }
                 self.reportFromCra = true
-                self.browserManager(download: download)
+                self.receiveDownload(download, from: sourceBrowser)
                 self.reportFromCra = false
             }
             return
         }
         let sourceTab = browsers.downloadSourceTab
-        let sourceBrowser = sourceTab.flatMap { browsers.runtime(for: $0)?.browser }
+        let known = DownloadHistory.shared.live.first { $0.id == download.identifier }
+        let privateDownload = isIncognito || sourceBrowser?.isIncognito == true || known?.incognito == true
         if download.state == .removed {
             // Chrome dropped it from its own list: an extension took it over (Free Download Manager cancels and erases
             // each download it takes) or chrome://downloads removed it. Its row goes, and so does the bin over the
@@ -1767,7 +1779,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             TidyDownloadsService.shared.noteSource(download.identifier, window: windowID, tabID: tab, tab: t,
                 referrer: t.referrerID.flatMap { store.item($0)?.tab })
         }
-        let known = DownloadHistory.shared.live.first { $0.id == download.identifier }
+        // A panel, a Peek or a delayed completion can report after the window
+        // changed profiles. Prefer the first report, then the originating page.
+        let profile = known?.profile ?? sourceBrowser.map { page in
+            guard let path = page.profilePath else { return "Default" }
+            if let container = store.tabContainers.first(where: { store.containerPath($0) == path }) {
+                return store.profile(container.profileID)?.directoryName ?? "Default"
+            }
+            return URL(fileURLWithPath: path).lastPathComponent
+        } ?? profileDirectoryName
         let inserted = !downloadWatchdog.ids.contains(download.identifier)
         if download.state == .inProgress, inserted || (known?.path.isEmpty != false && !download.fullPath.isEmpty) {
             // Each step once, for a diagnostics report (#491). Ids and sizes only, never the file.
@@ -1783,7 +1803,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         let asks = sourceBrowser.map { DownloadDestinations.location(profileID: DownloadDestinations.profileID(
             profilePath: $0.isIncognito ? nil : $0.profilePath)).asksWhereToSave(saveAs: saveAs) } ?? saveAs
         let placed = DownloadBin.flies(asksWhereToSave: asks, hasFileName: !download.fullPath.isEmpty)
-        if placed, flownDownloads.insert(download.identifier).inserted {
+        if placed, privateDownload == isIncognito, flownDownloads.insert(download.identifier).inserted {
             showDownloadInSidebar(download, name: name)
         }
         if !isIncognito, let sourceTab, let sourceBrowser, !sourceBrowser.isIncognito, !sourceBrowser.isAgent, !sourceBrowser.isClosed {
@@ -1805,15 +1825,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             DownloadHistory.shared.report(id: download.identifier, name: name, path: download.fullPath, received: download.receivedBytes,
                                           total: download.totalBytes, percent: download.percent, complete: download.state == .complete,
                                           cancelled: download.state == .cancelled, failed: download.state == .interrupted,
-                                          paused: download.paused, incognito: isIncognito, url: download.url)
+                                          paused: download.paused, incognito: privateDownload, url: download.url, profile: profile)
         }
         updateRecentDownload(download)
         if download.state == .cancelled || download.state == .interrupted || (download.state == .complete && download.fullPath.isEmpty) {
             TidyDownloadsService.shared.cancel(download.identifier, window: windowID)
         }
         if download.state == .complete, !download.fullPath.isEmpty, finishedDownloads.insert(download.identifier).inserted {
-            DownloadHistory.shared.add(path: download.fullPath, profile: browsers.downloadSourceTab.map(store.profileDirectoryName(item:)) ?? profileDirectoryName,
-                                       incognito: isIncognito)
+            DownloadHistory.shared.add(path: download.fullPath, profile: profile, incognito: privateDownload)
             // The address's scheme only, never the file: scenarios wait for this line.
             CraLog.note("Download finished from a \(URL(string: download.url)?.scheme ?? "unknown"): address")
             let id = download.identifier

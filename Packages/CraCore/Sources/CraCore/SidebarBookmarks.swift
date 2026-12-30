@@ -37,6 +37,7 @@ public enum SidebarBookmarks {
     /// One Chromium profile's share of the sidebar: nil is Default.
     public struct Tree: Equatable {
         public var profileID: UUID?
+        public var containerFolders: [String]
         public var folders: [Node]
     }
 
@@ -48,32 +49,39 @@ public enum SidebarBookmarks {
     public static func trees(_ doc: SidebarDocument) -> [Tree] {
         let items = Dictionary(doc.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let shared = Set((doc.profileFavorites ?? []).map(\.containerID))
+        let containers = Dictionary(grouping: doc.tabContainers ?? [], by: \.id).compactMapValues { $0.count == 1 ? $0.first : nil }
         let byID = Dictionary(doc.spaces.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let spaces = doc.spaceOrder.compactMap { byID[$0] }.filter { space in
             space.standaloneWindowID == nil && space.theme != .incognito && items[space.pinnedContainerID] != nil
         }
 
-        func nodes(under id: UUID) -> [Node] {
+        func nodes(under id: UUID, in space: Space) -> [Node] {
             (items[id]?.children ?? []).flatMap { child -> [Node] in
                 guard let item = items[child] else { return [] }
                 if let tab = item.tab {
                     guard !item.isEmptyTab else { return [] }
+                    // chrome.bookmarks is visible to extensions of the receiving profile.
+                    if let container = tab.containerID {
+                        guard let owner = containers[container], owner.profileID == space.profileID else { return [] }
+                    } else if let kept = tab.retainedProfile, kept.tab == child, kept.space == space.id,
+                              kept.profile != space.profileID { return [] }
                     let url = tab.savedURL.isEmpty ? tab.url : tab.savedURL
                     guard let scheme = URL(string: url)?.scheme?.lowercased(), schemes.contains(scheme) else { return [] }
                     return [Node(key: item.id.uuidString, title: item.displayTitle, url: url, created: item.createdAt)]
                 }
-                if item.isSplit { return nodes(under: item.id) }
+                if item.isSplit { return nodes(under: item.id, in: space) }
                 if item.isFolder {
-                    return [Node(key: item.id.uuidString, title: item.displayTitle, children: nodes(under: item.id),
+                    return [Node(key: item.id.uuidString, title: item.displayTitle, children: nodes(under: item.id, in: space),
                                  created: item.createdAt)]
                 }
                 return []
             }
         }
-        func favorites(_ container: UUID, created: Date) -> Node? {
-            let list = nodes(under: container)
+        func favorites(in space: Space) -> Node? {
+            let container = space.favoritesContainerID
+            let list = nodes(under: container, in: space)
             guard !list.isEmpty else { return nil }
-            return Node(key: "favorites:\(container.uuidString)", title: "Favorites", children: list, created: created)
+            return Node(key: "favorites:\(container.uuidString)", title: "Favorites", children: list, created: space.createdAt)
         }
 
         let profiles: [UUID?] = [nil] + (doc.profiles ?? []).map(\.id)
@@ -82,16 +90,17 @@ public enum SidebarBookmarks {
             var folders: [Node] = []
             var listed = Set<UUID>()
             for space in mine where shared.contains(space.favoritesContainerID) && listed.insert(space.favoritesContainerID).inserted {
-                if let f = favorites(space.favoritesContainerID, created: space.createdAt) { folders.append(f) }
+                if let f = favorites(in: space) { folders.append(f) }
             }
             for space in mine {
                 var children: [Node] = []
                 if !shared.contains(space.favoritesContainerID),
-                   let f = favorites(space.favoritesContainerID, created: space.createdAt) { children.append(f) }
-                children += nodes(under: space.pinnedContainerID)
+                   let f = favorites(in: space) { children.append(f) }
+                children += nodes(under: space.pinnedContainerID, in: space)
                 folders.append(Node(key: space.id.uuidString, title: space.labeled, children: children, created: space.createdAt))
             }
-            return Tree(profileID: profile, folders: folders)
+            let destinations = containers.values.filter { $0.profileID == profile }.map(\.directoryName).sorted()
+            return Tree(profileID: profile, containerFolders: destinations, folders: folders)
         }
     }
 

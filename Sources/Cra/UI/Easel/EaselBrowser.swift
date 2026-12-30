@@ -7,30 +7,25 @@ import Observation
 /// `containerView`, so the tab, split view, the sidebar row and closing work as for any page. The
 /// tab's address is `easel://<id>`; the easel itself is `Easels/<id>.json` in the data folder, with
 /// its pictures in `Easels/<id>/`.
-final class EaselBrowser: CraBrowser, NativePage {
+final class EaselBrowser: NativePageBrowser {
     /// Arc's Peek shows the canvas on #0B0B0B (white in Light, #1042), where a tab shows the space's backdrop through it.
     func usePeekLook() { MainActor.assumeIsolated { canvas.peekLook = true } }
     /// In a tab again (Peek's ⤢): the veiled backdrop.
     func usePageLook() { MainActor.assumeIsolated { canvas.peekLook = false } }
 
-    nonisolated func owns(_ url: String) -> Bool { url == address }
-
     private let container: NSView
     private let canvas: EaselCanvasView
-    private let address: String
     private var closed = false
 
     override init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?, incognito: Bool, profilePath: String?) {
         container = NSView(frame: frame)
-        address = url ?? ""
         let id = url.flatMap(Easel.id(fromURL:)) ?? UUID()
         canvas = MainActor.assumeIsolated { EaselCanvasView(document: EaselFiles.load(id)) }
-        super.init()
-        self.delegate = delegate
+        super.init(frame: frame, url: url, delegate: delegate, incognito: incognito, profilePath: profilePath)
         MainActor.assumeIsolated {
             container.wantsLayer = true
             container.autoresizesSubviews = true
-            canvas.profilePath = incognito ? nil : profilePath
+            canvas.profilePath = self.profilePath
             canvas.frame = container.bounds
             canvas.autoresizingMask = [.width, .height]
             container.addSubview(canvas)
@@ -54,24 +49,12 @@ final class EaselBrowser: CraBrowser, NativePage {
         }
     }
 
-    override convenience init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?) {
-        self.init(frame: frame, url: url, delegate: delegate, incognito: false, profilePath: nil)
-    }
-
-    override convenience init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?, incognito: Bool) {
-        self.init(frame: frame, url: url, delegate: delegate, incognito: incognito, profilePath: nil)
-    }
-
     override var containerView: NSView { container }
     /// View ▸ Zoom In, Zoom Out and Actual Size zoom the canvas (#580).
     override func zoomLevel() -> Double { MainActor.assumeIsolated { canvas.zoomLevel } }
     override func setZoomLevel(_ level: Double) { MainActor.assumeIsolated { canvas.zoomLevel = level } }
     var canvasView: EaselCanvasView { MainActor.assumeIsolated { canvas } }
-    override var hostWindow: NSWindow? { nil }
-    override var currentURL: String { address }
     override var currentTitle: String { MainActor.assumeIsolated { canvas.document.title } }
-    override var isLoading: Bool { false }
-    override var hasCommittedLoad: Bool { true }
     override var canGoBack: Bool { false }
     override var canGoForward: Bool { false }
     override var isCreated: Bool { !closed }

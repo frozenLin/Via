@@ -644,6 +644,7 @@ enum BrowserManagerLifecycleTests {
         await temporaryEngineCase()
         await protectedVideoCase()
         closedVideoStateCase()
+        profileRefreshCase()
         await widevineFailureCase()
         liveTabOpenerCase()
         await backgroundTabToastCase()
@@ -2443,6 +2444,28 @@ enum BrowserManagerLifecycleTests {
         expect(PageEngines.videoPages.prompt(tab: tab, url: film, incognito: false, sites: sites) == nil && manager.runtime(for: tab)?.browser === returned,
                "a page taken back isn't asked about again")
         expect(PageEngines.choices.protectedVideos.isEmpty, "nothing is left of the choice")
+        manager.closeAll()
+    }
+
+    @MainActor
+    private static func profileRefreshCase() {
+        let store = SidebarStore()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView())
+        let id = store.createTab(url: "https://example.test/").id
+        store.profilePaths[id] = "Work"
+        manager.show(id, focus: false)
+        let first = manager.runtime(for: id)!.browser
+        manager.pruneMissingTabs()
+        expect(manager.runtime(for: id)?.browser === first, "a refresh preserves a matching profile")
+        store.incognitoItems.insert(id)
+        manager.pruneMissingTabs()
+        expect(manager.runtime(for: id) == nil, "an ordinary page cannot follow a tab into a private window")
+        manager.show(id, focus: false)
+        manager.pruneMissingTabs()
+        expect(manager.runtime(for: id)?.browser.isIncognito == true, "a matching private page survives refresh")
+        store.incognitoItems.remove(id)
+        manager.pruneMissingTabs()
+        expect(manager.runtime(for: id) == nil, "a private page cannot follow a tab into an ordinary window")
         manager.closeAll()
     }
 

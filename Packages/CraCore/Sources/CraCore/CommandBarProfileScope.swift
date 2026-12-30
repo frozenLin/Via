@@ -29,13 +29,33 @@ public enum CommandBarProfileScope {
         return source == profile
     }
 
-    /// Whether an archived tab is suggested in a bar on `profile`: by the profile of the space it was closed in
-    /// (`spaceProfile`, for its sourceSpaceID), else by the profile a Little Window recorded for it (#1019), else
-    /// everywhere (a Little Window page archived before Cra kept its profile).
-    public static func suggests(_ entry: ArchivedItem, spaceProfile: (UUID) -> UUID?, on profile: UUID?) -> Bool {
-        if let space = entry.sourceSpaceID { return suggests(archivedFrom: .some(spaceProfile(space)), on: profile) }
-        if let source = entry.sourceProfile { return source == key(profile) }
-        return true
+    /// Both the page owner and its restore destination must match. A removed
+    /// Space (nil) is distinct from a Space on Default (.some(nil)).
+    public static func suggests(_ entry: ArchivedItem, spaceProfile: (UUID) -> UUID??, on profile: UUID?) -> Bool {
+        if let source = entry.archivedProfileKey, source != key(profile) { return false }
+        guard let space = entry.sourceSpaceID else { return true }
+        guard let destination = spaceProfile(space) else { return false }
+        return destination == profile
+    }
+}
+
+public extension ArchivedItem {
+    /// Older archives may only record an owner on a page retained after a Space switch.
+    var archivedProfileKey: String? {
+        if let sourceProfile { return sourceProfile }
+        guard let kept = item.tab?.retainedProfile, kept.tab == id, kept.space == sourceSpaceID else { return nil }
+        return CommandBarProfileScope.key(kept.profile)
+    }
+
+    /// The store validates profile existence before consuming the archive entry.
+    func restoredItem(in space: UUID, profile: UUID?) -> SidebarItem {
+        guard let owner = archivedProfileKey, var tab = item.tab, tab.containerID == nil else { return item }
+        let original = UUID(uuidString: owner)
+        guard original != nil || owner == CommandBarProfileScope.key(nil) else { return item }
+        var restored = item
+        tab.retainedProfile = original == profile ? nil : .init(tab: id, space: space, profile: original)
+        restored.data = .tab(tab)
+        return restored
     }
 }
 

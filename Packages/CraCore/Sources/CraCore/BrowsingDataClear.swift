@@ -107,29 +107,53 @@ public enum BrowsingDataClear {
         return (types, period)
     }
 
-    /// History and learned signals without `range`. Cra keeps a page's last visit only, so a
-    /// page last visited inside the range goes with all its visits. Learned picks of pages that
-    /// went go too, all of them for all time, and so do tab switches inside the range.
+    /// Capture associations when the dialog is confirmed. A Space may change
+    /// profiles before the deferred history and archive reads finish.
+    public struct ProfileScope {
+        let key: String
+        let spaces: Set<UUID>
+        let tabs: Set<UUID>
+
+        public init(profile: UUID?, spaces: Set<UUID>, tabs: Set<UUID>) {
+            key = CommandBarProfileScope.key(profile)
+            self.spaces = spaces
+            self.tabs = tabs
+        }
+
+        func owns(_ entry: ArchivedItem) -> Bool {
+            if let owner = entry.archivedProfileKey { return owner == key }
+            return entry.sourceSpaceID.map(spaces.contains) ?? false
+        }
+    }
+
+    /// A nil scope means explicit global deletion. Default has its own scope.
     public static func clearing(_ range: Range, history: [String: HistoryEntry],
-                                ranking: RankingData) -> (history: [String: HistoryEntry], ranking: RankingData) {
-        let kept = history.filter { !range.contains($0.value.lastVisit) }
+                                ranking: RankingData, scope: ProfileScope? = nil) -> (history: [String: HistoryEntry], ranking: RankingData) {
+        let kept = history.filter { _, entry in
+            if let scope, entry.profiles != [scope.key] { return true }
+            return !range.contains(entry.lastVisit)
+        }
         var r = ranking
-        if range == .allTime {
+        if scope == nil && range == .allTime {
             r.queriesToSelected = [:]
         } else {
-            let gone = Set(history.values.filter { range.contains($0.lastVisit) }.map(\.url))
+            // Learned picks are indexed by URL alone. Keep a shared address
+            // while another profile still has its own visit.
+            var gone = Set(history.values.map(\.url))
+            gone.subtract(kept.values.map(\.url))
             r.queriesToSelected = r.queriesToSelected.filter { !gone.contains($0.value) }
         }
-        r.recentlySwitchedToTabs = r.recentlySwitchedToTabs
-            .mapValues { $0.filter { !range.contains($0) } }
-            .filter { !$0.value.isEmpty }
+        for (id, dates) in ranking.recentlySwitchedToTabs where scope?.tabs.contains(id) ?? true {
+            let remaining = dates.filter { !range.contains($0) }
+            r.recentlySwitchedToTabs[id] = remaining.isEmpty ? nil : remaining
+        }
         return (kept, r)
     }
 
     /// The archive without the tabs closed inside `range`. The command bar lists archived tabs
     /// ("Archived 7 days ago"), so they go with the history, as Chrome's recently closed tabs do.
     /// Reported on X, 2 Nov 2026: results from 7 or 8 days ago stayed after the history was cleared.
-    public static func keptArchive(_ archive: [ArchivedItem], clearing range: Range) -> [ArchivedItem] {
-        archive.filter { !range.contains($0.archivedAt) }
+    public static func keptArchive(_ archive: [ArchivedItem], clearing range: Range, scope: ProfileScope? = nil) -> [ArchivedItem] {
+        archive.filter { !range.contains($0.archivedAt) || scope?.owns($0) == false }
     }
 }

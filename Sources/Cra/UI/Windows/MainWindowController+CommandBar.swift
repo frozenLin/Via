@@ -358,8 +358,16 @@ extension MainWindowController {
             let group = commandBar.group.flatMap { store.item($0)?.isFolder == true ? $0 : nil }
             let destination = TypedDestination.of(loadsInSelectedTab: (mode == .editURL || fillsEmptyPane) && selectedTabID != nil && !leavesPinned,
                                                   route: route, focused: focusedSpaceID, group: group)
-            // Counted in the profile it opens in, not the one it was typed in (#864).
-            if entered { store.recordTyped(url: url, profile: store.profileID(space: destination.space(focused: focusedSpaceID))) }
+            // An edited tab can retain its original sign-in, including Default (nil).
+            if entered, !isIncognito {
+                let profile: UUID?
+                if destination == .selectedTab, let id = selectedTabID {
+                    profile = store.profileID(item: id)
+                } else {
+                    profile = store.profileID(space: destination.space(focused: focusedSpaceID))
+                }
+                store.recordTyped(url: url, profile: profile)
+            }
 
             // Editing a pinned address can create a Today tab, but remains an address edit, not a reuse request.
             if mode == .newTab, destination != .selectedTab,
@@ -405,6 +413,10 @@ extension MainWindowController {
             } else { showPickedTab(id) }
             store.recordQuerySelection(query: query, url: s.url ?? "")
         case .archived(let id):
+            guard commandBar.engine.canPickArchive(id, on: typingProfile) else {
+                showToast(L10n.via("The tab or Profile changed. Search again.", "标签或 Profile 已改变，请重新查找"))
+                return
+            }
             // Filling a split's empty pane, the closed tab comes back into the split: restored behind, then picked as an
             // open tab is. Selected by the restore, it left the split and its empty pane behind.
             if selectedTab?.isEmptyTab == true, selectedTabID.flatMap({ store.splitContaining($0) }) != nil {
@@ -656,7 +668,9 @@ extension MainWindowController {
                                       typedHosts: store.typedHosts(profile: typingProfile)) ?? commandBar.engine.searchURL(typed)
         case .search?:
             url = s?.url ?? commandBar.engine.searchURL(typed)
-        case .switchToTab?, .archived?, .history?, .topDomain?:
+        case .archived(let id)?:
+            url = commandBar.engine.canPickArchive(id, on: typingProfile) ? s?.url : nil
+        case .switchToTab?, .history?, .topDomain?:
             url = s?.url
         default:
             url = nil
