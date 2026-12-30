@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from queue import Queue
 from threading import Thread
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -384,6 +384,35 @@ def switch_profile(root, http, first, second):
         press("viaPortrait", False)
 
 
+def retained_profile(root, http, first, second):
+    """Edit and save on the already open page after changing its Space's default profile."""
+    url = http.url + "start?retained"
+    with Browser(root) as app:
+        visit(app, http, first, "retained")
+        app.debug("sidebar address press viaProfile2: pressed", sidebarAddressPress="viaProfile2")
+        app.debug("current space linked: Home profile=Work", currentSpace="linked")
+        save(app, http, "retained", "a")
+        app.send("commandbar?mode=edit&query=" + quote(url, safe=""))
+        time.sleep(.5)
+        row = app.debug("command bar rows owner: open=1 mode=editURL", commandBarRows="owner")
+        check("retained.edit", "selected=0 other:" + url in row)
+        app.debug("loaded 127.0.0.1 (HTTP 200)", key="\r,36,0")
+        state(app, http, "retained.edit_session", "a")
+        visit(app, http, second, "retained.other")
+        state(app, http, "retained.other_session")
+        app.debug("sidebar address press viaSpace1: pressed", sidebarAddressPress="viaSpace1")
+        app.debug("sidebar address press viaProfile1: pressed", sidebarAddressPress="viaProfile1")
+        app.debug("current space reset: Home profile=Default", currentSpace="reset")
+    history = json.loads((app.data / "history.json").read_bytes())
+    rows = [row for row in history if row["url"] == url]
+    check("retained.typed_owner", len(rows) == 1 and rows[0].get("profiles") == ["default"]
+          and rows[0].get("typedCount", 0) > 0)
+    with Browser(root) as app:
+        visit(app, http, first, "retained.saved", filled=True)
+        submit(app, http, "retained.saved", "a")
+        visit(app, http, second, "retained.still_separate")
+
+
 def run(test):
     with workspace() as root, site() as http:
         test(root, http, *Browser(root).seed_two_profiles())
@@ -392,6 +421,7 @@ def run(test):
 if __name__ == "__main__":
     tests = {t.__name__: t for t in (sessions, change, multiple, choices, split_save, switch_profile)}
     chosen = sys.argv[1:] or list(tests)
+    tests["retained_profile"] = retained_profile
     # Strict diagnostic: Chromium may require a user choice on password-only forms.
     tests["two_step"] = two_step
     if not set(chosen).issubset(tests):

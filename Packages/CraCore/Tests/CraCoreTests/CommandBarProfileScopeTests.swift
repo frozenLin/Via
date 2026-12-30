@@ -19,6 +19,40 @@ struct CommandBarProfileScopeTests {
         #expect(allowed(nil, nil, nil, same: true, isolated: true))
     }
 
+    @Test func archivedOwnerSurvivesSpaceChangesAndRestoresInItsOriginalSession() throws {
+        let space = UUID(), other = UUID()
+        let e = ArchivedItem(archivedAt: Date(), reason: .manual, sourceSpaceID: space, wasPinned: false,
+                             item: .tab("https://example.test/", title: "", parent: nil), sourceProfile: work.uuidString)
+        let loaded = try JSONDecoder().decode(ArchivedItem.self, from: JSONEncoder().encode(e))
+        #expect(loaded.archivedProfileKey == work.uuidString)
+        #expect(CommandBarProfileScope.suggests(loaded, spaceProfile: { _ in work }, on: work))
+        #expect(!CommandBarProfileScope.suggests(loaded, spaceProfile: { _ in other }, on: work))
+        #expect(!CommandBarProfileScope.suggests(loaded, spaceProfile: { _ in other }, on: other))
+        let restored = loaded.restoredItem(in: space, profile: other)
+        #expect(restored.tab?.retainedProfile == .init(tab: loaded.id, space: space, profile: work))
+        #expect(loaded.restoredItem(in: space, profile: work).tab?.retainedProfile == nil)
+    }
+
+    @Test func archivedDefaultIsDistinctFromMissingAndLegacyRetentionIsBoundToTheTabAndSpace() throws {
+        let space = UUID(), other = UUID()
+        var e = ArchivedItem(archivedAt: Date(), reason: .manual, sourceSpaceID: space, wasPinned: false,
+                             item: .tab("https://example.test/", title: "", parent: nil))
+        var tab = try #require(e.item.tab)
+        tab.retainedProfile = .init(tab: e.id, space: space, profile: nil)
+        e.item.data = .tab(tab)
+        #expect(e.archivedProfileKey == "default")
+        #expect(!CommandBarProfileScope.suggests(e, spaceProfile: { _ in nil }, on: nil))
+        #expect(CommandBarProfileScope.suggests(e, spaceProfile: { _ in .some(nil) }, on: nil))
+        #expect(!CommandBarProfileScope.suggests(e, spaceProfile: { _ in work }, on: work))
+        #expect(e.restoredItem(in: other, profile: work).tab?.retainedProfile == .init(tab: e.id, space: other, profile: nil))
+        #expect(e.restoredItem(in: space, profile: nil).tab?.retainedProfile == nil)
+        e.sourceSpaceID = other
+        #expect(e.archivedProfileKey == nil)
+        tab.retainedProfile = .init(tab: UUID(), space: other, profile: work)
+        e.item.data = .tab(tab)
+        #expect(e.archivedProfileKey == nil)
+    }
+
     func entry(_ profiles: [String]?) -> HistoryEntry {
         var e = HistoryEntry(url: "https://example.com/", title: "Example", lastVisit: Date(timeIntervalSince1970: 0), visitCount: 1)
         e.profiles = profiles

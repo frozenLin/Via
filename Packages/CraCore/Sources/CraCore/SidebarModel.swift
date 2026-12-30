@@ -566,9 +566,8 @@ public struct ArchivedItem: Codable, Identifiable, Equatable {
     /// Its place in that folder, or right in Today or Pinned when it had no folder (⇧⌘T puts
     /// it back there; Arc 1.176.0 does so in Today). An older Cra wrote it for a folder only.
     public var sourceIndex: Int? = nil
-    /// The profile a Little Window's page was on (CommandBarProfileScope.key), which has no space to tell it (#1019):
-    /// the command bar suggests it on that profile only. nil for a tab closed in a space, and for a Little Window's
-    /// page archived before Cra kept it, which is suggested everywhere as before.
+    /// The page's profile at close (CommandBarProfileScope.key), even if the Space later switches
+    /// profiles. Older versions only recorded this for Little Windows (#1019).
     public var sourceProfile: String? = nil
     /// A single Clear invocation. Undo restores its surviving entries together.
     public var clearBatchID: UUID? = nil

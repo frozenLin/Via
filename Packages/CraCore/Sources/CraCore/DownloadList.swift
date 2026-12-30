@@ -50,6 +50,8 @@ public enum DownloadList {
         public var updated: Date
         /// When it last received bytes (Chromium reports a stalled one again and again, unchanged).
         public var moved: Date
+        /// The original owner's directory, retained across window handoffs.
+        public var profile: String?
         /// From an incognito window: listed only in incognito windows (#899).
         public var incognito = false
         /// The host of the download's address: a cancelled row names its site, as Arc's does (#1747).

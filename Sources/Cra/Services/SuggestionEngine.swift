@@ -561,9 +561,17 @@ final class SuggestionEngine {
                             urlSet: urlSet, typedPages: typedPages, typedEntries: typedEntries)
     }
 
-    /// An archived tab is suggested on the profile of the space it was closed in (#609).
+    /// Via keeps unowned legacy rows in Library without guessing a Profile for ⌘T.
     private func suggests(_ entry: ArchivedItem, on profile: UUID?) -> Bool {
-        CommandBarProfileScope.suggests(entry, spaceProfile: { store.profileID(space: $0) }, on: profile)
+        if ViaAppearancePreferences.enabled && entry.archivedProfileKey == nil { return false }
+        return CommandBarProfileScope.suggests(entry, spaceProfile: { store.space($0).map(\.profileID) }, on: profile)
+    }
+
+    /// The Space or its owner can change while the command bar is open.
+    func canPickArchive(_ id: UUID, on profile: UUID?) -> Bool {
+        guard ViaAppearancePreferences.enabled else { return true }
+        guard !incognito, let entry = store.archive.first(where: { $0.id == id }) else { return false }
+        return suggests(entry, on: profile)
     }
 
     /// Which invalidation generation an async build belongs to: an older build is dropped.
@@ -709,7 +717,8 @@ final class SuggestionEngine {
         if let page = SuggestionDeletion.page(rowID: s.id) {
             url = page
         } else if let archived = SuggestionDeletion.archivedTab(rowID: s.id),
-                  let page = store.archive.first(where: { $0.id == archived })?.item.tab?.url {
+                  let entry = store.archive.first(where: { $0.id == archived }), suggests(entry, on: barProfile),
+                  let page = entry.item.tab?.url {
             let suggested = store.archive.filter { suggests($0, on: barProfile) }.compactMap { e in e.item.tab.map { (id: e.id, url: $0.url) } }
             store.removeFromArchive(SuggestionDeletion.archivedCopies(of: archived, in: suggested))
             url = page

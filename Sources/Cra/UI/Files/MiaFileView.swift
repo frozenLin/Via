@@ -99,12 +99,13 @@ final class MiaFileView: NSView {
     private func replace(_ view: NSView?) {
         outline.isHidden = true
         outline.removeAllItems()
-        (content as? QLPreviewView)?.close()
-        (content as? AVPlayerView)?.player?.pause()
-        let hadHTML = html != nil
+        let previous = content
+        content = nil
         navigationObservers.removeAll()
-        (content as? WKWebView)?.stopLoading()
-        content?.removeFromSuperview()
+        (previous as? AVPlayerView)?.player?.pause()
+        (previous as? WKWebView)?.stopLoading()
+        previous?.removeFromSuperview()
+        (previous as? QLPreviewView)?.close()
         content = view
         if let view { addSubview(view) }
         if let html {
@@ -114,7 +115,7 @@ final class MiaFileView: NSView {
                 }
             }
         }
-        if hadHTML { historyChanged?() }
+        if previous is ViaHTMLPreview { historyChanged?() }
         needsLayout = true
     }
     #if DEBUG
@@ -217,8 +218,11 @@ final class MiaFileView: NSView {
                     guard let preview = QLPreviewView(frame:self.bounds,style:.normal) else {
                         self.fail(L10n.via("Quick Look is unavailable. Select HEX to inspect this file.", "系统预览不可用，请使用 HEX。")); return
                     }
-                    self.replace(preview)
+                    // The tab owns this preview across window moves. Quick Look
+                    // must not also close it when the host window goes away.
+                    preview.shouldCloseWithWindow = false
                     preview.autostarts = false
+                    self.replace(preview)
                     preview.previewItem = file as NSURL
                     self.detail.stringValue = L10n.via("Quick Look", "快速查看")
                     self.status = "quicklook"

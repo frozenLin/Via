@@ -579,6 +579,7 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
     }
     /// The tab whose page the download being reported came from (set only during that report).
     private(set) var downloadSourceTab: UUID?
+    private(set) weak var downloadSourceBrowser: CraBrowser?
     /// Whether an address started the download being reported, not a click in a page (#1747); asking ends it, so the
     /// next download from the page that stayed is a click's again.
     func takeDownloadOpenedByAddress() -> Bool {
@@ -1704,7 +1705,9 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
     }
 
     private func inRightProfile(_ rt: TabRuntime) -> Bool {
-        rt.browser.isIncognito || rt.browser.profilePath == store.profilePath(item: rt.tabID)
+        let isPrivate = store.isIncognito(item: rt.tabID)
+        guard rt.browser.isIncognito == isPrivate else { return false }
+        return isPrivate || rt.browser.profilePath == store.profilePath(item: rt.tabID)
     }
 
     func closeAll() {
@@ -1790,12 +1793,17 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
         let params: [String: Any] = ["expression": js, "returnByValue": true, "awaitPromise": true]
         let json = String(data: try! JSONSerialization.data(withJSONObject: params), encoding: .utf8)!
         browser.sendDevToolsMethod("Runtime.evaluate", params: json, completion: Self.replyOnMain { [weak self, weak browser] result, _ in
-            guard let self, let browser, let message = Self.stringResult(result) else { return }
+            guard let self, let browser, let message = Self.stringResult(result),
+                  self.tabID(of: browser) == id, self.store.item(id)?.isTab == true,
+                  !browser.isIncognito, !self.store.isIncognito(item: id),
+                  browser.profilePath == self.store.profilePath(item: id) else { return }
             // In a container's tab (Settings ▸ Containers ▸ Clear Data…, #1535) it deletes the container's own history only.
             if let range = BrowsingDataClear.historyRange(messageJSON: message, now: self.clock.now),
-               TabContainerRule.clearsCommandBarHistory(inContainer: self.store.container(ofItem: id)) { self.store.clearHistory(range) }
+               TabContainerRule.clearsCommandBarHistory(inContainer: self.store.container(ofItem: id)) {
+                self.store.clearHistory(range, profile: self.store.profileID(item: id))
+            }
             // And from the same folder's WebKit store, where the sites that open in Safari's engine keep theirs (#1753).
-            if !browser.isIncognito, let clear = BrowsingDataClear.webKitClear(messageJSON: message, now: self.clock.now) {
+            if let clear = BrowsingDataClear.webKitClear(messageJSON: message, now: self.clock.now) {
                 WebKitStores.clear(clear, profilePath: browser.profilePath)
             }
             if browser.currentURL.hasPrefix("chrome://settings") { self.watchClearBrowsingData(browser, item: id) }
@@ -4088,9 +4096,11 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
 
     func browser(_ browser: CraBrowser, didUpdateDownload download: CraDownloadInfo) {
         // The delegate reads it during the call: Tidy Downloads names the file from that tab.
+        downloadSourceBrowser = browser
         downloadSourceTab = tabID(of: browser)
         delegate?.browserManager(download: download)
         downloadSourceTab = nil
+        downloadSourceBrowser = nil
     }
 
     /// A page asks for the camera, microphone, notifications… Chrome asks in the tab that wants

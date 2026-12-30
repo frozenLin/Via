@@ -188,6 +188,7 @@ enum TidyDownloadsServiceTests {
         func watch() -> DownloadWatchdog {
             DownloadWatchdog(history: history) { row, ending, size in
                 precondition(ending == .complete && size == 5 && row.url == "data:text/plain,hello")
+                precondition(row.profile == "Work", "a window handoff retains the original profile")
                 finished.append(row.id)
                 history.removedByChrome(id: row.id, now: clock.now)
             }
@@ -195,7 +196,8 @@ enum TidyDownloadsServiceTests {
         let old = watch(), next = watch()
         func report(_ id: UInt32, to owner: DownloadWatchdog, paused: Bool) {
             history.report(id: id, name: "quiet.txt", path: file.path, received: 1, total: 5, percent: 20,
-                           complete: false, cancelled: false, failed: false, paused: paused, url: "data:text/plain,hello", now: clock.now)
+                           complete: false, cancelled: false, failed: false, paused: paused, url: "data:text/plain,hello",
+                           profile: owner === old ? "Work" : "Other", now: clock.now)
             owner.report(id, active: !paused)
         }
         report(1, to: old, paused: false)

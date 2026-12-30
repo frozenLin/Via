@@ -124,7 +124,7 @@ extension DownloadHistory {
     /// Chromium's report on a download: running ones update their row, a finished one leaves for
     /// `add(path:)`, a failed or cancelled one stays listed for this session.
     func report(id: UInt32, name: String, path: String, received: Int64, total: Int64, percent: Int,
-                complete: Bool, cancelled: Bool, failed: Bool, paused: Bool = false, incognito: Bool = false, url: String = "",
+                complete: Bool, cancelled: Bool, failed: Bool, paused: Bool = false, incognito: Bool = false, url: String = "", profile: String? = nil,
                 now: Date = Date()) {
         defer {
             if paused && !complete && !cancelled && !failed {
@@ -143,7 +143,8 @@ extension DownloadHistory {
         if (failed || cancelled), live.first(where: { $0.id == id })?.running ?? true { lastEnded = now }
         var l = live.first { $0.id == id } ?? Live(id: id, name: name, path: path, started: now, received: received, total: total,
                                                     percent: percent, updated: now)
-        l.incognito = incognito
+        if l.profile == nil { l.profile = profile }
+        l.incognito = l.incognito || incognito
         if let host = URL(string: url)?.host, !host.isEmpty { l.host = host }
         if !url.isEmpty { l.url = url }
         if l.sampleAt == .distantPast {

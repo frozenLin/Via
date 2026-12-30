@@ -82,6 +82,30 @@ struct BrowsingDataClearTests {
         #expect(out.ranking.recentlySwitchedToTabs.isEmpty)
     }
 
+    @Test func profileClearUsesPageOwnersAndPreservesUnrelatedSignals() {
+        let work = UUID(), space = UUID(), tab = UUID(), other = UUID()
+        let scope = BrowsingDataClear.ProfileScope(profile: work, spaces: [space], tabs: [tab])
+        let older = now.addingTimeInterval(-7200)
+        var visit = HistoryEntry(url: "https://work.example/", title: "Work", lastVisit: now, visitCount: 1)
+        visit.visited(in: work)
+        var personal = HistoryEntry(url: "https://other.example/", title: "Home", lastVisit: now, visitCount: 1)
+        personal.visited(in: nil)
+        let ranking = RankingData(recentlySwitchedToTabs: [tab: [older, now], other: [now]],
+                                  queriesToSelected: ["w": visit.url, "home": personal.url])
+        let range = BrowsingDataClear.Range.since(now.addingTimeInterval(-3600))
+        let result = BrowsingDataClear.clearing(range, history: [visit.storageKey: visit, personal.storageKey: personal],
+                                                ranking: ranking, scope: scope)
+        #expect(result.history == [personal.storageKey: personal])
+        #expect(result.ranking.queriesToSelected == ["home": personal.url])
+        #expect(result.ranking.recentlySwitchedToTabs == [tab: [older], other: [now]])
+        func archived(_ owner: String?, _ source: UUID?) -> ArchivedItem {
+            ArchivedItem(archivedAt: now, reason: .manual, sourceSpaceID: source, wasPinned: false,
+                         item: .tab(visit.url, parent: nil), sourceProfile: owner)
+        }
+        let entries = [archived("default", space), archived(nil, nil), archived(work.uuidString, nil), archived(nil, space)]
+        #expect(BrowsingDataClear.keptArchive(entries, clearing: range, scope: scope) == Array(entries.prefix(2)))
+    }
+
     @Test func olderThan30DaysKeepsRecentPages() {
         let old = HistoryEntry(url: "https://old.example/", title: "Old", lastVisit: now.addingTimeInterval(-40 * 86400), visitCount: 1)
         let new = HistoryEntry(url: "https://new.example/", title: "New", lastVisit: now, visitCount: 1)

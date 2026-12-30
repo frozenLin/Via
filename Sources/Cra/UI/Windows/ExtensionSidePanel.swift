@@ -629,7 +629,7 @@ final class ExtensionSidePanelController: NSObject, @preconcurrency CraBrowserDe
         return app.handleReservedKey(event)
     }
     func browser(_ browser: CraBrowser, handleUnhandledKeyEvent event: NSEvent) -> Bool { app.handleUnhandledKey(event) }
-    func browser(_ browser: CraBrowser, didUpdateDownload download: CraDownloadInfo) { app.main.browserManager(download: download) }
+    func browser(_ browser: CraBrowser, didUpdateDownload download: CraDownloadInfo) { (owner ?? app.main).receiveDownload(download, from: browser) }
     func browser(_ browser: CraBrowser, requestsPermissionForOrigin origin: String, kinds: UInt, completion: @escaping (Bool) -> Void) {
         completion(false)
     }

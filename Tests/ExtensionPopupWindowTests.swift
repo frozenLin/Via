@@ -1090,7 +1090,7 @@ final class PopupTestStore {
 
 final class PopupTestMainWindow {
     func showWindow(_ sender: Any?) {}
-    func browserManager(download: CraDownloadInfo) {}
+    func receiveDownload(_ download: CraDownloadInfo, from browser: CraBrowser) {}
 }
 
 enum HitchMonitor {

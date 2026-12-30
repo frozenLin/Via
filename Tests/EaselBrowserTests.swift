@@ -15,6 +15,14 @@ enum EaselBrowserTests {
         let browser = EaselBrowser(frame: NSRect(x: 0, y: 0, width: 800, height: 600), url: document.url, delegate: peek)
         await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         let canvas = browser.containerView.subviews.first as! EaselCanvasView
+        precondition(!browser.isIncognito && browser.profilePath == nil)
+        for offRecord in [false, true] {
+            let page = EaselBrowser(frame: canvas.frame, url: document.url, delegate: nil,
+                                    incognito: offRecord, profilePath: "Work")
+            precondition(page.isIncognito == offRecord && page.profilePath == (offRecord ? nil : "Work"))
+            precondition(page.canvasView.profilePath == page.profilePath && page.owns(document.url))
+            page.close()
+        }
         precondition(canvas.document == document, "opening a saved Easel keeps its contents")
         precondition(peek.background == "clear" && peek.theme == "#1E1E1E", "a newly opened Easel reports its colours")
         browser.usePeekLook()

@@ -302,6 +302,7 @@ enum StoreTests {
             { iconsInUseWaitForHistoryAndTheArchive() },
             { deferredSecondaryLoadMergesPreHydrationMutations() },
             { deferredSecondaryLoadPreservesPreHydrationClearsAndMutations() },
+            { deferredHistoryClearKeepsOtherProfiles() },
             { safeStoragePrepareDefersKeychainLookup() },
             { launchAutoArchiveTabsKeptForPageHistoryPrune() },
             { anImportWaitsForTheFilesBehindTheWindow() },
@@ -12677,6 +12678,44 @@ enum StoreTests {
         expect(verified.history["https://old.example/1"]?.visitCount == 3, "merged history persists cleanly")
         expect(verified.history["https://old.example/2"] == nil, "deleted history stays deleted on disk")
         expect(verified.ranking.commandUsage["newTab"] == 4, "merged ranking persists cleanly")
+    }
+
+    @MainActor
+    private static func deferredHistoryClearKeepsOtherProfiles() {
+        let clock = ManualScheduler()
+        let seed = SidebarStore(clock: clock)
+        let personal = seed.focusedSpaceID
+        let work = seed.createProfile(name: "Work")
+        let office = seed.createSpace(title: "Office", emoji: "", focus: false)
+        seed.setProfile(work.id, forSpace: office.id)
+        let url = "https://shared.example/"
+        for (space, owner) in [(personal, nil), (office.id, work.id)] {
+            seed.recordVisit(url: url, title: "Shared", profile: owner)
+            let tab = seed.createTab(url: url, in: space, select: false)
+            seed.archiveTab(tab.id, reason: .manual)
+        }
+        seed.recordQuerySelection(query: "shared", url: url)
+        seed.saveAll()
+        waitForPersistenceWrites()
+
+        let gate = DispatchSemaphore(value: 0)
+        let store = SidebarStore(clock: clock, deferSecondaryLoad: true, secondaryLoadBarrier: { gate.wait() })
+        store.clearHistory(.allTime, profile: work.id)
+        store.recordVisit(url: "https://after.example/", title: "Later", profile: work.id)
+        for _ in 0..<4 { gate.signal() }
+        store.waitForSecondaryLoad()
+        expect(store.history[url]?.visitCount == 1 && store.history[HistoryEntry.storageKey(url, profile: work.id)] == nil,
+               "a deferred profile clear leaves the same URL on Default")
+        expect(store.ranking.queriesToSelected["shared"] == url, "another profile still has a visit for the shared pick")
+        expect(store.archive.map(\.sourceSpaceID) == [personal], "the other profile's archive survives the clear")
+        store.flushSaves()
+        waitForPersistenceWrites()
+        let reopened = SidebarStore(clock: clock)
+        expect(reopened.archive.map(\.sourceSpaceID) == [personal] && reopened.history[url] != nil, "scoped changes persist")
+        reopened.clearHistory(.allTime, profile: nil)
+        expect(reopened.archive.isEmpty && reopened.history[url] == nil, "clearing Default targets its own records")
+        expect(reopened.history[HistoryEntry.storageKey("https://after.example/", profile: work.id)] != nil,
+               "the new Work visit survives both clears")
     }
 
     @MainActor

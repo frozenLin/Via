@@ -6,7 +6,7 @@ import WebKit
 /// The browser gets an opaque tab address. A page cannot turn a string containing a path into a file grant.
 @MainActor
 enum MiaFileReference {
-    static let prefix = "mia-preview://"
+    static let prefix = TabData.localPreviewPrefix
     private static var ephemeral: [UUID: URL] = [:]
     private static var directory: URL { AppPaths.supportDir.appendingPathComponent("LocalPreviews", isDirectory: true) }
     private struct Record: Codable {
@@ -68,12 +68,10 @@ extension MainWindowController {
 }
 
 /// A native document is a real tab, including inside split views. No web page gets its contents or file URL.
-final class MiaFileBrowser: CraBrowser, NativePage, LocalHTMLPage {
-    private let address: String
+final class MiaFileBrowser: NativePageBrowser, LocalHTMLPage {
     private let page: MiaFileView
     private var closed = false
     private let title: String
-    nonisolated func owns(_ url: String) -> Bool { address == url }
 
     @MainActor static func register() {
         let factory = PageEngines.nativePage
@@ -87,12 +85,10 @@ final class MiaFileBrowser: CraBrowser, NativePage, LocalHTMLPage {
 
     override init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?, incognito: Bool, profilePath: String?) {
         let value = url ?? ""
-        address = value
         let file = MainActor.assumeIsolated { MiaFileReference.resolve(value, profile: profilePath, incognito: incognito) }
         title = file?.lastPathComponent ?? L10n.via("File unavailable", "文件不可用")
         page = MainActor.assumeIsolated { MiaFileView(frame: frame, file: file) }
-        super.init()
-        self.delegate = delegate
+        super.init(frame: frame, url: url, delegate: delegate, incognito: incognito, profilePath: profilePath)
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.closed else { return }
             self.page.historyChanged = { [weak self] in
@@ -104,22 +100,12 @@ final class MiaFileBrowser: CraBrowser, NativePage, LocalHTMLPage {
             self.delegate?.browser?(self, didChangeCommittedLoad: true)
             self.delegate?.browser(self, didChangeLoading: false, canGoBack: false, canGoForward: false)
             self.delegate?.browser(self, didFinishLoadingURL: self.address, title: self.title, statusCode: file == nil ? 404 : 200)
-            self.page.load()
+            if !self.closed { self.page.load() }
         }
     }
 
-    override convenience init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?) {
-        self.init(frame: frame, url: url, delegate: delegate, incognito: false, profilePath: nil)
-    }
-    override convenience init(frame: NSRect, url: String?, delegate: CraBrowserDelegate?, incognito: Bool) {
-        self.init(frame: frame, url: url, delegate: delegate, incognito: incognito, profilePath: nil)
-    }
     override var containerView: NSView { page }
-    override var currentURL: String { address }
     override var currentTitle: String { title }
-    override var hostWindow: NSWindow? { nil }
-    override var isLoading: Bool { false }
-    override var hasCommittedLoad: Bool { true }
     override var canGoBack: Bool { MainActor.assumeIsolated { page.html?.canGoBack == true } }
     override var canGoForward: Bool { MainActor.assumeIsolated { page.html?.canGoForward == true } }
     @MainActor var hasLiveHTML: Bool { page.html != nil }
